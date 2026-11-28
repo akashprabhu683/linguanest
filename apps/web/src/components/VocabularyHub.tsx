@@ -61,7 +61,10 @@ export function VocabularyHub({ languageCode }: { languageCode: string }) {
     setBusyId(item.id)
     const { data, error } = await supabase.rpc('review_vocabulary_item', { p_vocabulary_item_id: item.id, p_mark_known: known })
     if (error) showError('We could not save this review. Please try again.', 'vocabulary-area', 'Vocabulary')
-    else setProgress(current => ({ ...current, [item.id]: data as VocabularyProgress }))
+    else {
+      setProgress(current => ({ ...current, [item.id]: data as VocabularyProgress }))
+      window.dispatchEvent(new Event('linguanest:activity-updated'))
+    }
     setBusyId('')
   }
 
