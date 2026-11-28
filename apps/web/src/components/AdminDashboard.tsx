@@ -217,7 +217,7 @@ export function AdminDashboard() {
         <div className="mt-6 flex flex-wrap gap-3">
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm">{lessons.length} lessons</span>
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm">{lessons.filter((lesson) => lesson.is_published).length} published</span>
-          <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="inline-flex items-center gap-2 rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43] hover:bg-white"><Plus size={17} /> New lesson</button>
+          {activeSection === 'lessons' && <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="inline-flex items-center gap-2 rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43] hover:bg-white"><Plus size={17} /> New lesson</button>}
         </div>
       </div>
 
