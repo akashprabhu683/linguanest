@@ -11,6 +11,7 @@ import { VocabularyHub } from './components/VocabularyHub'
 import { ProgressAnalytics } from './components/ProgressAnalytics'
 import { GamificationHub } from './components/GamificationHub'
 import { AdminDashboard } from './components/AdminDashboard'
+import { ProfileSettings, type LearnerPreferences } from './components/ProfileSettings'
 import { useToast } from './components/ToastProvider'
 
 type Language = { code: string; name: string; native_name: string }
@@ -62,6 +63,7 @@ export default function App() {
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [profileName, setProfileName] = useState('')
+  const [preferences, setPreferences] = useState<LearnerPreferences>({ preferred_level: 'beginner', autoplay_pronunciation: false })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [languages, setLanguages] = useState<Language[]>([])
@@ -98,6 +100,7 @@ export default function App() {
       setLanguages([])
       setActive(null)
       setProfileName('')
+      setPreferences({ preferred_level: 'beginner', autoplay_pronunciation: false })
       setIsAdmin(false)
       setWorkspace('learner')
       return
@@ -109,7 +112,7 @@ export default function App() {
       const [languageResult, enrolmentResult, profileResult, roleResult] = await Promise.all([
         supabase!.from('languages').select('code,name,native_name').eq('is_active', true).order('sort_order'),
         supabase!.from('user_languages').select('id,language_code,is_active').eq('is_active', true).maybeSingle(),
-        supabase!.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
+        supabase!.from('profiles').select('display_name,preferred_level,autoplay_pronunciation').eq('id', userId).maybeSingle(),
         supabase!.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle(),
       ])
       if (cancelled) return
@@ -118,7 +121,13 @@ export default function App() {
       if (enrolmentResult.error) showError(friendlyAppError(enrolmentResult.error, 'We couldn’t load your selected language. Refresh and try again.'), 'language-picker', 'Language selection')
       else setActive(enrolmentResult.data)
       if (profileResult.error) showError(friendlyAppError(profileResult.error, 'We couldn’t load your profile. Refresh and try again.'))
-      else setProfileName(profileResult.data?.display_name?.trim() || '')
+      else {
+        setProfileName(profileResult.data?.display_name?.trim() || '')
+        setPreferences({
+          preferred_level: profileResult.data?.preferred_level ?? 'beginner',
+          autoplay_pronunciation: profileResult.data?.autoplay_pronunciation ?? false,
+        })
+      }
       if (roleResult.error) showError(friendlyAppError(roleResult.error, 'We couldn’t verify your account permissions. Refresh and try again.'))
       else {
         const admin = roleResult.data?.role === 'admin'
@@ -246,7 +255,7 @@ export default function App() {
               {isAdmin ? <>
                 <button onClick={() => setWorkspace('admin')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Admin content</button>
                 <button onClick={() => setWorkspace('learner')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Learner view</button>
-              </> : [['Overview', '#overview'], ['Learning rewards', '#gamification-hub'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
+              </> : [['Overview', '#overview'], ['Learning rewards', '#gamification-hub'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['Profile & preferences', '#profile-settings']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
             </nav>
             <div className="mt-7 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your languages</p><p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>🇬🇧</span> English <span className="ml-auto text-xs text-[#398078]">Default</span></p>{activeLanguage && <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs text-[#398078]">Learning</span></p>}</div>
           </aside>
@@ -270,12 +279,14 @@ export default function App() {
 
             {showLanguagePicker && <section className="mt-6 rounded-3xl border border-[#dce8df] bg-white p-6"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">Language selection</p><h2 className="mt-1 text-xl font-bold">Choose one additional language</h2></div><button onClick={() => setShowLanguagePicker(false)} className="rounded-full px-3 py-2 text-sm font-semibold text-[#526a65] hover:bg-[#f2f5ef]">Close</button></div>{loadingLearning ? <p className="mt-5 text-sm text-[#64716e]">Loading languages…</p> : <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{languages.map((language) => { const selected = active?.language_code === language.code; return <button key={language.code} onClick={() => void chooseLanguage(language.code)} disabled={busy || selected} aria-pressed={selected} className={`rounded-2xl border p-4 text-left transition disabled:opacity-60 ${selected ? 'border-[#398078] bg-[#eaf5ed]' : 'border-[#e4e9e1] bg-[#fcfdfa] hover:border-[#9ac8b6]'}`}><div className="flex items-center justify-between"><span className="text-xl">{languageFlags[language.code] ?? '🌐'}</span>{selected && <CheckCircle size={20} weight="fill" className="text-[#398078]" />}</div><p className="mt-3 font-bold">{language.name}</p><p className="text-sm text-[#75817f]">{language.native_name}</p><p className="mt-3 text-xs font-semibold text-[#28645c]">{selected ? 'Currently learning' : 'Switch language'} →</p></button>})}</div>}</section>}
 
+            <ProfileSettings session={session} displayName={profileName} preferences={preferences} onProfileUpdated={setProfileName} onPreferencesUpdated={setPreferences} />
+
             <ProgressAnalytics languageCode={activeLanguage?.code ?? ''} />
 
             <GamificationHub languageCode={activeLanguage?.code ?? ''} />
 
-            <LearningHub languageCode={activeLanguage?.code ?? ''} />
-            {activeLanguage && <VocabularyHub languageCode={activeLanguage.code} />}
+            <LearningHub languageCode={activeLanguage?.code ?? ''} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
+            {activeLanguage && <VocabularyHub languageCode={activeLanguage.code} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />}
 
             <section id="my-languages" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-7">
               <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><GlobeHemisphereWest size={23} /></span><div><h2 className="font-bold">My languages</h2><p className="text-sm text-[#7a8983]">English is available by default, alongside your selected language.</p></div></div>
