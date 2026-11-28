@@ -152,3 +152,16 @@ Migrations for the final five languages:
 - `20261128184800_remaining_elementary_language_packs.sql`
 
 Hosted database verification confirms 108 published lessons and 294 exercises with 294 protected answer keys across both levels. Elementary browser acceptance still needs to be performed locally.
+
+
+## Vocabulary library — Phase 13
+
+The vocabulary library contains 108 published starter words: 12 per supported language, split between beginner and elementary levels. Each entry includes a native-script term, English meaning, pronunciation guide, part of speech, and an example sentence with translation.
+
+Learners can search terms and meanings, filter by level and learning category, reveal meanings/examples as flashcards, play pronunciation where a matching browser voice is installed, and mark words as known or needing more practice. Review counts and status are persisted per authenticated learner and vocabulary item.
+
+Vocabulary content is managed separately from lesson exercises. Admins can create, edit, publish/unpublish, and delete vocabulary entries. Deletion is blocked when learner progress exists; unpublishing preserves the record and review history.
+
+The vocabulary tables use RLS. Learners can read only published words for their currently active learning language and their own progress. Review writes and admin mutations are handled by narrowly scoped RPCs with authentication, active-language, or admin-role checks as appropriate.
+
+Local typecheck/build and browser acceptance for all nine language packs remain pending.
