@@ -18,7 +18,7 @@ returning id, slug;
 insert into _phase18a_lessons(id,slug)
 select id,slug from public.lessons
 where language_code='fr' and level='beginner'
-  and slug in ('food-and-drinks','family-and-people','french-articles-un-une-le-la','avoir-and-age','describe-your-daily-routine','say-where-you-live','french-nasal-vowels-an-on-in','french-final-letters-and-liaison','read-a-simple-daily-schedule','read-a-short-message','shopping-at-a-market','asking-for-directions');
+  and slug in ('food-and-drinks','family-and-people','french-articles-un-une-le-la','avoir-and-age','describe-your-morning-routine','say-where-you-live','french-nasal-vowels-an-on-in','french-final-letters-and-liaison','read-a-simple-daily-schedule','read-a-short-message','shopping-at-a-market','asking-for-directions');
 
 with lesson_rows as (
   select * from jsonb_to_recordset((select data from _phase18a_seed))
