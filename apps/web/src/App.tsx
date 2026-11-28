@@ -10,7 +10,6 @@ import { supabase } from './lib/supabase'
 
 type Language = { code: string; name: string; native_name: string }
 type Enrolment = { id: string; language_code: string; is_active: boolean }
-type Profile = { display_name: string | null }
 
 const languageFlags: Record<string, string> = {
   fr: '🇫🇷', de: '🇩🇪', es: '🇪🇸', ja: '🇯🇵', ko: '🇰🇷',
@@ -73,12 +72,13 @@ export default function App() {
       return
     }
     let cancelled = false
+    const userId = session.user.id
     setLoadingLearning(true)
     async function loadLearningData() {
       const [languageResult, enrolmentResult, profileResult] = await Promise.all([
         supabase!.from('languages').select('code,name,native_name').eq('is_active', true).order('sort_order'),
         supabase!.from('user_languages').select('id,language_code,is_active').eq('is_active', true).maybeSingle(),
-        supabase!.from('profiles').select('display_name').eq('id', session.user.id).maybeSingle(),
+        supabase!.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
       ])
       if (cancelled) return
       if (languageResult.error) setError(languageResult.error.message)
