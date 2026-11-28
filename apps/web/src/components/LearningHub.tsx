@@ -16,7 +16,7 @@ type Lesson = {
   sort_order: number; content: LessonContent
 }
 type Exercise = {
-  id: string; exercise_type: 'multiple_choice' | 'fill_blank' | 'listening'
+  id: string; exercise_type: 'multiple_choice' | 'fill_blank' | 'listening' | 'matching' | 'sentence_order'
   prompt: string; options: string[]; hint: string | null; position: number
 }
 type Progress = {
@@ -73,6 +73,8 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   const [showHint, setShowHint] = useState(false)
   const exercise = exercises[exerciseIndex] ?? null
   const [answer, setAnswer] = useState('')
+  const [matchingAnswers, setMatchingAnswers] = useState<Record<string, string>>({})
+  const [orderedWords, setOrderedWords] = useState<string[]>([])
   const [feedback, setFeedback] = useState<SubmissionResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -133,6 +135,8 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     setFeedback(null)
     setSpeechMessage('')
     setAnswer('')
+    setMatchingAnswers({})
+    setOrderedWords([])
     setSelectedLesson(lesson)
     try {
       const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
@@ -191,12 +195,22 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   }
 
   async function submitAnswer() {
-    if (!supabase || !exercise || !answer.trim()) return
+    const submittedAnswer = exercise?.exercise_type === 'matching'
+      ? JSON.stringify(matchingAnswers)
+      : exercise?.exercise_type === 'sentence_order'
+        ? JSON.stringify(orderedWords)
+        : answer.trim()
+    const hasAnswer = exercise?.exercise_type === 'matching'
+      ? Object.keys(matchingAnswers).length === exercise.options.length && Object.values(matchingAnswers).every(Boolean)
+      : exercise?.exercise_type === 'sentence_order'
+        ? orderedWords.length === exercise.options.length
+        : Boolean(answer.trim())
+    if (!supabase || !exercise || !hasAnswer) return
     setBusy(true)
     setFeedback(null)
     try {
       const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
-        p_exercise_id: exercise.id, p_answer: answer.trim(),
+        p_exercise_id: exercise.id, p_answer: submittedAnswer,
       })
       if (submitError) {
         showError(friendlyLearningError(submitError, 'We couldn’t check your answer. Please try again.'), 'lesson-exercise', 'Your question')
@@ -257,7 +271,34 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#398078]"><Target size={17} /> Check your understanding</div><span className="text-xs font-semibold text-[#71817b]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
             <h3 className="mt-3 text-lg font-bold">{exercise.prompt}</h3>
             {exercise.hint && <div className="mt-3"><button type="button" onClick={() => setShowHint((visible) => !visible)} className="text-sm font-semibold text-[#28645c] underline underline-offset-2">{showHint ? 'Hide hint' : 'Show hint'}</button>{showHint && <p className="mt-2 rounded-xl bg-[#eef5ef] px-4 py-3 text-sm leading-6 text-[#52616b]">{exercise.hint}</p>}</div>}
-            {exercise.options.length > 0 ? (
+            {exercise.exercise_type === 'matching' ? (
+              <div className="mt-4 space-y-3">
+                <p className="text-xs text-[#71817b]">Match each item on the left with its meaning.</p>
+                {exercise.options.map((pair) => {
+                  const [left, right] = pair.split('::').map((part) => part.trim())
+                  return <label key={pair} className="grid gap-2 rounded-xl border border-[#e2e9e2] bg-white p-3 text-sm sm:grid-cols-2 sm:items-center">
+                    <span dir="auto" className="font-semibold">{left}</span>
+                    <select value={matchingAnswers[left] ?? ''} disabled={Boolean(feedback?.is_correct) || busy} onChange={(event) => setMatchingAnswers((current) => ({ ...current, [left]: event.target.value }))} className="rounded-lg border border-[#d7dfd9] bg-white p-2" aria-label={`Meaning for ${left}`}>
+                      <option value="">Choose a meaning</option>
+                      {exercise.options.map((item) => item.split('::')[1]?.trim()).filter(Boolean).map((meaning) => <option key={meaning} value={meaning}>{meaning}</option>)}
+                    </select>
+                  </label>
+                })}
+              </div>
+            ) : exercise.exercise_type === 'sentence_order' ? (
+              <div className="mt-4 space-y-3">
+                <p className="text-xs text-[#71817b]">Select the words in the correct order. Tap a selected word to remove it.</p>
+                <div className="flex min-h-12 flex-wrap gap-2 rounded-xl border border-dashed border-[#cbd9ce] bg-white p-3">
+                  {orderedWords.map((word, index) => <button type="button" key={`${word}-${index}`} onClick={() => setOrderedWords((current) => current.filter((_, i) => i !== index))} disabled={Boolean(feedback?.is_correct) || busy} className="rounded-lg bg-[#eaf5ed] px-3 py-2 text-sm font-semibold text-[#143f43]">{word} ×</button>)}
+                  {orderedWords.length === 0 && <span className="text-sm text-[#9aa59f]">Your sentence will appear here.</span>}
+                </div>
+                <div className="flex flex-wrap gap-2">{exercise.options.map((word, index) => {
+                  const used = orderedWords.filter((item) => item === word).length
+                  const available = exercise.options.filter((item) => item === word).length
+                  return <button type="button" key={`${word}-${index}`} onClick={() => setOrderedWords((current) => current.length < exercise.options.length ? [...current, word] : current)} disabled={Boolean(feedback?.is_correct) || busy || used >= available} className="rounded-xl border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold disabled:opacity-40" dir="auto">{word}</button>
+                })}</div>
+              </div>
+            ) : exercise.options.length > 0 ? (
               <div className="mt-4 grid gap-2 sm:grid-cols-2">{exercise.options.map((option) => (
                 <button key={option} type="button" onClick={() => setAnswer(option)} aria-pressed={answer === option} disabled={Boolean(feedback?.is_correct) || busy} className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' + (answer === option ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')} dir="auto">{option}</button>
               ))}</div>
@@ -266,9 +307,9 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
             )}
             {exercise.exercise_type === 'listening' && <><button onClick={playPronunciation} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold text-[#28645c]"><Play size={16} weight="fill" /> Play pronunciation</button>{speechMessage && <p role="status" className="mt-2 text-sm text-[#71817b]">{speechMessage}</p>}</>}
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <button onClick={() => void submitAnswer()} disabled={!answer.trim() || busy || Boolean(feedback?.is_correct)} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#205b59] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'} <ArrowRight size={16} /></button>
+              <button onClick={() => void submitAnswer()} disabled={!(exercise.exercise_type === 'matching' ? Object.keys(matchingAnswers).length === exercise.options.length && Object.values(matchingAnswers).every(Boolean) : exercise.exercise_type === 'sentence_order' ? orderedWords.length === exercise.options.length : Boolean(answer.trim())) || busy || Boolean(feedback?.is_correct)} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#205b59] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'} <ArrowRight size={16} /></button>
               {feedback && <span className={'inline-flex items-center gap-2 text-sm font-semibold ' + (feedback.is_correct ? 'text-[#28645c]' : 'text-[#a34a37]')}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}
-              {feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex((index) => index + 1); setAnswer(''); setFeedback(null); setShowHint(false) }} className="inline-flex items-center gap-2 rounded-full bg-[#28645c] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59]">Next question <ArrowRight size={16} /></button>}
+              {feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex((index) => index + 1); setAnswer(''); setMatchingAnswers({}); setOrderedWords([]); setFeedback(null); setShowHint(false) }} className="inline-flex items-center gap-2 rounded-full bg-[#28645c] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59]">Next question <ArrowRight size={16} /></button>}
             </div>
             {feedback && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]')}><p>{feedback.explanation}</p>{feedback.lesson_completed && <p className="mt-2 font-bold">Lesson completed. Your progress has been saved.</p>}</div>}
           </section>
