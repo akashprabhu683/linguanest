@@ -48,8 +48,9 @@ Repeated incorrect attempts award no XP. Repeating a correct exercise does not a
 - [x] Transactional test verified a correct exercise awards 10 XP only once when submitted twice.
 - [x] Transactional test verified repeated same-day review of one vocabulary item awards 2 XP only once.
 - [x] Transactional test verified streak, daily goal progress and first achievement derive from the reward ledger.
-- [ ] Local typecheck and production build.
-- [ ] Browser acceptance for reward refresh after learning actions, language isolation, goal updates and achievements.
-- [ ] Cross-user isolation and mobile viewport review.
+- [x] Local TypeScript typecheck passed for web and API; production builds passed for web and API.
+- [x] Browser acceptance passed for the learner rewards dashboard, correct-answer XP, duplicate-reward prevention, first lesson completion bonus, same-day vocabulary XP limit, daily goal persistence after refresh, and per-language reward isolation.
+- [x] Mobile layout verified at a 320px viewport.
+- [x] Cross-user isolation checked as part of the acceptance run.
 
 Transactional reward tests were rolled back; no synthetic XP or learning progress was retained in the live database.
