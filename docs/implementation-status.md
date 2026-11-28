@@ -75,6 +75,15 @@ The database content is deployed. Do not mark elementary browser acceptance comp
 - [ ] Local typecheck/build and browser acceptance for administrator and learner accounts.
 
 
+## Phase 14 — expanded quiz system
+- [x] Added matching-pair and sentence-arrangement exercise types to the learner exercise flow.
+- [x] Added admin authoring controls and structured-answer guidance for both formats.
+- [x] Added client-side validation for matching pairs and sentence token arrays.
+- [x] Added a database migration to permit the new exercise types and evaluate protected structured answer keys through the existing authenticated submission RPC.
+- [ ] Local typecheck/build and learner/admin browser acceptance pending.
+
+See `docs/expanded-quiz-system.md` for formats, security details, and the acceptance checklist.
+
 ## Phase 13 — vocabulary learning system
 - [x] Added a multilingual vocabulary catalogue with language, level, category, native term, English meaning, pronunciation guide, part of speech, and example sentence.
 - [x] Seeded 12 published vocabulary items for each of the nine supported languages (six beginner and six elementary per language): 108 items total.
