@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Award, Flame, Lightning, Target, Trophy } from '@phosphor-icons/react'
+import { Flame, GraduationCap, Lightning, Target, Trophy } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 
@@ -97,7 +97,7 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
               <p className="mt-1 text-xs text-[#8a9993]">For {languageCode.toUpperCase()}</p>
             </article>
             <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Current level <Award size={20} className="text-[#398078]" /></div>
+              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Current level <GraduationCap size={20} className="text-[#398078]" /></div>
               <p className="mt-3 text-3xl font-bold">{summary.level}</p>
               <p className="mt-1 text-xs text-[#8a9993]">{summary.level_progress_xp} / 100 XP to next level</p>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#398078]" style={{ width: progress + '%' }} /></div>
