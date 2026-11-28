@@ -228,7 +228,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   if (selectedLesson) {
     const sections = selectedLesson.content.sections ?? []
     return (
-      <section id="lesson-content-area" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
+      <section id="lesson-content-area" tabIndex={-1} className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
         <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
           <ArrowLeft size={17} /> Back to learning paths
         </button>
@@ -255,7 +255,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
           ))}
         </div>
         {exercise && (
-          <section id="lesson-exercise" className="mt-8 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5 sm:p-6">
+          <section id="lesson-exercise" tabIndex={-1} className="mt-8 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#398078]"><Target size={17} /> Check your understanding</div><span className="text-xs font-semibold text-[#71817b]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
             <h3 className="mt-3 text-lg font-bold">{exercise.prompt}</h3>
             {exercise.hint && <div className="mt-3"><button type="button" onClick={() => setShowHint((visible) => !visible)} className="text-sm font-semibold text-[#28645c] underline underline-offset-2">{showHint ? 'Hide hint' : 'Show hint'}</button>{showHint && <p className="mt-2 rounded-xl bg-[#eef5ef] px-4 py-3 text-sm leading-6 text-[#52616b]">{exercise.hint}</p>}</div>}
@@ -284,7 +284,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   const totalCompleted = Object.values(progress).filter((item) => item.status === 'completed' && lessons.some((lesson) => lesson.id === item.lesson_id)).length
 
   return (
-    <section id="learning-paths" className="mt-10">
+    <section id="learning-paths" tabIndex={-1} className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Explore and learn</p><h2 className="mt-1 text-2xl font-bold">Learning paths</h2><p className="mt-2 text-sm text-[#7a8983]">Choose a learning area and work through its lessons.</p></div>
         <span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#687875]">{totalCompleted} of {lessons.length} lessons completed</span>
