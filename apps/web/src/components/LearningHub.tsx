@@ -76,13 +76,11 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   const [feedback, setFeedback] = useState<SubmissionResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
   const [speechMessage, setSpeechMessage] = useState('')
 
   async function loadLearningHub() {
     if (!supabase) return
     setLoading(true)
-    setError('')
     try {
       const [categoryResult, lessonResult, progressResult] = await Promise.all([
         supabase.from('learning_categories').select('code,name,description,sort_order').order('sort_order'),
@@ -231,7 +229,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     const sections = selectedLesson.content.sections ?? []
     return (
       <section id="lesson-content-area" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
-        <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage(''); setError('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
+        <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
           <ArrowLeft size={17} /> Back to learning paths
         </button>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
@@ -272,7 +270,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button onClick={() => void submitAnswer()} disabled={!answer.trim() || busy || Boolean(feedback?.is_correct)} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#205b59] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'} <ArrowRight size={16} /></button>
               {feedback && <span className={'inline-flex items-center gap-2 text-sm font-semibold ' + (feedback.is_correct ? 'text-[#28645c]' : 'text-[#a34a37]')}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}
-              {feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex((index) => index + 1); setAnswer(''); setFeedback(null); setShowHint(false); setError('') }} className="inline-flex items-center gap-2 rounded-full bg-[#28645c] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59]">Next question <ArrowRight size={16} /></button>}
+              {feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex((index) => index + 1); setAnswer(''); setFeedback(null); setShowHint(false) }} className="inline-flex items-center gap-2 rounded-full bg-[#28645c] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59]">Next question <ArrowRight size={16} /></button>}
             </div>
             {feedback && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]')}><p>{feedback.explanation}</p>{feedback.lesson_completed && <p className="mt-2 font-bold">Lesson completed. Your progress has been saved.</p>}</div>}
           </section>
