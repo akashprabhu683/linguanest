@@ -120,3 +120,13 @@ See `docs/progress-analytics.md` for schema, security details, and the acceptanc
 - [x] Phase 16 acceptance complete; see `docs/gamification.md` for the full acceptance checklist.
 
 See `docs/gamification.md` for reward values, streak rules, database protections and acceptance details.
+
+
+## Phase 18A — French beginner content expansion
+
+- [x] Added two new published beginner lessons in each of the six learning categories (12 new French lessons).
+- [x] Added four exercises per new lesson (48 new exercises) using multiple-choice, fill-in-the-blank, listening, matching, and sentence-order formats.
+- [x] Added learner hints and protected expected answers/explanations for all 48 new exercises.
+- [x] Preserved existing lessons, learner progress, attempts, vocabulary progress, and XP history.
+- [x] Applied the French content migrations to the dedicated LinguaNest Supabase project and verified three beginner lessons per category, 48 new exercises, and 48 protected answer keys.
+- [ ] Local pull, typecheck/build, and French learner/admin browser acceptance.
