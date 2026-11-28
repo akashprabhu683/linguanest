@@ -66,7 +66,7 @@ All nine languages now have six published lessons and multiple hint-supported, s
 
 ## Phase 10 — elementary content expansion
 
-The next curriculum layer adds elementary lessons while preserving the same six shared categories and the existing lesson/exercise/progress architecture. French is the first elementary batch and contains six lessons, one per category, with three questions per lesson. Topics cover food shopping, regular -er verbs, daily routines, liaison, weekday reading, and asking for directions. Local browser acceptance is pending before the same level is expanded to the other eight languages.
+The next curriculum layer adds elementary lessons while preserving the same six shared categories and the existing lesson/exercise/progress architecture. French and German are the first elementary batches. Each contains six lessons, one per category, with three questions per lesson. French topics cover food shopping, regular -er verbs, daily routines, liaison, weekday reading, and asking for directions. German topics cover travel, modal verbs, making plans, vowel length, weekend reading, and a doctor visit. Local browser acceptance is pending before expanding elementary content to the other seven languages.
 
 ## Explicitly outside this content batch
 
