@@ -1,0 +1,17 @@
+{
+  "name": "linguanest",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["apps/web", "apps/api"],
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,green \"npm run dev --workspace @linguanest/web\" \"npm run dev --workspace @linguanest/api\"",
+    "build": "npm run build --workspace @linguanest/web && npm run build --workspace @linguanest/api",
+    "typecheck": "npm run typecheck --workspace @linguanest/web && npm run typecheck --workspace @linguanest/api"
+  },
+  "devDependencies": {
+    "concurrently": "9.2.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
