@@ -132,3 +132,13 @@ These two narrowly scoped RPCs intentionally use SECURITY DEFINER because the br
 ## Phase 8 stopping condition
 
 A signed-in learner can browse the six learning areas, open a published lesson, study its content, submit an exercise, receive evaluated feedback, and see completion saved to their own account. French has passed local typecheck/build and browser acceptance.
+
+## Phase 10 elementary content — Spanish and Japanese
+
+Migrations:
+- `20261128180000_french_elementary_content.sql`
+- `20261128181000_german_elementary_content.sql`
+- `20261128182000_spanish_elementary_content.sql`
+- `20261128183000_japanese_elementary_content.sql`
+
+Spanish elementary lessons cover travel and transport, ser/estar in context, invitations and plans, stress and written accents, a weekend message, and hotel conversations. Japanese elementary lessons cover travel vocabulary, て-form requests, invitations and plans, long vowels and small っ, a weekend message, and hotel conversations. Each language has six published lessons and three multiple-choice exercises per lesson. Expected answers and explanations are stored only in the private answer table. Hosted database counts were verified after migration; local browser acceptance remains pending.
