@@ -86,11 +86,11 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
     const prefix = locale.split('-')[0]
     const voice = voices.find(candidate => candidate.lang.toLowerCase() === locale.toLowerCase())
       ?? voices.find(candidate => candidate.lang.toLowerCase().startsWith(prefix + '-'))
-    if (!voice) { showError('No matching language voice is installed in this browser.'); return }
     window.speechSynthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(item.term)
     utterance.lang = locale
-    utterance.voice = voice
+    // Use the browser's default voice if no language-specific voice is installed.
+    if (voice) utterance.voice = voice
     window.speechSynthesis.speak(utterance)
   }
 
