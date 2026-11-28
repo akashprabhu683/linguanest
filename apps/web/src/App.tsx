@@ -100,40 +100,6 @@ export default function App() {
     [languages, active],
   )
 
-  useEffect(() => {
-    if (!session || !supabase || !active?.language_code) {
-      setCompletedLessons(0)
-      return
-    }
-    let cancelled = false
-    async function loadCompletedLessons() {
-      const { data: lessonRows, error: lessonError } = await supabase!
-        .from('lessons')
-        .select('id')
-        .eq('language_code', active!.language_code)
-        .eq('is_published', true)
-      if (cancelled) return
-      if (lessonError) {
-        setError(lessonError.message)
-        return
-      }
-      const lessonIds = (lessonRows ?? []).map((lesson) => lesson.id)
-      if (lessonIds.length === 0) {
-        setCompletedLessons(0)
-        return
-      }
-      const { count, error: progressError } = await supabase!
-        .from('lesson_progress')
-        .select('lesson_id', { count: 'exact', head: true })
-        .in('lesson_id', lessonIds)
-        .eq('status', 'completed')
-      if (cancelled) return
-      if (progressError) setError(progressError.message)
-      else setCompletedLessons(count ?? 0)
-    }
-    void loadCompletedLessons()
-    return () => { cancelled = true }
-  }, [session, active?.language_code])
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -270,7 +236,7 @@ export default function App() {
               <div className="mt-5 rounded-2xl bg-[#f7f8f5] p-5"><p className="text-sm font-semibold">Your daily target has not been configured yet.</p><p className="mt-1 text-sm text-[#7a8983]">Daily goals will become trackable when learning activity and preference storage are implemented.</p></div>
             </section>
 
-            <LearningHub languageCode={activeLanguage?.code ?? ''} />
+            <LearningHub languageCode={activeLanguage?.code ?? ''} onCompletedCountChange={setCompletedLessons} />
 
             <section id="my-languages" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-7">
               <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><GlobeHemisphereWest size={23} /></span><div><h2 className="font-bold">My languages</h2><p className="text-sm text-[#7a8983]">English is available by default, alongside your selected language.</p></div></div>
