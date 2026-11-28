@@ -28,6 +28,27 @@ type SubmissionResult = {
 }
 
 const categoryIcons = [Target, BookOpenText, ArrowRight, SpeakerHigh, BookOpenText, Headphones]
+
+function friendlyLearningError(error: unknown, fallback: string): string {
+  const candidate = error as { message?: unknown; code?: unknown }
+  const message = typeof candidate?.message === 'string' ? candidate.message : ''
+  const code = typeof candidate?.code === 'string' ? candidate.code : ''
+
+  if (/failed to fetch|networkerror|load failed|fetch failed/i.test(message)) {
+    return "We couldn't connect to LinguaNest. Check your internet connection and try again."
+  }
+  if (code === '42501') {
+    return "Your session may have expired or you may not have access to this lesson. Sign in again and retry."
+  }
+  if (code === '22023') {
+    return "This lesson or exercise is no longer available. Return to the learning paths and refresh the page."
+  }
+  if (code.startsWith('PGRST')) {
+    return "We couldn't process that request. Refresh the page and try again."
+  }
+  return fallback
+}
+
 const speechLocaleByLanguage: Record<string, string> = {
   fr: 'fr-FR',
   de: 'de-DE',
@@ -57,25 +78,31 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     if (!supabase) return
     setLoading(true)
     setError('')
-    const [categoryResult, lessonResult, progressResult] = await Promise.all([
-      supabase.from('learning_categories').select('code,name,description,sort_order').order('sort_order'),
-      supabase.from('lessons').select('id,language_code,category_code,slug,level,title,summary,estimated_minutes,sort_order,content')
-        .eq('language_code', languageCode).eq('is_published', true).order('sort_order'),
-      supabase.from('lesson_progress').select('lesson_id,status,attempt_count,correct_exercises'),
-    ])
-    if (categoryResult.error) setError(categoryResult.error.message)
-    else setCategories(categoryResult.data ?? [])
-    const loadedLessons = (lessonResult.data ?? []) as Lesson[]
-    if (lessonResult.error) setError(lessonResult.error.message)
-    else setLessons(loadedLessons)
-    if (progressResult.error) setError(progressResult.error.message)
-    else {
-      const next: Record<string, Progress> = {}
-      for (const item of (progressResult.data ?? []) as Progress[]) next[item.lesson_id] = item
-      setProgress(next)
-      onCompletedCountChange?.(loadedLessons.filter((lesson) => next[lesson.id]?.status === 'completed').length)
+    try {
+      const [categoryResult, lessonResult, progressResult] = await Promise.all([
+        supabase.from('learning_categories').select('code,name,description,sort_order').order('sort_order'),
+        supabase.from('lessons').select('id,language_code,category_code,slug,level,title,summary,estimated_minutes,sort_order,content')
+          .eq('language_code', languageCode).eq('is_published', true).order('sort_order'),
+        supabase.from('lesson_progress').select('lesson_id,status,attempt_count,correct_exercises'),
+      ])
+      if (categoryResult.error) setError(friendlyLearningError(categoryResult.error, 'We couldn’t load the learning categories. Please refresh and try again.'))
+      else setCategories(categoryResult.data ?? [])
+      const loadedLessons = (lessonResult.data ?? []) as Lesson[]
+      if (lessonResult.error) setError(friendlyLearningError(lessonResult.error, 'We couldn’t load your lessons. Please refresh and try again.'))
+      else setLessons(loadedLessons)
+      if (progressResult.error) setError(friendlyLearningError(progressResult.error, 'We couldn’t load your learning progress. Please refresh and try again.'))
+      else {
+        const next: Record<string, Progress> = {}
+        for (const item of (progressResult.data ?? []) as Progress[]) next[item.lesson_id] = item
+        setProgress(next)
+        onCompletedCountChange?.(loadedLessons.filter((lesson) => next[lesson.id]?.status === 'completed').length)
+      }
+    } catch (error) {
+      console.error('Learning hub load failed:', error)
+      setError(friendlyLearningError(error, 'We couldn’t load your learning area. Please refresh and try again.'))
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => {
@@ -103,17 +130,22 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     setSpeechMessage('')
     setAnswer('')
     setSelectedLesson(lesson)
-    const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
-    if (startError) {
-      setError(startError.message)
+    try {
+      const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
+      if (startError) {
+        setError(friendlyLearningError(startError, 'We couldn’t open this lesson. Please try again.'))
+        return
+      }
+      const { data, error: exerciseError } = await supabase.from('lesson_exercises')
+        .select('id,exercise_type,prompt,options,position').eq('lesson_id', lesson.id).order('position')
+      if (exerciseError) setError(friendlyLearningError(exerciseError, 'We couldn’t load this lesson’s activity. Please try again.'))
+      else setExercise(((data ?? []) as Exercise[])[0] ?? null)
+    } catch (error) {
+      console.error('Opening lesson failed:', error)
+      setError(friendlyLearningError(error, 'We couldn’t open this lesson. Check your connection and try again.'))
+    } finally {
       setBusy(false)
-      return
     }
-    const { data, error: exerciseError } = await supabase.from('lesson_exercises')
-      .select('id,exercise_type,prompt,options,position').eq('lesson_id', lesson.id).order('position')
-    if (exerciseError) setError(exerciseError.message)
-    else setExercise(((data ?? []) as Exercise[])[0] ?? null)
-    setBusy(false)
   }
 
   function playPronunciation() {
@@ -155,16 +187,23 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     setBusy(true)
     setError('')
     setFeedback(null)
-    const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
-      p_exercise_id: exercise.id, p_answer: answer.trim(),
-    })
-    if (submitError) setError(submitError.message)
-    else {
+    try {
+      const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
+        p_exercise_id: exercise.id, p_answer: answer.trim(),
+      })
+      if (submitError) {
+        setError(friendlyLearningError(submitError, 'We couldn’t check your answer. Please try again.'))
+        return
+      }
       const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
       setFeedback(result)
       await loadLearningHub()
+    } catch (error) {
+      console.error('Answer submission failed:', error)
+      setError(friendlyLearningError(error, 'We couldn’t check your answer. Check your connection and try again.'))
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
   }
 
   if (loading) return <section className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-8 text-sm text-[#71817b]">Loading your lessons…</section>
