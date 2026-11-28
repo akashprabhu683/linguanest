@@ -80,7 +80,7 @@ The database content is deployed. Do not mark elementary browser acceptance comp
 - [x] Added admin authoring controls and structured-answer guidance for both formats.
 - [x] Added client-side validation for matching pairs and sentence token arrays.
 - [x] Added a database migration to permit the new exercise types and evaluate protected structured answer keys through the existing authenticated submission RPC.
-- [x] Local typecheck/build and all five learner/admin browser acceptance criteria passed (search/filter, flashcard reveal, persisted reviews, language switching, and admin publish/edit/unpublish).
+- [x] Local typecheck/build and learner/admin browser acceptance passed for matching-pair authoring and submission, incorrect-answer retries, sentence arrangement, completion persistence, and backward compatibility with existing exercise types.
 
 See `docs/expanded-quiz-system.md` for formats, security details, and the acceptance checklist.
 
@@ -91,4 +91,4 @@ See `docs/expanded-quiz-system.md` for formats, security details, and the accept
 - [x] Vocabulary review progress is stored per authenticated user and vocabulary item; review writes use an authenticated, language-enrolment-checked RPC.
 - [x] Added admin vocabulary list, create/edit, publish/unpublish, and guarded deletion controls through admin-checked RPCs.
 - [x] Enabled RLS on vocabulary and learner progress tables; learners can read only published items for their active language and only their own progress.
-- [ ] Local typecheck/build and learner/admin browser acceptance pending.
+- [x] Local typecheck/build and learner/admin acceptance verified for search/filtering, flashcard reveals, review count persistence, language switching, and admin publishing/editing/unpublishing.

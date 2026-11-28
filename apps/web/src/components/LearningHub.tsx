@@ -275,7 +275,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
               <div className="mt-4 space-y-3">
                 <p className="text-xs text-[#71817b]">Match each item on the left with its meaning.</p>
                 {exercise.options.map((pair) => {
-                  const [left, right] = pair.split('::').map((part) => part.trim())
+                  const [left] = pair.split('::').map((part) => part.trim())
                   return <label key={pair} className="grid gap-2 rounded-xl border border-[#e2e9e2] bg-white p-3 text-sm sm:grid-cols-2 sm:items-center">
                     <span dir="auto" className="font-semibold">{left}</span>
                     <select value={matchingAnswers[left] ?? ''} disabled={Boolean(feedback?.is_correct) || busy} onChange={(event) => setMatchingAnswers((current) => ({ ...current, [left]: event.target.value }))} className="rounded-lg border border-[#d7dfd9] bg-white p-2" aria-label={`Meaning for ${left}`}>
