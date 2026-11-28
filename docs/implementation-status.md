@@ -31,8 +31,8 @@
 
 ## Phase 9 — multilingual content expansion
 - [x] Reusable content standards, language sequence, technical approach, and acceptance criteria documented in `docs/multilingual-content-expansion.md`.
-- [ ] German beginner starter pack (six categories) implemented and verified.
+- [x] German beginner starter pack seeded (six categories); local browser acceptance pending.
 - [ ] Remaining eight-language catalogue expanded in sequential, verified batches.
-- [ ] Language-aware speech locale mapping implemented with graceful unsupported-voice handling.
+- [x] Language-aware speech locale mapping implemented with graceful unsupported-voice handling; browser verification pending.
 
 A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French is the first verified content release; multilingual content expansion is in progress.
