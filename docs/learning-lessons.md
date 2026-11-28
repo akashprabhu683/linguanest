@@ -5,7 +5,7 @@
 - Six learning categories are stored in public.learning_categories.
 - Published lessons are stored by language and category in public.lessons.
 - Lesson explanations and examples are structured JSON content.
-- Exercises are stored separately from lesson content and currently support multiple choice, fill-in-the-blank, and listening practice.
+- Exercises are stored separately from lesson content and support multiple choice, fill-in-the-blank, listening, matching pairs, and sentence arrangement.
 - Learner progress is stored per authenticated user and lesson.
 - Every exercise submission is recorded in public.lesson_attempts.
 - A lesson is marked completed after the learner answers every exercise in that lesson correctly at least once.
@@ -165,3 +165,10 @@ Vocabulary content is managed separately from lesson exercises. Admins can creat
 The vocabulary tables use RLS. Learners can read only published words for their currently active learning language and their own progress. Review writes and admin mutations are handled by narrowly scoped RPCs with authentication, active-language, or admin-role checks as appropriate.
 
 Local typecheck/build and browser acceptance for all nine language packs remain pending.
+
+
+## Expanded quiz formats — Phase 14
+
+Matching and sentence-arrangement exercise types are now supported by the learner lesson flow and admin lesson editor. Matching exercises store a protected JSON object mapping each prompt item to its meaning. Sentence-arrangement exercises store a protected JSON array containing the intended token order. The learner submits structured JSON to the existing authenticated answer-evaluation RPC; answer keys remain in the private schema. Admin authoring validates pair mappings and token arrays before saving.
+
+The migration `20261128210000_matching_and_sentence_order_exercises.sql` expands the exercise-type constraint and updates the answer-evaluation function while preserving existing progress and attempts. Local typecheck/build and learner/admin browser acceptance are pending.
