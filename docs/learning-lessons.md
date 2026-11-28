@@ -10,7 +10,7 @@
 - Every exercise submission is recorded in public.lesson_attempts.
 - A lesson is marked completed after the learner answers every exercise in that lesson correctly at least once.
 - The React learning hub displays category cards, lesson lists, lesson content, exercises, feedback, and saved completion state.
-- The listening exercise uses the browser Web Speech API for pronunciation playback where supported.
+- The listening exercise uses the browser Web Speech API for pronunciation playback where a matching language voice is installed. Locale mapping is defined for all nine supported languages; unsupported browser voices are reported clearly rather than silently using the wrong language.
 
 ## Initial content coverage
 
@@ -23,7 +23,16 @@ The first published content pack is French beginner level. It contains one lesso
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the café
 
-The other eight supported language catalogues remain available for enrolment, but published lesson content has not yet been authored for them. The learning hub shows a clear empty state rather than inventing lesson data.
+The second published content pack is German beginner level. It contains one lesson in each required learning area:
+
+1. Vocabulary — Greetings and goodbyes
+2. Grammar — Introducing the verb sein
+3. Sentence formation — Introduce yourself
+4. Pronunciation — Pronouncing danke
+5. Reading comprehension — A short introduction
+6. Everyday conversations — At the bakery
+
+The remaining seven supported language catalogues remain available for enrolment, but published lesson content has not yet been authored for them. The learning hub shows a clear empty state rather than inventing lesson data.
 
 ## Database and access model
 
