@@ -22,7 +22,7 @@
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the café
 
-### German — seeded; browser acceptance pending
+### German — browser-verified
 1. Vocabulary — Greetings and goodbyes
 2. Grammar — Introducing the verb sein
 3. Sentence formation — Introduce yourself
@@ -30,7 +30,7 @@
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the bakery
 
-### Spanish — seeded; browser acceptance pending
+### Spanish — browser-verified
 1. Vocabulary — Greetings and goodbyes
 2. Grammar — Introducing the verb ser
 3. Sentence formation — Introduce yourself
@@ -38,7 +38,15 @@
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the café
 
-Japanese, Korean, Tamil, Hindi, Chinese, and Arabic remain available for enrolment, but their published lesson packs have not yet been authored. The learning hub shows a clear empty state rather than inventing lesson data.
+### Japanese — seeded; browser acceptance pending
+1. Vocabulary — Greetings and goodbyes
+2. Grammar — Using は and です
+3. Sentence formation — Introduce yourself
+4. Pronunciation — Pronouncing ありがとう
+5. Reading comprehension — A short introduction
+6. Everyday conversations — At the café
+
+Korean, Tamil, Hindi, Chinese, and Arabic remain available for enrolment, but their published lesson packs have not yet been authored. The learning hub shows a clear empty state rather than inventing lesson data.
 
 ## Database and access model
 
@@ -47,6 +55,7 @@ Migration: `20261128091342_learning_content_and_progress.sql`
 Language content migrations:
 - `20261128150000_german_beginner_content.sql`
 - `20261128151500_spanish_beginner_content.sql`
+- `20261128153000_japanese_beginner_content.sql`
 
 Public tables:
 - learning_categories
