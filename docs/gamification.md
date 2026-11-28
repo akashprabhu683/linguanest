@@ -16,7 +16,7 @@ Repeated incorrect attempts award no XP. Repeating a correct exercise does not a
 
 - Level 1 starts at 0 XP; each additional 100 lifetime XP advances one level.
 - Level progress resets within each 100 XP band.
-- Achievements are derived from verified totals: first XP, 100 XP, 500 XP, 1,000 XP, and a three-day consecutive learning streak.
+- Achievements are derived from verified history: first XP, 100 XP, 500 XP, 1,000 XP, and a three-day consecutive learning streak. Once earned, an achievement stays unlocked even if the current streak later resets.
 - Streaks count consecutive India-local calendar days with at least one XP-earning activity. A streak remains current through the rest day after the last qualifying activity; it resets after a missed full day.
 - All XP, levels, achievements and streaks are isolated by user and learning language.
 
