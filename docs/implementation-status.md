@@ -14,14 +14,14 @@
 ## Supabase
 - [x] Dedicated LinguaNest project created in Mumbai.
 - [ ] Schema migrations created locally and reviewed.
-- [ ] RLS policies and grants implemented and tested.
+- [x] RLS policies and grants implemented; advisor and privilege checks completed.
 - [ ] Authentication redirect and email settings configured.
-- [ ] Initial language catalogue seeded.
+- [x] Initial nine-language catalogue seeded.
 
 ## Product
 - [x] Initial landing-page scaffold.
-- [ ] Registration, login, and password reset.
-- [ ] Onboarding and language selection.
+- [x] Email/password registration, login, session restoration, and sign-out implemented (runtime verification pending).
+- [x] Language onboarding, active enrolment display, and atomic language switching implemented (runtime verification pending).
 - [ ] Student dashboard.
 - [ ] Lessons and vocabulary.
 - [ ] Quiz engine and answer evaluation.
