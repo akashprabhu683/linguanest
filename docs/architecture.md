@@ -28,3 +28,10 @@ English is the default interface language. Each learner may have one active addi
 - Every public table requires RLS and explicit grants appropriate to the intended Data API access.
 - Never authorize using user-editable auth user metadata.
 - Express endpoints must validate input and verify user identity before user-specific operations.
+
+
+## Supabase platform notes (checked 28 Nov 2026)
+- New Supabase projects no longer automatically expose newly created public tables through the Data API. Database migrations must explicitly grant only the required privileges to `anon` or `authenticated`, paired with RLS policies. A table grant controls whether a role can reach a table; RLS controls which rows it can access.
+- Supabase CLI v3 targets the local stack by default. Hosted database operations must explicitly select the remote target and use the CLI's confirmation behavior. Do not assume a linked project is the implicit target.
+- Supabase CLI 3.4.0 creates `supabase/config.jsonc` for newly initialized projects; existing `config.toml` remains supported.
+- Node.js 20 support was dropped by Supabase JS libraries in 2026; this project targets Node.js 22 or later.
