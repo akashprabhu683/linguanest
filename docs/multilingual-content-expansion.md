@@ -82,3 +82,12 @@ These remain separate product work and should not be mixed into the initial mult
 Spanish and Japanese elementary packs have now been seeded and applied to hosted Supabase. Each adds six lessons (one per shared category) and three questions per lesson. Spanish covers travel/transport, ser and estar, invitations, word stress, a weekend message, and hotel check-in. Japanese covers travel/transport, て-form requests, invitations, long vowels and small っ, a weekend message, and hotel check-in.
 
 The hosted database now contains 78 published lessons, 204 exercises, and 204 protected answer keys. French, German, Spanish, and Japanese each have six elementary lessons. Local typecheck/build and browser acceptance for the elementary packs are still pending; do not treat the packs as browser-verified until checked locally.
+
+
+### Phase 10 completion — all nine elementary language packs
+
+All nine supported languages now have an elementary pack with six lessons (one per shared category) and three multiple-choice exercises per lesson. The final batch covers Korean, Tamil, Hindi, Simplified Chinese, and Modern Standard Arabic. The content uses each language's native script; Chinese includes pinyin support, Arabic content is intended to render right-to-left, and Tamil/Hindi/Korean pronunciation topics focus on language-specific sound patterns.
+
+Final hosted database verification: **108 published lessons, 294 exercises, and 294 protected answer keys**. Each of the nine languages has six beginner lessons and six elementary lessons. Every language/level pack has all six categories. The final migration is `20261128184800_remaining_elementary_language_packs.sql`.
+
+The hosted content deployment is complete. Local typecheck/build and browser acceptance for elementary lessons remain pending; this is not a claim that all elementary lessons have been browser-tested.
