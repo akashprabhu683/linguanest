@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Award, Flame, Lightning, Target, Trophy } from '@phosphor-icons/react'
+import { supabase } from '../lib/supabase'
+import { useToast } from './ToastProvider'
+
+type Achievement = { code: string; title: string; description: string; unlocked: boolean; threshold: number }
+type Summary = {
+  language_code: string
+  total_xp: number
+  today_xp: number
+  daily_goal_xp: number
+  daily_goal_percent: number
+  streak_days: number
+  level: number
+  level_progress_xp: number
+  next_level_at_xp: number
+  achievements: Achievement[]
+  timezone: string
+}
+
+export function GamificationHub({ languageCode }: { languageCode: string }) {
+  const { showError } = useToast()
+  const [summary, setSummary] = useState<Summary | null>(null)
+  const [loading, setLoading] = useState(Boolean(languageCode))
+  const [savingGoal, setSavingGoal] = useState(false)
+
+  const loadSummary = useCallback(async () => {
+    if (!supabase || !languageCode) {
+      setSummary(null)
+      setLoading(false)
+      return
+    }
+    const { data, error } = await supabase.rpc('get_gamification_summary', { p_language_code: languageCode })
+    if (error) {
+      showError('We couldn’t load your rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
+      setSummary(null)
+    } else {
+      setSummary(data as unknown as Summary)
+    }
+    setLoading(false)
+  }, [languageCode, showError])
+
+  useEffect(() => {
+    let cancelled = false
+    const refresh = async () => {
+      if (cancelled) return
+      setLoading(true)
+      await loadSummary()
+    }
+    void refresh()
+    const onActivity = () => { void refresh() }
+    window.addEventListener('linguanest:activity-updated', onActivity)
+    return () => {
+      cancelled = true
+      window.removeEventListener('linguanest:activity-updated', onActivity)
+    }
+  }, [loadSummary])
+
+  async function changeGoal(goal: number) {
+    if (!supabase || !languageCode || savingGoal) return
+    setSavingGoal(true)
+    const { error } = await supabase.rpc('update_daily_learning_goal', {
+      p_language_code: languageCode,
+      p_goal_xp: goal,
+    })
+    if (error) {
+      showError('We couldn’t save your daily XP goal. Please try again.', 'daily-xp-goal', 'Daily XP goal')
+    } else {
+      await loadSummary()
+    }
+    setSavingGoal(false)
+  }
+
+  if (!languageCode) return null
+
+  const progress = summary?.next_level_at_xp
+    ? Math.min(100, (summary.level_progress_xp / 100) * 100)
+    : 0
+
+  return (
+    <section id="gamification-hub" tabIndex={-1} className="mt-8 space-y-5">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Learning rewards</p>
+        <h2 className="mt-1 text-2xl font-bold">Your learning achievements</h2>
+        <p className="mt-1 text-sm text-[#7a8983]">Earn points through lessons, correct answers and vocabulary practice.</p>
+      </div>
+      {loading ? (
+        <div className="rounded-3xl border border-[#e5ebe4] bg-white p-6 text-sm text-[#71817b]">Loading your rewards…</div>
+      ) : !summary ? (
+        <div className="rounded-3xl border border-[#e5ebe4] bg-white p-6 text-sm text-[#71817b]">Your rewards are temporarily unavailable.</div>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
+              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Total XP <Lightning size={20} className="text-[#398078]" /></div>
+              <p className="mt-3 text-3xl font-bold">{summary.total_xp}</p>
+              <p className="mt-1 text-xs text-[#8a9993]">For {languageCode.toUpperCase()}</p>
+            </article>
+            <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
+              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Current level <Award size={20} className="text-[#398078]" /></div>
+              <p className="mt-3 text-3xl font-bold">{summary.level}</p>
+              <p className="mt-1 text-xs text-[#8a9993]">{summary.level_progress_xp} / 100 XP to next level</p>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#398078]" style={{ width: progress + '%' }} /></div>
+            </article>
+            <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
+              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Learning streak <Flame size={20} className="text-[#b66b36]" /></div>
+              <p className="mt-3 text-3xl font-bold">{summary.streak_days} <span className="text-base font-medium text-[#8a9993]">days</span></p>
+              <p className="mt-1 text-xs text-[#8a9993]">Consecutive days with eligible activity</p>
+            </article>
+            <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
+              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Today’s XP <Target size={20} className="text-[#398078]" /></div>
+              <p className="mt-3 text-3xl font-bold">{summary.today_xp} <span className="text-base font-medium text-[#8a9993]">/ {summary.daily_goal_xp}</span></p>
+              <p className="mt-1 text-xs text-[#8a9993]">{summary.daily_goal_percent}% of your daily target</p>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#398078]" style={{ width: summary.daily_goal_percent + '%' }} /></div>
+            </article>
+          </div>
+          <div className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
+            <section id="daily-xp-goal" className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
+              <div className="flex items-center gap-3"><Target size={22} className="text-[#398078]" /><div><h3 className="font-bold">Daily XP goal</h3><p className="text-xs text-[#8a9993]">Choose a target for this language</p></div></div>
+              <div className="mt-5 grid grid-cols-4 gap-2">
+                {[10,20,30,40,50,60,80,100].map((goal) => <button key={goal} type="button" disabled={savingGoal} onClick={() => void changeGoal(goal)} aria-pressed={summary.daily_goal_xp === goal} className={'rounded-xl border px-2 py-3 text-sm font-semibold transition disabled:opacity-50 ' + (summary.daily_goal_xp === goal ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white text-[#526a65] hover:border-[#9ac8b6]')}>{goal} XP</button>)}
+              </div>
+              <p className="mt-4 text-xs leading-5 text-[#8a9993]">Your goal is saved separately for each learning language. The default is 30 XP per day.</p>
+            </section>
+            <section className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
+              <div className="flex items-center gap-3"><Trophy size={22} className="text-[#398078]" /><div><h3 className="font-bold">Achievements</h3><p className="text-xs text-[#8a9993]">{summary.achievements.filter((item) => item.unlocked).length} of {summary.achievements.length} unlocked</p></div></div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                {summary.achievements.map((achievement) => <article key={achievement.code} className={'rounded-2xl border p-4 ' + (achievement.unlocked ? 'border-[#cfe2d6] bg-[#f4faf5]' : 'border-[#e7ebe5] bg-[#fafbf9] opacity-75')}>
+                  <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-bold">{achievement.title}</h4><span className="text-xs font-semibold text-[#398078]">{achievement.unlocked ? 'Unlocked' : 'Locked'}</span></div>
+                  <p className="mt-1 text-xs leading-5 text-[#71817b]">{achievement.description}</p>
+                </article>)}
+              </div>
+            </section>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
