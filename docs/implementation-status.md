@@ -42,6 +42,8 @@
 - [x] All nine languages have six published beginner lessons across all six learning categories.
 - [x] Learner confirmed browser acceptance for all nine languages, answer choices, hints, retries, lesson completion, and progress persistence.
 - [x] French elementary pack seeded: six additional lessons across all categories, with three questions per lesson.
+- [x] German elementary pack seeded: six additional lessons across all categories, with three questions per lesson.
+- [x] Both elementary packs have 18 exercises each; local browser acceptance is pending.
 - [x] Existing French, German, Spanish, Japanese, and Korean lessons expanded to two questions each; Tamil, Hindi, Chinese, and Arabic packs contain three questions per lesson.
 
 A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French, German, Spanish, and Japanese starter content was previously browser-verified. The learner confirmed that the expanded multi-question experience and all nine language packs work in the local browser.
