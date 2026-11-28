@@ -91,3 +91,12 @@ All nine supported languages now have an elementary pack with six lessons (one p
 Final hosted database verification: **108 published lessons, 294 exercises, and 294 protected answer keys**. Each of the nine languages has six beginner lessons and six elementary lessons. Every language/level pack has all six categories. The final migration is `20261128184800_remaining_elementary_language_packs.sql`.
 
 The hosted content deployment is complete. Local typecheck/build and browser acceptance for elementary lessons remain pending; this is not a claim that all elementary lessons have been browser-tested.
+
+
+## Phase 18A — French beginner expansion
+
+French now has three published beginner lessons in each of the six shared categories. Twelve additional lessons cover food and drinks, family, French articles, avoir and age, daily routines, place expressions, nasal vowels, final consonants and liaison, daily schedules, short messages, market shopping, and asking for directions.
+
+Each new lesson contains four exercises, with a mix of multiple choice, fill in the blank, listening, matching, and sentence ordering. Every exercise has a learner hint and a protected expected answer/explanation. The hosted database was verified to contain 18 published French beginner lessons across six categories, including 48 new exercises and 48 protected answer keys. Existing lesson records and learner history were not modified.
+
+The database deployment is complete. Local typecheck/build and French learner/admin browser acceptance remain pending.
