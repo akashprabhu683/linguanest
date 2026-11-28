@@ -71,6 +71,7 @@ export function VocabularyHub({ languageCode }: { languageCode: string }) {
       return
     }
     const locale = locales[item.language_code]
+    if (!locale) { showError('Pronunciation is not configured for this language yet.'); return }
     const voices = window.speechSynthesis.getVoices()
     const prefix = locale.split('-')[0]
     const voice = voices.find(candidate => candidate.lang.toLowerCase() === locale.toLowerCase())
