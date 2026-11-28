@@ -72,6 +72,7 @@ export default function App() {
   const [showLanguagePicker, setShowLanguagePicker] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [workspace, setWorkspace] = useState<'learner' | 'admin'>('learner')
+  const userId = session?.user.id
 
   useEffect(() => {
     if (!supabase) {
@@ -96,7 +97,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!session || !supabase) {
+    if (!userId || !supabase) {
       setLanguages([])
       setActive(null)
       setProfileName('')
@@ -106,7 +107,6 @@ export default function App() {
       return
     }
     let cancelled = false
-    const userId = session.user.id
     setLoadingLearning(true)
     async function loadLearningData() {
       const [languageResult, enrolmentResult, profileResult, roleResult] = await Promise.all([
@@ -138,7 +138,7 @@ export default function App() {
     }
     void loadLearningData()
     return () => { cancelled = true }
-  }, [session])
+  }, [userId])
 
   const activeLanguage = useMemo(
     () => languages.find((language) => language.code === active?.language_code) ?? null,
