@@ -17,6 +17,9 @@
 ### French — Elementary
 Six additional lessons (one per category), with three questions per lesson. Topics: food and market shopping, regular -er verbs, daily routines, liaison, a weekday schedule, and asking for directions. Seeded; browser acceptance pending.
 
+### German — Elementary
+Six additional lessons (one per category), with three questions per lesson. Topics: travel and transport, modal verbs können and müssen, making plans, long and short vowels, a weekend plan, and a doctor visit. Seeded; browser acceptance pending.
+
 All nine supported languages now have six published beginner lessons (one per category). French, German, Spanish, Japanese, and Korean lessons have two questions each; Tamil, Hindi, Chinese, and Arabic lessons have three questions each. Every exercise has selectable options, a learner-visible hint, and a protected answer/explanation. The Learning Hub now advances through all questions in a lesson and only marks the lesson complete after every exercise has been answered correctly.
 
 ### French — browser-verified
