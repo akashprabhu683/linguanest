@@ -103,3 +103,19 @@ See `docs/expanded-quiz-system.md` for formats, security details, and the accept
 - [x] Local typecheck/build and learner browser acceptance passed for all four summary cards, accuracy and attempt tracking, lesson completion updates, category isolation, activity charts, language switching, multi-user isolation, and mobile viewport responsiveness.
 
 See `docs/progress-analytics.md` for schema, security details, and the acceptance checklist.
+
+
+## Phase 16 — gamification
+
+- [x] Added a protected XP ledger and per-language daily goal settings with RLS and owner-only reads.
+- [x] Correct exercise completion awards 10 XP once per exercise; first lesson completion awards a 25 XP bonus once per lesson.
+- [x] Vocabulary review awards 2 XP per vocabulary item per India-local calendar day, while preserving review counts.
+- [x] Added server-derived language-specific XP totals, daily goal progress, 100-XP levels, consecutive-day streaks and achievement milestones.
+- [x] Added an authenticated goal update RPC with active-language validation and bounded 10–200 XP values.
+- [x] Added learner gamification dashboard with XP, levels, streaks, daily goal selection and achievements.
+- [x] Learning and vocabulary components trigger reward refresh after qualifying activity.
+- [x] Hosted database security and transactional duplicate-reward checks passed; test transactions were rolled back.
+- [ ] Local typecheck and production build.
+- [ ] Browser acceptance for reward refresh, language isolation, daily goal updates, achievements, and responsive layout.
+
+See `docs/gamification.md` for reward values, streak rules, database protections and acceptance details.
