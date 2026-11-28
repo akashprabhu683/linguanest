@@ -164,16 +164,28 @@ export default function App() {
   async function chooseLanguage(code: string) {
     if (!supabase) return
     setBusy(true)
-    setError('')
     setMessage('')
-    const { data, error: switchError } = await supabase.rpc('switch_learning_language', { p_language_code: code })
-    if (switchError) showError(friendlyAppError(switchError, 'We couldn’t change your learning language. Please try again.'), 'language-picker', 'Language selection')
-    else {
-      setActive(Array.isArray(data) ? data[0] ?? null : data)
+    try {
+      const { data, error: switchError } = await supabase.rpc('switch_learning_language', { p_language_code: code })
+      if (switchError) {
+        showError(friendlyAppError(switchError, 'We couldn’t change your learning language. Please try again.'), 'language-picker', 'Language selection')
+        return
+      }
+
+      const enrolment = Array.isArray(data) ? data[0] ?? null : data
+      if (!enrolment) {
+        showError('Your language could not be updated. Please try again.', 'language-picker', 'Language selection')
+        return
+      }
+
+      setActive(enrolment)
       setShowLanguagePicker(false)
       setMessage('Your learning language has been saved.')
+    } catch {
+      showError('We couldn’t change your learning language. Please try again.', 'language-picker', 'Language selection')
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
   }
 
   async function signOut() {
