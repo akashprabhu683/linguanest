@@ -8,7 +8,7 @@ type Language = { code: string; name: string; native_name: string }
 type Category = { code: string; name: string }
 type Exercise = {
   id?: string
-  exercise_type: 'multiple_choice' | 'fill_blank' | 'listening'
+  exercise_type: 'multiple_choice' | 'fill_blank' | 'listening' | 'matching' | 'sentence_order'
   prompt: string
   options: string[]
   position: number
@@ -255,11 +255,11 @@ export function AdminDashboard() {
               <article key={exercise.id ?? index} className="space-y-3 rounded-2xl border border-[#e5ebe4] bg-[#fbfcf9] p-4">
                 <div className="flex items-center justify-between"><h4 className="font-bold">Exercise {index + 1}</h4><button onClick={() => updateDraft('exercises', draft.exercises.filter((_, i) => i !== index))} aria-label={`Remove exercise ${index + 1}`} className="rounded-full p-2 text-red-600 hover:bg-red-50"><Trash size={17} /></button></div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-sm font-semibold">Activity type<select value={exercise.exercise_type} onChange={(e) => updateExercise(index, { exercise_type: e.target.value as Exercise['exercise_type'] })} className="mt-1 w-full rounded-lg border border-[#dce3dc] bg-white p-2">{['multiple_choice','fill_blank','listening'].map((type) => <option key={type} value={type}>{type.replace('_',' ')}</option>)}</select></label>
+                  <label className="text-sm font-semibold">Activity type<select value={exercise.exercise_type} onChange={(e) => updateExercise(index, { exercise_type: e.target.value as Exercise['exercise_type'] })} className="mt-1 w-full rounded-lg border border-[#dce3dc] bg-white p-2">{['multiple_choice','fill_blank','listening','matching','sentence_order'].map((type) => <option key={type} value={type}>{({ multiple_choice: 'Multiple choice', fill_blank: 'Fill in the blank', listening: 'Listening', matching: 'Matching pairs', sentence_order: 'Sentence arrangement' } as Record<string, string>)[type]}</option>)}</select></label>
                   <label className="text-sm font-semibold">Correct answer<input value={exercise.expected_answer} onChange={(e) => updateExercise(index, { expected_answer: e.target.value })} className="mt-1 w-full rounded-lg border border-[#dce3dc] p-2" /></label>
                 </div>
                 <label className="block text-sm font-semibold">Question prompt<textarea rows={2} value={exercise.prompt} onChange={(e) => updateExercise(index, { prompt: e.target.value })} className="mt-1 w-full rounded-lg border border-[#dce3dc] p-2" /></label>
-                <label className="block text-sm font-semibold">Answer options (one per line)<textarea rows={3} value={exercise.options.join('\n')} onChange={(e) => updateExercise(index, { options: e.target.value.split('\n') })} className="mt-1 w-full rounded-lg border border-[#dce3dc] p-2" /></label>
+                <label className="block text-sm font-semibold">{exercise.exercise_type === 'matching' ? 'Matching pairs (one pair per line: item :: meaning)' : exercise.exercise_type === 'sentence_order' ? 'Sentence words / punctuation (one token per line, in mixed order)' : 'Answer options (one per line)'}<textarea rows={4} value={exercise.options.join('\n')} onChange={(e) => updateExercise(index, { options: e.target.value.split('\n') })} className="mt-1 w-full rounded-lg border border-[#dce3dc] p-2" /><span className="mt-1 block text-xs font-normal text-[#75817f]">{exercise.exercise_type === 'matching' ? 'Example: bonjour :: hello. The correct answer must be a JSON object mapping each item to its meaning.' : exercise.exercise_type === 'sentence_order' ? 'Enter all tokens, including punctuation. The correct answer must be a JSON array in the intended sentence order.' : 'For multiple choice and listening, include the correct answer among the options. Fill-in-the-blank does not require options.'}</span></label>
                 <label className="block text-sm font-semibold">Hint<input value={exercise.hint} onChange={(e) => updateExercise(index, { hint: e.target.value })} className="mt-1 w-full rounded-lg border border-[#dce3dc] p-2" /></label>
                 <label className="block text-sm font-semibold">Answer explanation<textarea rows={2} value={exercise.explanation} onChange={(e) => updateExercise(index, { explanation: e.target.value })} className="mt-1 w-full rounded-lg border border-[#dce3dc] p-2" /></label>
               </article>
