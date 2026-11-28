@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BookOpenText, MagnifyingGlass, SpeakerHigh, CheckCircle, ArrowCounterClockwise } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
+import { speakText } from '../lib/speech'
 
 type VocabularyItem = {
   id: string; language_code: string; category_code: string; level: string
@@ -9,8 +10,6 @@ type VocabularyItem = {
   example_target: string; example_translation: string
 }
 type VocabularyProgress = { vocabulary_item_id: string; status: 'learning' | 'known'; review_count: number }
-
-const locales: Record<string, string> = { fr:'fr-FR', de:'de-DE', es:'es-ES', ja:'ja-JP', ko:'ko-KR', ta:'ta-IN', hi:'hi-IN', zh:'zh-CN', ar:'ar-SA' }
 
 export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autoplayPronunciation = false }: { languageCode: string; preferredLevel?: string; autoplayPronunciation?: boolean }) {
   const { showError } = useToast()
@@ -75,23 +74,13 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
     setBusyId('')
   }
 
+  async function speakTextForItem(text: string, item: VocabularyItem) {
+    const result = await speakText(text, item.language_code)
+    if (!result.ok) showError(result.message, 'vocabulary-area', 'Vocabulary pronunciation')
+  }
+
   function speak(item: VocabularyItem) {
-    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      showError('Speech playback is not supported in this browser.')
-      return
-    }
-    const locale = locales[item.language_code]
-    if (!locale) { showError('Pronunciation is not configured for this language yet.'); return }
-    const voices = window.speechSynthesis.getVoices()
-    const prefix = locale.split('-')[0]
-    const voice = voices.find(candidate => candidate.lang.toLowerCase() === locale.toLowerCase())
-      ?? voices.find(candidate => candidate.lang.toLowerCase().startsWith(prefix + '-'))
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(item.term)
-    utterance.lang = locale
-    // Use the browser's default voice if no language-specific voice is installed.
-    if (voice) utterance.voice = voice
-    window.speechSynthesis.speak(utterance)
+    void speakTextForItem(item.term, item)
   }
 
   return (
@@ -115,7 +104,7 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
             <div className="mt-5 flex items-center gap-2"><h3 dir="auto" className="text-2xl font-bold">{item.term}</h3><button onClick={() => speak(item)} aria-label={`Hear ${item.term}`} className="rounded-full p-2 text-[#398078] hover:bg-[#eaf5ed]"><SpeakerHigh size={19} /></button></div>
             {item.pronunciation && <p className="mt-1 text-sm text-[#8a9993]">{item.pronunciation}</p>}
             <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#8a9993]">Meaning</p>
-            {isRevealed ? <><p className="mt-1 text-lg font-semibold text-[#28645c]">{item.translation}</p>{item.part_of_speech && <p className="mt-1 text-xs italic text-[#83908b]">{item.part_of_speech}</p>}<div className="mt-4 rounded-xl bg-[#f7f8f5] p-3"><p dir="auto" className="font-semibold">{item.example_target}</p><p className="mt-1 text-sm text-[#71817b]">{item.example_translation}</p></div></>
+            {isRevealed ? <><p className="mt-1 text-lg font-semibold text-[#28645c]">{item.translation}</p>{item.part_of_speech && <p className="mt-1 text-xs italic text-[#83908b]">{item.part_of_speech}</p>}<div className="mt-4 rounded-xl bg-[#f7f8f5] p-3"><div className="flex items-start justify-between gap-2"><p dir="auto" className="font-semibold">{item.example_target}</p><button type="button" onClick={() => void speakTextForItem(item.example_target, item)} aria-label={`Hear example ${item.example_target}`} className="shrink-0 rounded-full p-2 text-[#398078] hover:bg-[#eaf5ed]"><SpeakerHigh size={17} /></button></div><p className="mt-1 text-sm text-[#71817b]">{item.example_translation}</p></div></>
               : <button onClick={() => revealItem(item)} className="mt-2 rounded-xl border border-dashed border-[#9bbcaf] bg-[#f7fbf7] px-4 py-4 text-left text-sm font-semibold text-[#28645c]">Reveal meaning and example</button>}
             <div className="mt-auto flex gap-2 pt-5">{isRevealed && <><button disabled={busyId===item.id} onClick={() => void review(item,false)} className="flex-1 rounded-full border border-[#d7dfd9] px-3 py-2 text-sm font-semibold disabled:opacity-50"><ArrowCounterClockwise size={15} className="mr-1 inline" /> Practise again</button><button disabled={busyId===item.id} onClick={() => void review(item,true)} className="flex-1 rounded-full bg-[#143f43] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">I know this</button></>}</div>
             {progress[item.id]?.review_count ? <p className="mt-3 text-xs text-[#8a9993]">Reviewed {progress[item.id].review_count} times</p> : null}
