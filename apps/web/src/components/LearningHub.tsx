@@ -218,6 +218,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
       }
       const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
       setFeedback(result)
+      if (result.is_correct) window.dispatchEvent(new Event('linguanest:activity-updated'))
       setShowHint(false)
       const { data: progressRows, error: progressError } = await supabase.from('lesson_progress')
         .select('lesson_id,status,attempt_count,correct_exercises')
