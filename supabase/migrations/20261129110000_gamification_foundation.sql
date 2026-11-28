@@ -16,7 +16,7 @@ create table public.gamification_xp_events (
   source_id uuid not null,
   event_date date not null default (timezone('Asia/Kolkata', now()))::date,
   xp integer not null check (xp > 0),
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
 );
 create unique index gamification_xp_events_once_idx
   on public.gamification_xp_events(user_id, language_code, source_type, source_id)
@@ -49,8 +49,6 @@ begin
   end if;
   insert into public.gamification_settings(user_id, language_code)
   values (p_user_id, p_language_code) on conflict do nothing;
-  insert into public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date, xp)
-  values (p_user_id, p_language_code, p_source_type, p_source_id, p_event_date, p_xp)
   if p_source_type = 'vocabulary' then
     insert into public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date, xp)
     values (p_user_id, p_language_code, p_source_type, p_source_id, p_event_date, p_xp)
@@ -198,21 +196,37 @@ begin
   select coalesce(sum(xp),0)::integer into v_total_xp
   from public.gamification_xp_events where user_id=v_user_id and language_code=p_language_code;
   select coalesce(sum(xp),0)::integer into v_today_xp
-  from public.gamification_xp_events where user_id=v_user_id and language_code=p_language_code and event_date=(timezone('utc',now()))::date;
+  from public.gamification_xp_events where user_id=v_user_id and language_code=p_language_code and event_date=(timezone('Asia/Kolkata',now()))::date;
   insert into public.gamification_settings(user_id,language_code) values(v_user_id,p_language_code) on conflict do nothing;
   select daily_goal_xp into v_goal from public.gamification_settings where user_id=v_user_id and language_code=p_language_code;
 
   with active_days as (
     select distinct event_date from public.gamification_xp_events
     where user_id=v_user_id and language_code=p_language_code
-  ), numbered as (
-    select event_date, event_date - (row_number() over(order by event_date))::integer as grp from active_days
-  ), runs as (
-    select count(*)::integer as days from numbered group by grp
+      and event_date <= (timezone('Asia/Kolkata',now()))::date
+      and event_date >= (timezone('Asia/Kolkata',now()))::date - 365
+  ), anchor as (
+    select case
+      when exists(select 1 from active_days where event_date=(timezone('Asia/Kolkata',now()))::date)
+        then (timezone('Asia/Kolkata',now()))::date
+      when exists(select 1 from active_days where event_date=(timezone('Asia/Kolkata',now()))::date - 1)
+        then (timezone('Asia/Kolkata',now()))::date - 1
+      else null
+    end as day
+  ), streak_days as (
+    select a.day - d.n as expected_day
+    from anchor a
+    cross join lateral generate_series(0,365) as d(n)
+    where a.day is not null
   )
-  select coalesce(max(days),0) into v_streak from runs
-  where exists(select 1 from public.gamification_xp_events e where e.user_id=v_user_id and e.language_code=p_language_code and e.event_date=(timezone('utc',now()))::date)
-     or exists(select 1 from public.gamification_xp_events e where e.user_id=v_user_id and e.language_code=p_language_code and e.event_date=(timezone('utc',now()))::date - 1);
+  select count(*)::integer into v_streak
+  from streak_days sd
+  where exists(select 1 from active_days ad where ad.event_date=sd.expected_day)
+    and not exists(
+      select 1 from streak_days later
+      where later.expected_day > sd.expected_day
+        and not exists(select 1 from active_days ad2 where ad2.event_date=later.expected_day)
+    );
 
   v_level := greatest(1, floor(v_total_xp / 100.0)::integer + 1);
   v_next_level_xp := v_level * 100;
