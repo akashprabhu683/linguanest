@@ -24,7 +24,7 @@ with lesson_rows as (
   select * from jsonb_to_recordset((select data from _phase18a_seed))
   as x(category text, slug text, title text, summary text, minutes integer, "order" integer, content jsonb, exercises jsonb)
 ), exercise_rows as (
-  select l.id as lesson_id, e.*
+  select m.id as lesson_id, e.*
   from lesson_rows l
   join _phase18a_lessons m on m.slug=l.slug
   cross join lateral jsonb_to_recordset(l.exercises)
