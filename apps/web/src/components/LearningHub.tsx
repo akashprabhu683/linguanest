@@ -186,14 +186,11 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     const voices = window.speechSynthesis.getVoices()
     const voice = voices.find((item) => item.lang.toLowerCase() === locale.toLowerCase())
       ?? voices.find((item) => item.lang.toLowerCase().startsWith(languagePrefix + '-'))
-    if (!voice) {
-      setSpeechMessage('No ' + locale + ' speech voice is available in this browser.')
-      return
-    }
     window.speechSynthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(phrase)
     utterance.lang = locale
-    utterance.voice = voice
+    // Let the browser choose its default voice when no language-specific voice is installed.
+    if (voice) utterance.voice = voice
     utterance.onerror = () => setSpeechMessage('Speech playback could not be started. Check your browser audio settings.')
     setSpeechMessage('')
     window.speechSynthesis.speak(utterance)
