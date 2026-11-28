@@ -2,6 +2,7 @@ import 'dotenv/config'
 import cors from 'cors'
 import express from 'express'
 import helmet from 'helmet'
+import { meRouter } from './routes/me.js'
 
 const app = express()
 const port = Number(process.env.PORT ?? 5000)
@@ -21,6 +22,8 @@ app.get('/api/health', (_request, response) => {
     timestamp: new Date().toISOString(),
   })
 })
+
+app.use('/api/me', meRouter)
 
 app.listen(port, () => {
   console.info(`LinguaNest API listening on http://localhost:${port}`)
