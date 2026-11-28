@@ -54,7 +54,7 @@ const blankLesson = (): Lesson => ({
 function errorMessage(error: unknown): string {
   const message = (error as { message?: string })?.message ?? ''
   if (/administrator access required|42501/i.test(message)) return 'Your administrator session is not active. Sign out and sign in again.'
-  if (/duplicate key|unique constraint/i.test(message)) return 'A lesson already uses this language, category, and order or slug. Change the slug or lesson order.'
+  if (/duplicate key|unique constraint/i.test(message)) return 'Another lesson already uses this language and slug, or this language and category order. Change the slug or lesson order.'
   if (/cannot be removed/i.test(message)) return message
   if (/complete the lesson|each exercise|too long|invalid input/i.test(message)) return message
   if (/failed to fetch|network/i.test(message)) return 'Could not connect. Check your internet connection and retry.'
@@ -99,6 +99,15 @@ export function AdminDashboard() {
     && (filterLevel === 'all' || lesson.level === filterLevel),
   ), [lessons, filterLanguage, filterLevel])
 
+  function nextLessonOrder(languageCode: string, categoryCode: string, excludeId?: string) {
+    const used = new Set(lessons
+      .filter((lesson) => lesson.id !== excludeId && lesson.language_code === languageCode && lesson.category_code === categoryCode)
+      .map((lesson) => lesson.sort_order))
+    let order = 1
+    while (used.has(order)) order += 1
+    return order
+  }
+
   function updateDraft<K extends keyof Lesson>(key: K, value: Lesson[K]) {
     setDraft((current) => current ? { ...current, [key]: value } : current)
   }
@@ -119,6 +128,22 @@ export function AdminDashboard() {
       let parsedContent: Record<string, unknown>
       try { parsedContent = JSON.parse(contentText) as Record<string, unknown> } catch { throw new Error('Lesson teaching content must be valid JSON before saving.') }
       if (!parsedContent || Array.isArray(parsedContent) || typeof parsedContent !== 'object') throw new Error('Lesson teaching content must be a JSON object.')
+      const otherLessons = lessons.filter((lesson) => lesson.id !== draft.id)
+      const orderConflict = otherLessons.find((lesson) =>
+        lesson.language_code === draft.language_code
+        && lesson.category_code === draft.category_code
+        && lesson.sort_order === draft.sort_order,
+      )
+      if (orderConflict) {
+        throw new Error(`Lesson order ${draft.sort_order} is already used by “${orderConflict.title}” in this language and category. Choose order ${nextLessonOrder(draft.language_code, draft.category_code, draft.id)} or another available order.`)
+      }
+      const normalizedSlug = draft.slug.trim().toLowerCase()
+      const slugConflict = otherLessons.find((lesson) =>
+        lesson.language_code === draft.language_code && lesson.slug.toLowerCase() === normalizedSlug,
+      )
+      if (slugConflict) {
+        throw new Error(`The slug “${normalizedSlug}” is already used by “${slugConflict.title}” in this language. Enter a different slug.`)
+      }
       const payload = {
         ...draft,
         content: parsedContent,
@@ -150,7 +175,7 @@ export function AdminDashboard() {
         <div className="mt-6 flex flex-wrap gap-3">
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm">{lessons.length} lessons</span>
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm">{lessons.filter((lesson) => lesson.is_published).length} published</span>
-          <button onClick={() => { const next = blankLesson(); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setError(''); setMessage('') }} className="inline-flex items-center gap-2 rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43] hover:bg-white"><Plus size={17} /> New lesson</button>
+          <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setError(''); setMessage('') }} className="inline-flex items-center gap-2 rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43] hover:bg-white"><Plus size={17} /> New lesson</button>
         </div>
       </div>
 
@@ -164,8 +189,8 @@ export function AdminDashboard() {
             <button onClick={() => setDraft(null)} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] px-4 py-2 text-sm font-semibold"><ArrowLeft size={16} /> Back to lessons</button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="text-sm font-semibold">Language<select value={draft.language_code} onChange={(e) => updateDraft('language_code', e.target.value)} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{languages.map((item) => <option key={item.code} value={item.code}>{item.name} · {item.native_name}</option>)}</select></label>
-            <label className="text-sm font-semibold">Category<select value={draft.category_code} onChange={(e) => updateDraft('category_code', e.target.value)} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{categories.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
+            <label className="text-sm font-semibold">Language<select value={draft.language_code} onChange={(e) => { updateDraft('language_code', e.target.value); updateDraft('sort_order', nextLessonOrder(e.target.value, draft.category_code, draft.id)) }} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{languages.map((item) => <option key={item.code} value={item.code}>{item.name} · {item.native_name}</option>)}</select></label>
+            <label className="text-sm font-semibold">Category<select value={draft.category_code} onChange={(e) => { updateDraft('category_code', e.target.value); updateDraft('sort_order', nextLessonOrder(draft.language_code, e.target.value, draft.id)) }} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{categories.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
             <label className="text-sm font-semibold">Level<select value={draft.level} onChange={(e) => updateDraft('level', e.target.value as Lesson['level'])} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{['beginner','elementary','intermediate','advanced'].map((level) => <option key={level}>{level}</option>)}</select></label>
             <label className="text-sm font-semibold sm:col-span-2">Lesson title<input value={draft.title} onChange={(e) => updateDraft('title', e.target.value)} maxLength={160} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3" /></label>
             <label className="text-sm font-semibold">URL slug<input value={draft.slug} onChange={(e) => updateDraft('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} maxLength={120} placeholder="greetings-and-goodbyes" className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3" /></label>
