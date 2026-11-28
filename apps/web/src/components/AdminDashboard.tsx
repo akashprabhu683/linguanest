@@ -73,6 +73,7 @@ export function AdminDashboard() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [contentText, setContentText] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   async function loadContent() {
     if (!supabase) return
@@ -110,6 +111,11 @@ export function AdminDashboard() {
 
   function updateDraft<K extends keyof Lesson>(key: K, value: Lesson[K]) {
     setDraft((current) => current ? { ...current, [key]: value } : current)
+    setFieldErrors((current) => { const next = { ...current }; delete next[key]; return next })
+  }
+
+  function fieldError(key: string) {
+    return fieldErrors[key] ? <p role="alert" className="mt-1 text-xs font-medium text-red-700">{fieldErrors[key]}</p> : null
   }
 
   function updateExercise(index: number, patch: Partial<Exercise>) {
@@ -124,10 +130,12 @@ export function AdminDashboard() {
     setSaving(true)
     setError('')
     setMessage('')
+    setFieldErrors({})
     try {
       let parsedContent: Record<string, unknown>
       try { parsedContent = JSON.parse(contentText) as Record<string, unknown> } catch { throw new Error('Lesson teaching content must be valid JSON before saving.') }
       if (!parsedContent || Array.isArray(parsedContent) || typeof parsedContent !== 'object') throw new Error('Lesson teaching content must be a JSON object.')
+      const validationErrors: Record<string, string> = {}
       const otherLessons = lessons.filter((lesson) => lesson.id !== draft.id)
       const orderConflict = otherLessons.find((lesson) =>
         lesson.language_code === draft.language_code
@@ -135,14 +143,22 @@ export function AdminDashboard() {
         && lesson.sort_order === draft.sort_order,
       )
       if (orderConflict) {
-        throw new Error(`Lesson order ${draft.sort_order} is already used by “${orderConflict.title}” in this language and category. Choose order ${nextLessonOrder(draft.language_code, draft.category_code, draft.id)} or another available order.`)
+        validationErrors.sort_order = `Order ${draft.sort_order} is already used by “${orderConflict.title}”. Choose ${nextLessonOrder(draft.language_code, draft.category_code, draft.id)} or another available order.`
       }
       const normalizedSlug = draft.slug.trim().toLowerCase()
       const slugConflict = otherLessons.find((lesson) =>
         lesson.language_code === draft.language_code && lesson.slug.toLowerCase() === normalizedSlug,
       )
       if (slugConflict) {
-        throw new Error(`The slug “${normalizedSlug}” is already used by “${slugConflict.title}” in this language. Enter a different slug.`)
+        validationErrors.slug = `This slug is already used by “${slugConflict.title}” in this language. Enter a different slug.`
+      }
+      if (!normalizedSlug) validationErrors.slug = 'Enter a URL slug using lowercase letters, numbers, and hyphens.'
+      if (!draft.title.trim()) validationErrors.title = 'Enter a lesson title.'
+      if (!draft.summary.trim()) validationErrors.summary = 'Enter a short lesson summary.'
+      if (Object.keys(validationErrors).length) {
+        setFieldErrors(validationErrors)
+        setSaving(false)
+        return
       }
       const payload = {
         ...draft,
@@ -159,7 +175,16 @@ export function AdminDashboard() {
       setDraft(null)
       await loadContent()
     } catch (cause) {
-      setError(errorMessage(cause))
+      const rawMessage = (cause as { message?: string })?.message ?? ''
+      if (/lessons_language_code_category_code_sort_order_key/i.test(rawMessage)) {
+        setFieldErrors({ sort_order: 'This order is already used in the selected language and category. Choose another order.' })
+      } else if (/lessons_language_code_slug_key/i.test(rawMessage)) {
+        setFieldErrors({ slug: 'This slug is already used by another lesson in the selected language.' })
+      } else if (/duplicate key|unique constraint/i.test(rawMessage)) {
+        setError('A duplicate lesson value was detected. Check the URL slug and lesson order fields.')
+      } else {
+        setError(errorMessage(cause))
+      }
     } finally {
       setSaving(false)
     }
@@ -192,15 +217,15 @@ export function AdminDashboard() {
             <label className="text-sm font-semibold">Language<select value={draft.language_code} onChange={(e) => { updateDraft('language_code', e.target.value); updateDraft('sort_order', nextLessonOrder(e.target.value, draft.category_code, draft.id)) }} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{languages.map((item) => <option key={item.code} value={item.code}>{item.name} · {item.native_name}</option>)}</select></label>
             <label className="text-sm font-semibold">Category<select value={draft.category_code} onChange={(e) => { updateDraft('category_code', e.target.value); updateDraft('sort_order', nextLessonOrder(draft.language_code, e.target.value, draft.id)) }} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{categories.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
             <label className="text-sm font-semibold">Level<select value={draft.level} onChange={(e) => updateDraft('level', e.target.value as Lesson['level'])} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{['beginner','elementary','intermediate','advanced'].map((level) => <option key={level}>{level}</option>)}</select></label>
-            <label className="text-sm font-semibold sm:col-span-2">Lesson title<input value={draft.title} onChange={(e) => updateDraft('title', e.target.value)} maxLength={160} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3" /></label>
-            <label className="text-sm font-semibold">URL slug<input value={draft.slug} onChange={(e) => updateDraft('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} maxLength={120} placeholder="greetings-and-goodbyes" className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3" /></label>
-            <label className="text-sm font-semibold sm:col-span-2">Short summary<input value={draft.summary} onChange={(e) => updateDraft('summary', e.target.value)} maxLength={600} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3" /></label>
+            <label className="text-sm font-semibold sm:col-span-2">Lesson title<input value={draft.title} onChange={(e) => updateDraft('title', e.target.value)} maxLength={160} aria-invalid={!!fieldErrors.title} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.title ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('title')}</label>
+            <label className="text-sm font-semibold">URL slug<input value={draft.slug} onChange={(e) => updateDraft('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} maxLength={120} placeholder="greetings-and-goodbyes" aria-invalid={!!fieldErrors.slug} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.slug ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('slug')}</label>
+            <label className="text-sm font-semibold sm:col-span-2">Short summary<input value={draft.summary} onChange={(e) => updateDraft('summary', e.target.value)} maxLength={600} aria-invalid={!!fieldErrors.summary} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.summary ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('summary')}</label>
             <label className="text-sm font-semibold">Estimated minutes<input type="number" min={1} max={180} value={draft.estimated_minutes} onChange={(e) => updateDraft('estimated_minutes', Number(e.target.value))} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3" /></label>
-            <label className="text-sm font-semibold">Lesson order<input type="number" min={1} max={32767} value={draft.sort_order} onChange={(e) => updateDraft('sort_order', Number(e.target.value))} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3" /></label>
+            <label className="text-sm font-semibold">Lesson order<input type="number" min={1} max={32767} value={draft.sort_order} onChange={(e) => updateDraft('sort_order', Number(e.target.value))} aria-invalid={!!fieldErrors.sort_order} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.sort_order ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('sort_order')}</label>
           </div>
 
           <label className="block text-sm font-semibold">Lesson teaching content (JSON)
-            <textarea rows={10} value={contentText} onChange={(e) => setContentText(e.target.value)} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3 font-mono text-xs" spellCheck={false} />
+            <textarea rows={10} value={contentText} onChange={(e) => { setContentText(e.target.value); setFieldErrors((current) => { const next = { ...current }; delete next.content; return next }) }} aria-invalid={!!fieldErrors.content} className={`mt-2 w-full rounded-xl border p-3 font-mono text-xs ${fieldErrors.content ? 'border-red-500' : 'border-[#dce3dc]'}`} spellCheck={false} />{fieldError('content')}
             <span className="mt-1 block text-xs font-normal text-[#75817f]">Use a sections array. Each section supports heading, body, and optional examples with target and translation.</span>
           </label>
 
