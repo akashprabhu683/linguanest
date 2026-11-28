@@ -73,3 +73,13 @@ The database content is deployed. Do not mark elementary browser acceptance comp
 - [x] Added database validation for required lesson/exercise fields, valid multiple-choice options, non-empty published lessons, and safe exercise reordering.
 - [x] Prevented removal of exercises that already have learner attempts, preserving learning history.
 - [ ] Local typecheck/build and browser acceptance for administrator and learner accounts.
+
+
+## Phase 13 — vocabulary learning system
+- [x] Added a multilingual vocabulary catalogue with language, level, category, native term, English meaning, pronunciation guide, part of speech, and example sentence.
+- [x] Seeded 12 published vocabulary items for each of the nine supported languages (six beginner and six elementary per language): 108 items total.
+- [x] Added learner vocabulary search, level/category filters, reveal-and-review cards, browser pronunciation, and per-user known/learning status.
+- [x] Vocabulary review progress is stored per authenticated user and vocabulary item; review writes use an authenticated, language-enrolment-checked RPC.
+- [x] Added admin vocabulary list, create/edit, publish/unpublish, and guarded deletion controls through admin-checked RPCs.
+- [x] Enabled RLS on vocabulary and learner progress tables; learners can read only published items for their active language and only their own progress.
+- [ ] Local typecheck/build and learner/admin browser acceptance pending.
