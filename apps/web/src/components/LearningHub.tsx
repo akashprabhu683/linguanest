@@ -28,6 +28,17 @@ type SubmissionResult = {
 }
 
 const categoryIcons = [Target, BookOpenText, ArrowRight, SpeakerHigh, BookOpenText, Headphones]
+const speechLocaleByLanguage: Record<string, string> = {
+  fr: 'fr-FR',
+  de: 'de-DE',
+  es: 'es-ES',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  ta: 'ta-IN',
+  hi: 'hi-IN',
+  zh: 'zh-CN',
+  ar: 'ar-SA',
+}
 
 export function LearningHub({ languageCode, onCompletedCountChange }: { languageCode: string; onCompletedCountChange?: (count: number) => void }) {
   const [categories, setCategories] = useState<Category[]>([])
@@ -40,6 +51,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [speechMessage, setSpeechMessage] = useState('')
 
   async function loadLearningHub() {
     if (!supabase) return
@@ -88,6 +100,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     setBusy(true)
     setError('')
     setFeedback(null)
+    setSpeechMessage('')
     setAnswer('')
     setSelectedLesson(lesson)
     const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
@@ -104,13 +117,36 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   }
 
   function playPronunciation() {
-    if (!selectedLesson || !('speechSynthesis' in window)) return
+    if (!selectedLesson) return
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      setSpeechMessage('Speech playback is not supported in this browser.')
+      return
+    }
+    const locale = speechLocaleByLanguage[selectedLesson.language_code]
+    if (!locale) {
+      setSpeechMessage('Speech playback is not configured for this language yet.')
+      return
+    }
     const phrase = selectedLesson.content.sections?.flatMap((section) => section.examples ?? [])
       .map((example) => example.target).find(Boolean)
-    if (!phrase) return
+    if (!phrase) {
+      setSpeechMessage('No pronunciation example is available in this lesson.')
+      return
+    }
+    const languagePrefix = locale.split('-')[0].toLowerCase()
+    const voices = window.speechSynthesis.getVoices()
+    const voice = voices.find((item) => item.lang.toLowerCase() === locale.toLowerCase())
+      ?? voices.find((item) => item.lang.toLowerCase().startsWith(languagePrefix + '-'))
+    if (!voice) {
+      setSpeechMessage('No ' + locale + ' speech voice is available in this browser.')
+      return
+    }
     window.speechSynthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(phrase)
-    utterance.lang = 'fr-FR'
+    utterance.lang = locale
+    utterance.voice = voice
+    utterance.onerror = () => setSpeechMessage('Speech playback could not be started. Check your browser audio settings.')
+    setSpeechMessage('')
     window.speechSynthesis.speak(utterance)
   }
 
@@ -137,7 +173,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     const sections = selectedLesson.content.sections ?? []
     return (
       <section className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
-        <button onClick={() => { setSelectedLesson(null); setExercise(null); setFeedback(null); setError('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
+        <button onClick={() => { setSelectedLesson(null); setExercise(null); setFeedback(null); setSpeechMessage(''); setError('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
           <ArrowLeft size={17} /> Back to learning paths
         </button>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
@@ -173,7 +209,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
                 <button key={option} onClick={() => setAnswer(option)} aria-pressed={answer === option} className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' + (answer === option ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')}>{option}</button>
               ))}</div>
             )}
-            {exercise.exercise_type === 'listening' && <button onClick={playPronunciation} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold text-[#28645c]"><Play size={16} weight="fill" /> Play pronunciation</button>}
+            {exercise.exercise_type === 'listening' && <><button onClick={playPronunciation} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold text-[#28645c]"><Play size={16} weight="fill" /> Play pronunciation</button>{speechMessage && <p role="status" className="mt-2 text-sm text-[#71817b]">{speechMessage}</p>}</>}
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button onClick={() => void submitAnswer()} disabled={!answer.trim() || busy || Boolean(feedback?.is_correct)} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#205b59] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'} <ArrowRight size={16} /></button>
               {feedback && <span className={'inline-flex items-center gap-2 text-sm font-semibold ' + (feedback.is_correct ? 'text-[#28645c]' : 'text-[#a34a37]')}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}
