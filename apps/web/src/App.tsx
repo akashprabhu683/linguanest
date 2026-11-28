@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   ArrowRight, BookOpenText, CheckCircle, GlobeHemisphereWest, GraduationCap,
-  LockKey, SignOut, Sparkle, Target,
+  LockKey, SignOut, Sparkle,
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
 import { LearningHub } from './components/LearningHub'
