@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   ArrowRight, BookOpenText, CheckCircle, GlobeHemisphereWest, GraduationCap,
-  LockKey, SignOut, Sparkle, Target, Flame, Trophy,
+  LockKey, SignOut, Sparkle, Target,
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
 import { LearningHub } from './components/LearningHub'
@@ -245,7 +245,7 @@ export default function App() {
               {isAdmin ? <>
                 <button onClick={() => setWorkspace('admin')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Admin content</button>
                 <button onClick={() => setWorkspace('learner')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Learner view</button>
-              </> : [['Overview', '#overview'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['Daily goal', '#daily-goal']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
+              </> : [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['Daily goal', '#daily-goal']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
             </nav>
             <div className="mt-7 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your languages</p><p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>🇬🇧</span> English <span className="ml-auto text-xs text-[#398078]">Default</span></p>{activeLanguage && <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs text-[#398078]">Learning</span></p>}</div>
           </aside>
