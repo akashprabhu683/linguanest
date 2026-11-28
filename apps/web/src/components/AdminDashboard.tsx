@@ -140,6 +140,40 @@ export function AdminDashboard() {
       try { parsedContent = JSON.parse(contentText) as Record<string, unknown> } catch { setFieldErrors({ content: 'invalid' }); showError('The lesson content format needs fixing. Check the lesson content box.', 'lesson-content', 'Lesson content'); setSaving(false); return }
       if (!parsedContent || Array.isArray(parsedContent) || typeof parsedContent !== 'object') { setFieldErrors({ content: 'invalid' }); showError('Enter lesson content in the correct format.', 'lesson-content', 'Lesson content'); setSaving(false); return }
       const validationErrors: Record<string, string> = {}
+      for (const [index, exercise] of draft.exercises.entries()) {
+        if (exercise.exercise_type === 'matching' || exercise.exercise_type === 'sentence_order') {
+          let structuredAnswer: unknown
+          try {
+            structuredAnswer = JSON.parse(exercise.expected_answer)
+          } catch {
+            validationErrors.exercises = `Exercise ${index + 1}: enter the correct answer as valid JSON.`
+            break
+          }
+          if (exercise.exercise_type === 'matching') {
+            const pairs = exercise.options.map((line) => {
+              const separator = line.indexOf('::')
+              return separator < 0 ? null : [line.slice(0, separator).trim(), line.slice(separator + 2).trim()]
+            })
+            const validPairs = pairs.every((pair) => pair && pair[0] && pair[1])
+            const answer = structuredAnswer as Record<string, unknown>
+            if (!validPairs || !answer || Array.isArray(answer) || typeof answer !== 'object'
+              || Object.keys(answer).length !== pairs.length
+              || pairs.some((pair) => !pair || answer[pair[0]] !== pair[1])) {
+              validationErrors.exercises = `Exercise ${index + 1}: add valid “item :: meaning” pairs and a JSON object containing the same pairs.`
+              break
+            }
+          } else {
+            const answer = structuredAnswer
+            const sameTokens = Array.isArray(answer)
+              && answer.length === exercise.options.length
+              && [...answer].sort().every((token, tokenIndex) => token === [...exercise.options].sort()[tokenIndex])
+            if (!sameTokens || exercise.options.some((token) => !token.trim())) {
+              validationErrors.exercises = `Exercise ${index + 1}: the correct JSON array must contain every sentence token exactly once.`
+              break
+            }
+          }
+        }
+      }
       const otherLessons = lessons.filter((lesson) => lesson.id !== draft.id)
       const orderConflict = otherLessons.find((lesson) =>
         lesson.language_code === draft.language_code
