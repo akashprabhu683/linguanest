@@ -117,9 +117,10 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
           <div className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
             <section id="daily-xp-goal" className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
               <div className="flex items-center gap-3"><Target size={22} className="text-[#398078]" /><div><h3 className="font-bold">Daily XP goal</h3><p className="text-xs text-[#8a9993]">Choose a target for this language</p></div></div>
-              <div className="mt-5 grid grid-cols-4 gap-2">
-                {[10,20,30,40,50,60,80,100].map((goal) => <button key={goal} type="button" disabled={savingGoal} onClick={() => void changeGoal(goal)} aria-pressed={summary.daily_goal_xp === goal} className={'rounded-xl border px-2 py-3 text-sm font-semibold transition disabled:opacity-50 ' + (summary.daily_goal_xp === goal ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white text-[#526a65] hover:border-[#9ac8b6]')}>{goal} XP</button>)}
-              </div>
+              <label htmlFor="daily-xp-goal-select" className="mt-5 block text-sm font-semibold text-[#526a65]">Daily target</label>
+              <select id="daily-xp-goal-select" value={summary.daily_goal_xp} disabled={savingGoal} onChange={(event) => void changeGoal(Number(event.target.value))} className="mt-2 w-full rounded-xl border border-[#d7dfd9] bg-white px-4 py-3 text-sm font-semibold text-[#20383a] outline-none focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15 disabled:opacity-50">
+                {Array.from({ length: 20 }, (_, index) => (index + 1) * 10).map((goal) => <option key={goal} value={goal}>{goal} XP per day</option>)}
+              </select>
               <p className="mt-4 text-xs leading-5 text-[#8a9993]">Your goal is saved separately for each learning language. The default is 30 XP per day.</p>
             </section>
             <section className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
