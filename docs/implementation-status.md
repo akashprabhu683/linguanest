@@ -23,10 +23,16 @@
 - [x] Email/password registration, login, session restoration, and sign-out implemented and runtime-verified.
 - [x] Language onboarding, active enrolment display, and atomic language switching implemented and runtime-verified.
 - [x] Learner dashboard implemented and browser-verified; lesson-dependent metrics are now backed by Phase 8 progress records where applicable.
-- [x] Initial French beginner lessons and interactive lesson exercises implemented; local verification pending.
+- [x] Initial French beginner lessons and interactive lesson exercises implemented and browser-verified.
 - [ ] Full quiz engine and expanded question types (initial lesson exercise evaluation exists).
 - [x] Initial per-user, per-language lesson progress and completion persistence implemented; browser verification pending.
 - [ ] Admin content management.
 - [ ] Responsive and accessibility verification.
 
-A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. The Phase 8 French content pack is the first content release, not complete coverage for all nine learning languages.
+## Phase 9 — multilingual content expansion
+- [x] Reusable content standards, language sequence, technical approach, and acceptance criteria documented in `docs/multilingual-content-expansion.md`.
+- [ ] German beginner starter pack (six categories) implemented and verified.
+- [ ] Remaining eight-language catalogue expanded in sequential, verified batches.
+- [ ] Language-aware speech locale mapping implemented with graceful unsupported-voice handling.
+
+A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French is the first verified content release; multilingual content expansion is in progress.
