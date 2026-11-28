@@ -210,7 +210,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     setFeedback(null)
     try {
       const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
-        p_exercise_id: exercise.id, p_answer: submittedAnswer,
+        p_exercise_id: exercise.id, p_answer: exercise.exercise_type === 'matching' ? matchingAnswers : exercise.exercise_type === 'sentence_order' ? orderedWords : submittedAnswer,
       })
       if (submitError) {
         showError(friendlyLearningError(submitError, 'We couldn’t check your answer. Please try again.'), 'lesson-exercise', 'Your question')
