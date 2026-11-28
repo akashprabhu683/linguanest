@@ -38,7 +38,7 @@
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the café
 
-### Japanese — seeded; browser acceptance pending
+### Japanese — browser-verified
 1. Vocabulary — Greetings and goodbyes
 2. Grammar — Using は and です
 3. Sentence formation — Introduce yourself
@@ -46,7 +46,15 @@
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the café
 
-Korean, Tamil, Hindi, Chinese, and Arabic remain available for enrolment, but their published lesson packs have not yet been authored. The learning hub shows a clear empty state rather than inventing lesson data.
+### Korean — seeded; browser acceptance pending
+1. Vocabulary — Greetings and goodbyes
+2. Grammar — Using 은/는 and 입니다
+3. Sentence formation — Introduce yourself
+4. Pronunciation — Pronouncing 감사합니다
+5. Reading comprehension — A short introduction
+6. Everyday conversations — At the café
+
+Tamil, Hindi, Chinese, and Arabic remain available for enrolment, but their published lesson packs have not yet been authored. The learning hub shows a clear empty state rather than inventing lesson data.
 
 ## Database and access model
 
@@ -56,6 +64,7 @@ Language content migrations:
 - `20261128150000_german_beginner_content.sql`
 - `20261128151500_spanish_beginner_content.sql`
 - `20261128153000_japanese_beginner_content.sql`
+- `20261128154500_korean_beginner_content.sql`
 
 Public tables:
 - learning_categories
