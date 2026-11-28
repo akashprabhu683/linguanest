@@ -30,8 +30,8 @@ The initial release reuses the currently supported exercise types: multiple choi
 | Existing | French | fr | Standard contemporary French | Browser-verified |
 | 1 | German | de | Standard German | Browser-verified |
 | 2 | Spanish | es | Broadly understood beginner Spanish; note regional pronunciation where relevant | Browser-verified |
-| 3 | Japanese | ja | Japanese scripts; introduce kana before relying on kanji | Seeded; browser acceptance pending |
-| 4 | Korean | ko | Hangul; explain spacing and basic sentence order | Not started |
+| 3 | Japanese | ja | Japanese scripts; introduce kana before relying on kanji | Browser-verified |
+| 4 | Korean | ko | Hangul; explain spacing and basic sentence order | Seeded; browser acceptance pending |
 | 5 | Tamil | ta | Modern standard written Tamil with spoken-use notes where helpful | Not started |
 | 6 | Hindi | hi | Devanagari script; standard contemporary Hindi | Not started |
 | 7 | Chinese | zh | Simplified Chinese characters; include pinyin as pronunciation support | Not started |
@@ -62,7 +62,7 @@ Romanisation is supplementary, not a replacement for the target language's writi
 
 Deliver one language batch at a time. After each batch, run the existing typecheck/build and perform the acceptance checks before starting the next language.
 
-The current stopping point is a seeded Japanese starter pack awaiting local browser acceptance. Do not begin Korean until Japanese passes the acceptance checklist. Continue one language batch at a time.
+The current stopping point is a seeded Korean starter pack awaiting local browser acceptance. Do not begin Tamil until Korean passes the acceptance checklist. Continue one language batch at a time.
 
 ## Explicitly outside this content batch
 
