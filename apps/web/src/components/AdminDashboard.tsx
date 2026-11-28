@@ -72,6 +72,7 @@ export function AdminDashboard() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [contentText, setContentText] = useState('')
 
   async function loadContent() {
     if (!supabase) return
@@ -115,8 +116,12 @@ export function AdminDashboard() {
     setError('')
     setMessage('')
     try {
+      let parsedContent: Record<string, unknown>
+      try { parsedContent = JSON.parse(contentText) as Record<string, unknown> } catch { throw new Error('Lesson teaching content must be valid JSON before saving.') }
+      if (!parsedContent || Array.isArray(parsedContent) || typeof parsedContent !== 'object') throw new Error('Lesson teaching content must be a JSON object.')
       const payload = {
         ...draft,
+        content: parsedContent,
         exercises: draft.exercises.map((exercise, index) => ({
           ...exercise,
           position: index + 1,
@@ -145,7 +150,7 @@ export function AdminDashboard() {
         <div className="mt-6 flex flex-wrap gap-3">
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm">{lessons.length} lessons</span>
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm">{lessons.filter((lesson) => lesson.is_published).length} published</span>
-          <button onClick={() => { setDraft(blankLesson()); setError(''); setMessage('') }} className="inline-flex items-center gap-2 rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43] hover:bg-white"><Plus size={17} /> New lesson</button>
+          <button onClick={() => { const next = blankLesson(); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setError(''); setMessage('') }} className="inline-flex items-center gap-2 rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43] hover:bg-white"><Plus size={17} /> New lesson</button>
         </div>
       </div>
 
@@ -170,7 +175,7 @@ export function AdminDashboard() {
           </div>
 
           <label className="block text-sm font-semibold">Lesson teaching content (JSON)
-            <textarea rows={10} value={JSON.stringify(draft.content, null, 2)} onChange={(e) => { try { updateDraft('content', JSON.parse(e.target.value) as Record<string, unknown>) } catch { /* Keep last valid JSON until the user finishes editing. */ } }} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3 font-mono text-xs" spellCheck={false} />
+            <textarea rows={10} value={contentText} onChange={(e) => setContentText(e.target.value)} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3 font-mono text-xs" spellCheck={false} />
             <span className="mt-1 block text-xs font-normal text-[#75817f]">Use a sections array. Each section supports heading, body, and optional examples with target and translation.</span>
           </label>
 
@@ -199,7 +204,7 @@ export function AdminDashboard() {
         <div className="rounded-3xl border border-[#e5ebe4] bg-white p-5 sm:p-7">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Lessons</h2><p className="text-sm text-[#75817f]">Select a lesson to edit its content and exercises.</p></div><button onClick={() => void loadContent()} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] px-4 py-2 text-sm font-semibold"><RefreshCw size={16} /> Refresh</button></div>
           <div className="mb-5 grid gap-3 sm:grid-cols-2"><label className="text-sm font-semibold">Filter by language<select value={filterLanguage} onChange={(e) => setFilterLanguage(e.target.value)} className="mt-1 w-full rounded-xl border border-[#dce3dc] bg-white p-3"><option value="all">All languages</option>{languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label><label className="text-sm font-semibold">Filter by level<select value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)} className="mt-1 w-full rounded-xl border border-[#dce3dc] bg-white p-3"><option value="all">All levels</option>{['beginner','elementary','intermediate','advanced'].map((level) => <option key={level}>{level}</option>)}</select></label></div>
-          {loading ? <p className="py-8 text-center text-sm text-[#75817f]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#75817f]">No lessons match these filters.</p> : <div className="divide-y divide-[#edf0eb]">{visibleLessons.map((lesson) => <button key={lesson.id} onClick={() => { setDraft(structuredClone(lesson)); setError(''); setMessage('') }} className="flex w-full flex-wrap items-center justify-between gap-3 py-4 text-left hover:bg-[#fbfcf9]"><span><span className="block font-semibold">{lesson.title}</span><span className="mt-1 block text-xs text-[#75817f]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</span></span><span className={`rounded-full px-3 py-1 text-xs font-semibold ${lesson.is_published ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#f2f5ef] text-[#74847d]'}`}>{lesson.is_published ? 'Published' : 'Draft'} · Edit</span></button>)}</div>}
+          {loading ? <p className="py-8 text-center text-sm text-[#75817f]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#75817f]">No lessons match these filters.</p> : <div className="divide-y divide-[#edf0eb]">{visibleLessons.map((lesson) => <button key={lesson.id} onClick={() => { const next = structuredClone(lesson); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setError(''); setMessage('') }} className="flex w-full flex-wrap items-center justify-between gap-3 py-4 text-left hover:bg-[#fbfcf9]"><span><span className="block font-semibold">{lesson.title}</span><span className="mt-1 block text-xs text-[#75817f]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</span></span><span className={`rounded-full px-3 py-1 text-xs font-semibold ${lesson.is_published ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#f2f5ef] text-[#74847d]'}`}>{lesson.is_published ? 'Published' : 'Draft'} · Edit</span></button>)}</div>}
         </div>
       )}
     </section>
