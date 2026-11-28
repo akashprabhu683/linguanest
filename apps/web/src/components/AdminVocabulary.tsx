@@ -53,14 +53,15 @@ export function AdminVocabulary() {
     setErrors(nextErrors)
     if(Object.keys(nextErrors).length){showError('Complete the highlighted vocabulary fields.','vocabulary-editor','Vocabulary editor');return}
     setSaving(true)
-    const {data,error}=await supabase.rpc('admin_save_vocabulary',{p_payload:draft})
+    const {error}=await supabase.rpc('admin_save_vocabulary',{p_payload:draft})
     if(error) showError(error.code==='23505'?'This word already exists for this language and level. Choose a different word.':'We could not save this vocabulary item. Check the fields and try again.','vocabulary-editor','Vocabulary editor')
-    else { await load(); setDraft(null); showError('') }
+    else { await load(); setDraft(null) }
     setSaving(false)
   }
 
   async function remove(word:Word) {
     if(!supabase||!word.id)return
+    if(!window.confirm('Delete this vocabulary item? This cannot be undone.')) return
     const {error}=await supabase.rpc('admin_delete_vocabulary',{p_vocabulary_item_id:word.id})
     if(error) showError(/learner progress/i.test(error.message)?'Learners have already reviewed this word. Unpublish it instead to preserve their progress.':'We could not delete this vocabulary item.')
     else await load()
