@@ -61,7 +61,6 @@ export default function App() {
   const [profileName, setProfileName] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
   const [languages, setLanguages] = useState<Language[]>([])
   const [active, setActive] = useState<Enrolment | null>(null)
   const [loadingLearning, setLoadingLearning] = useState(false)
@@ -85,7 +84,6 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
       setMessage('')
-      setError('')
     })
     return () => {
       mounted = false
@@ -141,7 +139,6 @@ export default function App() {
     event.preventDefault()
     if (!supabase) return
     setBusy(true)
-    setError('')
     setMessage('')
     try {
       if (mode === 'signup') {
@@ -224,7 +221,7 @@ export default function App() {
               {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
               <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#143f43] px-6 py-4 font-bold text-white transition hover:bg-[#20565a] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
             </form>
-            <p className="mt-6 text-center text-sm text-[#64716e]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#28645c] underline-offset-4 hover:underline" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(''); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
+            <p className="mt-6 text-center text-sm text-[#64716e]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#28645c] underline-offset-4 hover:underline" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
           </section>
         </section>
       ) : (
