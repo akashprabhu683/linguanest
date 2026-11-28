@@ -1,0 +1,222 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowLeft, ArrowRight, BookOpenText, CheckCircle, Clock, Headphones,
+  Play, SpeakerHigh, Target,
+} from '@phosphor-icons/react'
+import { supabase } from '../lib/supabase'
+
+type Category = { code: string; name: string; description: string; sort_order: number }
+type Example = { target: string; translation: string }
+type LessonSection = { heading: string; body: string; examples?: Example[] }
+type LessonContent = { sections?: LessonSection[] }
+type Lesson = {
+  id: string; language_code: string; category_code: string; slug: string
+  level: string; title: string; summary: string; estimated_minutes: number
+  sort_order: number; content: LessonContent
+}
+type Exercise = {
+  id: string; exercise_type: 'multiple_choice' | 'fill_blank' | 'listening'
+  prompt: string; options: string[]; position: number
+}
+type Progress = {
+  lesson_id: string; status: 'in_progress' | 'completed'
+  attempt_count: number; correct_exercises: number
+}
+type SubmissionResult = {
+  is_correct: boolean; explanation: string; completed_exercises: number
+  total_exercises: number; lesson_completed: boolean
+}
+
+const categoryIcons = [Target, BookOpenText, ArrowRight, SpeakerHigh, BookOpenText, Headphones]
+
+export function LearningHub({ languageCode }: { languageCode: string }) {
+  const [categories, setCategories] = useState<Category[]>([])
+  const [lessons, setLessons] = useState<Lesson[]>([])
+  const [progress, setProgress] = useState<Record<string, Progress>>({})
+  const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null)
+  const [exercise, setExercise] = useState<Exercise | null>(null)
+  const [answer, setAnswer] = useState('')
+  const [feedback, setFeedback] = useState<SubmissionResult | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function loadLearningHub() {
+    if (!supabase) return
+    setLoading(true)
+    setError('')
+    const [categoryResult, lessonResult, progressResult] = await Promise.all([
+      supabase.from('learning_categories').select('code,name,description,sort_order').order('sort_order'),
+      supabase.from('lessons').select('id,language_code,category_code,slug,level,title,summary,estimated_minutes,sort_order,content')
+        .eq('language_code', languageCode).eq('is_published', true).order('sort_order'),
+      supabase.from('lesson_progress').select('lesson_id,status,attempt_count,correct_exercises'),
+    ])
+    if (categoryResult.error) setError(categoryResult.error.message)
+    else setCategories(categoryResult.data ?? [])
+    if (lessonResult.error) setError(lessonResult.error.message)
+    else setLessons((lessonResult.data ?? []) as Lesson[])
+    if (progressResult.error) setError(progressResult.error.message)
+    else {
+      const next: Record<string, Progress> = {}
+      for (const item of (progressResult.data ?? []) as Progress[]) next[item.lesson_id] = item
+      setProgress(next)
+    }
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    void loadLearningHub()
+    setSelectedLesson(null)
+    setExercise(null)
+    setFeedback(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [languageCode])
+
+  const lessonsByCategory = useMemo(() => {
+    const grouped: Record<string, Lesson[]> = {}
+    for (const lesson of lessons) {
+      grouped[lesson.category_code] ??= []
+      grouped[lesson.category_code].push(lesson)
+    }
+    return grouped
+  }, [lessons])
+
+  async function openLesson(lesson: Lesson) {
+    if (!supabase) return
+    setBusy(true)
+    setError('')
+    setFeedback(null)
+    setAnswer('')
+    setSelectedLesson(lesson)
+    const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
+    if (startError) {
+      setError(startError.message)
+      setBusy(false)
+      return
+    }
+    const { data, error: exerciseError } = await supabase.from('lesson_exercises')
+      .select('id,exercise_type,prompt,options,position').eq('lesson_id', lesson.id).order('position')
+    if (exerciseError) setError(exerciseError.message)
+    else setExercise(((data ?? []) as Exercise[])[0] ?? null)
+    setBusy(false)
+  }
+
+  function playPronunciation() {
+    if (!selectedLesson || !('speechSynthesis' in window)) return
+    const phrase = selectedLesson.content.sections?.flatMap((section) => section.examples ?? [])
+      .map((example) => example.target).find(Boolean)
+    if (!phrase) return
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(phrase)
+    utterance.lang = 'fr-FR'
+    window.speechSynthesis.speak(utterance)
+  }
+
+  async function submitAnswer() {
+    if (!supabase || !exercise || !answer.trim()) return
+    setBusy(true)
+    setError('')
+    setFeedback(null)
+    const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
+      p_exercise_id: exercise.id, p_answer: answer.trim(),
+    })
+    if (submitError) setError(submitError.message)
+    else {
+      const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
+      setFeedback(result)
+      await loadLearningHub()
+    }
+    setBusy(false)
+  }
+
+  if (loading) return <section className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-8 text-sm text-[#71817b]">Loading your lessons…</section>
+
+  if (selectedLesson) {
+    const sections = selectedLesson.content.sections ?? []
+    return (
+      <section className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
+        <button onClick={() => { setSelectedLesson(null); setExercise(null); setFeedback(null); setError('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
+          <ArrowLeft size={17} /> Back to learning paths
+        </button>
+        <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">{selectedLesson.level} · {languageCode.toUpperCase()}</p>
+            <h2 className="mt-2 text-2xl font-bold sm:text-3xl">{selectedLesson.title}</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#71817b]">{selectedLesson.summary}</p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#f2f5ef] px-3 py-2 text-xs font-semibold text-[#687875]"><Clock size={15} /> {selectedLesson.estimated_minutes} min</span>
+        </div>
+        <div className="mt-7 space-y-5">
+          {sections.map((section, index) => (
+            <article key={section.heading + '-' + index} className="rounded-2xl bg-[#f7f8f5] p-5 sm:p-6">
+              <h3 className="font-bold">{section.heading}</h3>
+              <p className="mt-2 text-sm leading-7 text-[#52616b]">{section.body}</p>
+              {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example) => (
+                <div key={example.target + '-' + example.translation} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5ebe4] bg-white px-4 py-3">
+                  <span className="font-semibold text-[#20383a]">{example.target}</span>
+                  <span className="text-sm text-[#71817b]">{example.translation}</span>
+                </div>
+              ))}</div> : null}
+            </article>
+          ))}
+        </div>
+        {exercise && (
+          <section className="mt-8 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5 sm:p-6">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#398078]"><Target size={17} /> Check your understanding</div>
+            <h3 className="mt-3 text-lg font-bold">{exercise.prompt}</h3>
+            {exercise.exercise_type === 'fill_blank' ? (
+              <input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer" className="mt-4 w-full rounded-xl border border-[#d7dfd9] bg-white px-4 py-3 outline-none focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" />
+            ) : (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">{exercise.options.map((option) => (
+                <button key={option} onClick={() => setAnswer(option)} aria-pressed={answer === option} className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' + (answer === option ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')}>{option}</button>
+              ))}</div>
+            )}
+            {exercise.exercise_type === 'listening' && <button onClick={playPronunciation} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold text-[#28645c]"><Play size={16} weight="fill" /> Play pronunciation</button>}
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <button onClick={() => void submitAnswer()} disabled={!answer.trim() || busy || Boolean(feedback?.is_correct)} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#205b59] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'} <ArrowRight size={16} /></button>
+              {feedback && <span className={'inline-flex items-center gap-2 text-sm font-semibold ' + (feedback.is_correct ? 'text-[#28645c]' : 'text-[#a34a37]')}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}
+            </div>
+            {feedback && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]')}><p>{feedback.explanation}</p>{feedback.lesson_completed && <p className="mt-2 font-bold">Lesson completed. Your progress has been saved.</p>}</div>}
+          </section>
+        )}
+        {!exercise && !busy && <p className="mt-6 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#71817b]">This lesson has no exercise yet.</p>}
+        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      </section>
+    )
+  }
+
+  const totalCompleted = Object.values(progress).filter((item) => item.status === 'completed' && lessons.some((lesson) => lesson.id === item.lesson_id)).length
+
+  return (
+    <section id="learning-paths" className="mt-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Explore and learn</p><h2 className="mt-1 text-2xl font-bold">Learning paths</h2><p className="mt-2 text-sm text-[#7a8983]">Choose a learning area and work through its lessons.</p></div>
+        <span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#687875]">{totalCompleted} of {lessons.length} lessons completed</span>
+      </div>
+      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {lessons.length === 0 ? (
+        <div className="mt-5 rounded-2xl border border-dashed border-[#cbd9ce] bg-white p-7 text-sm leading-6 text-[#71817b]">Lessons for this language are being prepared. Your language selection and account are saved; this content will appear here when it is published.</div>
+      ) : (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {categories.map((category, index) => {
+            const categoryLessons = lessonsByCategory[category.code] ?? []
+            const Icon = categoryIcons[index % categoryIcons.length]
+            return (
+              <article key={category.code} className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
+                <div className="flex items-center justify-between"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><Icon size={23} /></span><span className="text-xs font-semibold text-[#8a9993]">{categoryLessons.length} {categoryLessons.length === 1 ? 'lesson' : 'lessons'}</span></div>
+                <h3 className="mt-4 text-lg font-bold">{category.name}</h3>
+                <p className="mt-2 min-h-12 text-sm leading-6 text-[#71817b]">{category.description}</p>
+                <div className="mt-4 border-t border-[#edf0eb] pt-3">
+                  {categoryLessons.length ? categoryLessons.map((lesson) => {
+                    const itemProgress = progress[lesson.id]
+                    return <button key={lesson.id} onClick={() => void openLesson(lesson)} disabled={busy} className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-[#f7f8f5] disabled:opacity-50"><span><span className="block text-sm font-semibold text-[#20383a]">{lesson.title}</span><span className="mt-1 block text-xs text-[#8a9993]">{lesson.estimated_minutes} min · {lesson.level}</span></span>{itemProgress?.status === 'completed' ? <CheckCircle size={20} weight="fill" className="shrink-0 text-[#398078]" /> : <ArrowRight size={18} className="shrink-0 text-[#8a9993]" />}</button>
+                  }) : <p className="px-2 py-3 text-xs text-[#9aa59f]">More lessons coming soon</p>}
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+}
