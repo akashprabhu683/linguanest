@@ -5,6 +5,7 @@ import {
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
+import { speakText } from '../lib/speech'
 
 type Category = { code: string; name: string; description: string; sort_order: number }
 type Example = { target: string; translation: string }
@@ -48,18 +49,6 @@ function friendlyLearningError(error: unknown, fallback: string): string {
     return "We couldn't process that request. Refresh the page and try again."
   }
   return fallback
-}
-
-const speechLocaleByLanguage: Record<string, string> = {
-  fr: 'fr-FR',
-  de: 'de-DE',
-  es: 'es-ES',
-  ja: 'ja-JP',
-  ko: 'ko-KR',
-  ta: 'ta-IN',
-  hi: 'hi-IN',
-  zh: 'zh-CN',
-  ar: 'ar-SA',
 }
 
 export function LearningHub({ languageCode, preferredLevel = 'beginner', autoplayPronunciation = false, onCompletedCountChange }: { languageCode: string; preferredLevel?: string; autoplayPronunciation?: boolean; onCompletedCountChange?: (count: number) => void }) {
@@ -165,35 +154,17 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     }
   }
 
-  function playPronunciation() {
+  async function playPronunciation(target?: string) {
     if (!selectedLesson) return
-    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      setSpeechMessage('Speech playback is not supported in this browser.')
-      return
-    }
-    const locale = speechLocaleByLanguage[selectedLesson.language_code]
-    if (!locale) {
-      setSpeechMessage('Speech playback is not configured for this language yet.')
-      return
-    }
-    const phrase = selectedLesson.content.sections?.flatMap((section) => section.examples ?? [])
+    const phrase = target ?? selectedLesson.content.sections?.flatMap((section) => section.examples ?? [])
       .map((example) => example.target).find(Boolean)
     if (!phrase) {
       setSpeechMessage('No pronunciation example is available in this lesson.')
       return
     }
-    const languagePrefix = locale.split('-')[0].toLowerCase()
-    const voices = window.speechSynthesis.getVoices()
-    const voice = voices.find((item) => item.lang.toLowerCase() === locale.toLowerCase())
-      ?? voices.find((item) => item.lang.toLowerCase().startsWith(languagePrefix + '-'))
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(phrase)
-    utterance.lang = locale
-    // Let the browser choose its default voice when no language-specific voice is installed.
-    if (voice) utterance.voice = voice
-    utterance.onerror = () => setSpeechMessage('Speech playback could not be started. Check your browser audio settings.')
     setSpeechMessage('')
-    window.speechSynthesis.speak(utterance)
+    const result = await speakText(phrase, selectedLesson.language_code)
+    if (!result.ok) setSpeechMessage(result.message)
   }
 
   useEffect(() => {
@@ -270,7 +241,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
               <p dir="auto" className="mt-2 text-sm leading-7 text-[#52616b]">{section.body}</p>
               {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example) => (
                 <div key={example.target + '-' + example.translation} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5ebe4] bg-white px-4 py-3">
-                  <span dir="auto" className="font-semibold text-[#20383a]">{example.target}</span>
+                  <div className="flex min-w-0 items-center gap-2"><span dir="auto" className="font-semibold text-[#20383a]">{example.target}</span><button type="button" onClick={() => void playPronunciation(example.target)} aria-label={`Hear ${example.target}`} className="shrink-0 rounded-full p-2 text-[#398078] hover:bg-[#eaf5ed]"><SpeakerHigh size={17} /></button></div>
                   <span className="text-sm text-[#71817b]">{example.translation}</span>
                 </div>
               ))}</div> : null}
