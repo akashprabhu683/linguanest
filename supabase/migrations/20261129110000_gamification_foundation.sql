@@ -14,11 +14,16 @@ create table public.gamification_xp_events (
   language_code text not null references public.languages(code) on update cascade on delete restrict,
   source_type text not null check (source_type in ('exercise','lesson','vocabulary')),
   source_id uuid not null,
-  event_date date not null default (timezone('utc', now()))::date,
+  event_date date not null default (timezone('Asia/Kolkata', now()))::date,
   xp integer not null check (xp > 0),
   created_at timestamptz not null default now(),
-  constraint gamification_xp_events_dedupe unique (user_id, language_code, source_type, source_id, event_date)
 );
+create unique index gamification_xp_events_once_idx
+  on public.gamification_xp_events(user_id, language_code, source_type, source_id)
+  where source_type in ('exercise','lesson');
+create unique index gamification_xp_events_vocabulary_daily_idx
+  on public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date)
+  where source_type = 'vocabulary';
 create index gamification_xp_events_user_day_idx on public.gamification_xp_events(user_id, language_code, event_date desc);
 create index gamification_xp_events_user_created_idx on public.gamification_xp_events(user_id, language_code, created_at desc);
 
@@ -34,7 +39,7 @@ create policy gamification_xp_events_read_own on public.gamification_xp_events
 -- Internal reward writer. It is only called by the authenticated learning RPCs below.
 create or replace function private.award_learning_xp(
   p_user_id uuid, p_language_code text, p_source_type text, p_source_id uuid,
-  p_xp integer, p_event_date date default (timezone('utc', now()))::date
+  p_xp integer, p_event_date date default (timezone('Asia/Kolkata', now()))::date
 ) returns boolean
 language plpgsql security definer set search_path = ''
 as $$
@@ -46,7 +51,17 @@ begin
   values (p_user_id, p_language_code) on conflict do nothing;
   insert into public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date, xp)
   values (p_user_id, p_language_code, p_source_type, p_source_id, p_event_date, p_xp)
-  on conflict (user_id, language_code, source_type, source_id, event_date) do nothing;
+  if p_source_type = 'vocabulary' then
+    insert into public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date, xp)
+    values (p_user_id, p_language_code, p_source_type, p_source_id, p_event_date, p_xp)
+    on conflict (user_id, language_code, source_type, source_id, event_date)
+      where source_type = 'vocabulary' do nothing;
+  else
+    insert into public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date, xp)
+    values (p_user_id, p_language_code, p_source_type, p_source_id, p_event_date, p_xp)
+    on conflict (user_id, language_code, source_type, source_id)
+      where source_type in ('exercise','lesson') do nothing;
+  end if;
   return found;
 end;
 $$;
@@ -214,7 +229,7 @@ begin
     'daily_goal_xp',v_goal,'daily_goal_percent',least(100,round(v_today_xp::numeric / nullif(v_goal,0) * 100)),
     'streak_days',v_streak,'level',v_level,'level_progress_xp',v_progress,
     'next_level_at_xp',v_next_level_xp,'achievements',v_achievements,
-    'timezone','UTC'
+    'timezone','Asia/Kolkata'
   );
 end;
 $$;
