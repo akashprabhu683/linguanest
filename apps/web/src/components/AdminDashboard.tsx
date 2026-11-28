@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowsClockwise, BookOpenText, FloppyDisk, Plus, Trash } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
+import { useToast } from './ToastProvider'
 
 type Language = { code: string; name: string; native_name: string }
 type Category = { code: string; name: string }
@@ -73,42 +74,25 @@ export function AdminDashboard() {
   const [filterLevel, setFilterLevel] = useState('all')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const { showError } = useToast()
   const [message, setMessage] = useState('')
   const [contentText, setContentText] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [toast, setToast] = useState<{ message: string; targetId?: string; targetLabel?: string } | null>(null)
-
-  function showError(message: string, targetId?: string, targetLabel?: string) {
-    setToast({ message, targetId, targetLabel })
-  }
-
-  function goToErrorTarget() {
-    if (!toast?.targetId) return
-    const target = document.getElementById(toast.targetId)
-    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    if (target instanceof HTMLElement) {
-      target.focus({ preventScroll: true })
-      target.classList.add('ring-2', 'ring-red-400')
-      window.setTimeout(() => target.classList.remove('ring-2', 'ring-red-400'), 1800)
-    }
-    setToast(null)
-  }
 
   async function loadContent() {
     if (!supabase) return
     setLoading(true)
-    setError('')
+
     const [contentResult, languageResult, categoryResult] = await Promise.all([
       supabase.rpc('admin_list_learning_content'),
       supabase.from('languages').select('code,name,native_name').order('sort_order'),
       supabase.from('learning_categories').select('code,name').order('sort_order'),
     ])
-    if (contentResult.error) setError(errorMessage(contentResult.error))
+    if (contentResult.error) showError('We could not load your lessons. Refresh and try again.', 'lesson-list', 'Lessons list')
     else setLessons((contentResult.data ?? []) as Lesson[])
-    if (languageResult.error) setError(errorMessage(languageResult.error))
+    if (languageResult.error) showError('We could not load the language list. Refresh and try again.')
     else setLanguages(languageResult.data ?? [])
-    if (categoryResult.error) setError(errorMessage(categoryResult.error))
+    if (categoryResult.error) showError('We could not load the lesson categories. Refresh and try again.')
     else setCategories(categoryResult.data ?? [])
     setLoading(false)
   }
