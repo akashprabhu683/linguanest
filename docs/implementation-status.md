@@ -26,7 +26,7 @@
 - [x] Initial French beginner lessons and interactive lesson exercises implemented and browser-verified.
 - [x] Multi-question lesson flow, answer choices, learner-visible hints, retry feedback, and per-question progress tracking implemented; additional quiz formats remain separate work.
 - [x] Initial per-user, per-language lesson progress and completion persistence implemented and browser-verified for French.
-- [ ] Admin content management.
+- [x] Role-gated administrator workspace and secure lesson/exercise content editor implemented; local typecheck/build and browser acceptance pending.
 - [ ] Responsive and accessibility verification.
 
 ## Phase 9 — multilingual content expansion
@@ -62,3 +62,14 @@ A checkbox indicates that the implementation exists; items explicitly marked as 
 - [ ] Local typecheck/build and elementary browser acceptance across the nine languages.
 
 The database content is deployed. Do not mark elementary browser acceptance complete until the learner runs the local checks and tests the lessons.
+
+
+## Phase 11 — administrator content management
+- [x] Administrator role assigned to the verified owner account; no public self-service role promotion.
+- [x] Added admin-only RPCs to list lesson content and securely create/update lessons, exercises, hints, answer keys, and explanations.
+- [x] Exercise answer keys remain in the private schema; authenticated browser clients cannot query that table directly.
+- [x] Admin RPCs verify the caller's `user_roles.role = 'admin'` on every request.
+- [x] Added an administrator workspace with language/level filters, lesson editing, draft/publish control, exercise editing, and protected answer-key submission.
+- [x] Added database validation for required lesson/exercise fields, valid multiple-choice options, non-empty published lessons, and safe exercise reordering.
+- [x] Prevented removal of exercises that already have learner attempts, preserving learning history.
+- [ ] Local typecheck/build and browser acceptance for administrator and learner accounts.
