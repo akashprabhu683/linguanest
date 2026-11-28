@@ -244,7 +244,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
           {sections.map((section, index) => (
             <article key={section.heading + '-' + index} className="rounded-2xl bg-[#f7f8f5] p-5 sm:p-6">
               <h3 className="font-bold">{section.heading}</h3>
-              <p className="mt-2 text-sm leading-7 text-[#52616b]">{section.body}</p>
+              <p dir="auto" className="mt-2 text-sm leading-7 text-[#52616b]">{section.body}</p>
               {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example) => (
                 <div key={example.target + '-' + example.translation} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5ebe4] bg-white px-4 py-3">
                   <span dir="auto" className="font-semibold text-[#20383a]">{example.target}</span>
@@ -261,7 +261,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
             {exercise.hint && <div className="mt-3"><button type="button" onClick={() => setShowHint((visible) => !visible)} className="text-sm font-semibold text-[#28645c] underline underline-offset-2">{showHint ? 'Hide hint' : 'Show hint'}</button>{showHint && <p className="mt-2 rounded-xl bg-[#eef5ef] px-4 py-3 text-sm leading-6 text-[#52616b]">{exercise.hint}</p>}</div>}
             {exercise.options.length > 0 ? (
               <div className="mt-4 grid gap-2 sm:grid-cols-2">{exercise.options.map((option) => (
-                <button key={option} type="button" onClick={() => setAnswer(option)} aria-pressed={answer === option} disabled={Boolean(feedback?.is_correct) || busy} className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' + (answer === option ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')}>{option}</button>
+                <button key={option} type="button" onClick={() => setAnswer(option)} aria-pressed={answer === option} disabled={Boolean(feedback?.is_correct) || busy} className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' + (answer === option ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')} dir="auto">{option}</button>
               ))}</div>
             ) : (
               <input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer" disabled={Boolean(feedback?.is_correct) || busy} className="mt-4 w-full rounded-xl border border-[#d7dfd9] bg-white px-4 py-3 outline-none focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" />
