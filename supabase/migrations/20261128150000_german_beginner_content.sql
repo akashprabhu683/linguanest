@@ -12,7 +12,7 @@ jsonb_build_object('sections',jsonb_build_array(
   jsonb_build_object('target','Guten Abend!','translation','Good evening!'),
   jsonb_build_object('target','Tschüss!','translation','Bye! (informal)'),
   jsonb_build_object('target','Auf Wiedersehen!','translation','Goodbye! (more formal)')
- )))),
+ ))))),
 ('de','grammar','introducing-sein','beginner','Introducing the verb sein','Use sein to say who you are and describe how you feel.',7,1,true,
 jsonb_build_object('sections',jsonb_build_array(
  jsonb_build_object('heading','What does sein mean?','body','Sein means to be. With ich use bin, with du use bist, and with er or sie use ist.'),
@@ -21,7 +21,7 @@ jsonb_build_object('sections',jsonb_build_array(
   jsonb_build_object('target','Ich bin Student.','translation','I am a male student.'),
   jsonb_build_object('target','Ich bin Studentin.','translation','I am a female student.'),
   jsonb_build_object('target','Du bist freundlich.','translation','You are friendly.')
- )))),
+ ))))),
 ('de','sentence-formation','introduce-yourself','beginner','Introduce yourself','Build a simple German introduction using your name and where you are from.',6,1,true,
 jsonb_build_object('sections',jsonb_build_array(
  jsonb_build_object('heading','Say your name','body','Use Ich heiße followed by your name to say My name is. Use Ich komme aus to say where you come from.'),
@@ -30,7 +30,7 @@ jsonb_build_object('sections',jsonb_build_array(
   jsonb_build_object('target','Ich komme aus Indien.','translation','I come from India.'),
   jsonb_build_object('target','Ich wohne in Chennai.','translation','I live in Chennai.'),
   jsonb_build_object('target','Freut mich!','translation','Nice to meet you!')
- )))),
+ ))))),
 ('de','pronunciation','pronounce-danke','beginner','Pronouncing danke','Practise the German expression danke and notice its vowel sounds.',5,1,true,
 jsonb_build_object('sections',jsonb_build_array(
  jsonb_build_object('heading','Listen to danke','body','Danke means thank you. Its pronunciation is approximately DAHN-kuh. The final e is a short, relaxed vowel.'),
@@ -38,7 +38,7 @@ jsonb_build_object('sections',jsonb_build_array(
   jsonb_build_object('target','Danke!','translation','Thank you!'),
   jsonb_build_object('target','Bitte!','translation','Please! / You are welcome!'),
   jsonb_build_object('target','Vielen Dank!','translation','Many thanks!')
- )))),
+ ))))),
 ('de','reading-comprehension','a-short-introduction','beginner','A short introduction','Read a short German introduction and identify key personal information.',7,1,true,
 jsonb_build_object('sections',jsonb_build_array(
  jsonb_build_object('heading','Read the passage','body','Hallo! Ich heiße Lena. Ich komme aus Berlin. Ich lerne Deutsch und Englisch. Ich bin Studentin.'),
@@ -46,7 +46,7 @@ jsonb_build_object('sections',jsonb_build_array(
   jsonb_build_object('target','Ich komme aus Berlin.','translation','I come from Berlin.'),
   jsonb_build_object('target','Ich lerne Deutsch und Englisch.','translation','I am learning German and English.'),
   jsonb_build_object('target','Ich bin Studentin.','translation','I am a female student.')
- )))),
+ ))))),
 ('de','everyday-conversations','at-the-bakery','beginner','At the bakery','Use a polite phrase to order a bread roll at a German bakery.',6,1,true,
 jsonb_build_object('sections',jsonb_build_array(
  jsonb_build_object('heading','A polite way to order','body','Use Ich hätte gern ... bitte to say I would like ... please. It is a polite phrase when ordering food or drinks.'),
@@ -54,7 +54,7 @@ jsonb_build_object('sections',jsonb_build_array(
   jsonb_build_object('target','Ich hätte gern ein Brötchen, bitte.','translation','I would like a bread roll, please.'),
   jsonb_build_object('target','Was kostet das?','translation','How much does that cost?'),
   jsonb_build_object('target','Danke schön!','translation','Thank you very much!')
- ))));
+ )))));
 with exercise_seed(slug,exercise_type,prompt,options,expected_answer,explanation) as (
  values
  ('greetings-and-goodbyes','multiple_choice','Which German expression means “Good evening”?','["Guten Morgen","Guten Tag","Guten Abend","Gute Nacht"]'::jsonb,'"Guten Abend"'::jsonb,'Guten Abend is the standard greeting for the evening.'),
