@@ -62,7 +62,11 @@ Romanisation is supplementary, not a replacement for the target language's writi
 
 Deliver one language batch at a time. After each batch, run the existing typecheck/build and perform the acceptance checks before starting the next language.
 
-All nine languages now have six published lessons and multiple hint-supported, selectable-answer exercises per lesson. The current stopping point is local acceptance of the expanded Learning Hub, including Arabic right-to-left rendering and per-language progress. Do not claim the expanded release is browser-verified until the learner completes this pass.
+All nine languages now have six published lessons and multiple hint-supported, selectable-answer exercises per lesson. The learner confirmed that all nine beginner language packs and the expanded multi-question Learning Hub work in the browser, including hints, answer options, retries, and progress persistence.
+
+## Phase 10 — elementary content expansion
+
+The next curriculum layer adds elementary lessons while preserving the same six shared categories and the existing lesson/exercise/progress architecture. French is the first elementary batch and contains six lessons, one per category, with three questions per lesson. Topics cover food shopping, regular -er verbs, daily routines, liaison, weekday reading, and asking for directions. Local browser acceptance is pending before the same level is expanded to the other eight languages.
 
 ## Explicitly outside this content batch
 
