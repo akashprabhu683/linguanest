@@ -52,3 +52,13 @@ A checkbox indicates that the implementation exists; items explicitly marked as 
 - [x] Japanese elementary pack seeded: six lessons across all categories, three questions per lesson (18 exercises and protected answers).
 - [x] Spanish and Japanese elementary migrations applied to hosted LinguaNest Supabase; local browser acceptance is pending.
 - [x] Current hosted content total: 78 published lessons, 204 exercises, and 204 protected answer keys across beginner and elementary levels.
+
+
+## Phase 10 completion — all nine elementary packs
+- [x] Elementary lessons published for all nine supported languages, six lessons per language (one per shared category).
+- [x] Each elementary lesson has three multiple-choice exercises with hints and protected expected answers/explanations.
+- [x] Remaining Korean, Tamil, Hindi, Chinese, and Arabic elementary packs deployed in one migration: `20261128184800_remaining_elementary_language_packs.sql`.
+- [x] Hosted database verification confirms 108 published lessons, 294 exercises, and 294 protected answer keys across beginner and elementary levels; all 18 language/level packs have six categories.
+- [ ] Local typecheck/build and elementary browser acceptance across the nine languages.
+
+The database content is deployed. Do not mark elementary browser acceptance complete until the learner runs the local checks and tests the lessons.
