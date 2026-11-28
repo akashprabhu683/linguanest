@@ -29,7 +29,7 @@ type SubmissionResult = {
 
 const categoryIcons = [Target, BookOpenText, ArrowRight, SpeakerHigh, BookOpenText, Headphones]
 
-export function LearningHub({ languageCode }: { languageCode: string }) {
+export function LearningHub({ languageCode, onCompletedCountChange }: { languageCode: string; onCompletedCountChange?: (count: number) => void }) {
   const [categories, setCategories] = useState<Category[]>([])
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [progress, setProgress] = useState<Record<string, Progress>>({})
@@ -53,13 +53,15 @@ export function LearningHub({ languageCode }: { languageCode: string }) {
     ])
     if (categoryResult.error) setError(categoryResult.error.message)
     else setCategories(categoryResult.data ?? [])
+    const loadedLessons = (lessonResult.data ?? []) as Lesson[]
     if (lessonResult.error) setError(lessonResult.error.message)
-    else setLessons((lessonResult.data ?? []) as Lesson[])
+    else setLessons(loadedLessons)
     if (progressResult.error) setError(progressResult.error.message)
     else {
       const next: Record<string, Progress> = {}
       for (const item of (progressResult.data ?? []) as Progress[]) next[item.lesson_id] = item
       setProgress(next)
+      onCompletedCountChange?.(loadedLessons.filter((lesson) => next[lesson.id]?.status === 'completed').length)
     }
     setLoading(false)
   }
@@ -70,7 +72,7 @@ export function LearningHub({ languageCode }: { languageCode: string }) {
     setExercise(null)
     setFeedback(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [languageCode])
+  }, [languageCode, onCompletedCountChange])
 
   const lessonsByCategory = useMemo(() => {
     const grouped: Record<string, Lesson[]> = {}
