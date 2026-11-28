@@ -115,7 +115,8 @@ See `docs/progress-analytics.md` for schema, security details, and the acceptanc
 - [x] Added learner gamification dashboard with XP, levels, streaks, daily goal selection and achievements.
 - [x] Learning and vocabulary components trigger reward refresh after qualifying activity.
 - [x] Hosted database security and transactional duplicate-reward checks passed; test transactions were rolled back.
-- [ ] Local typecheck and production build.
-- [ ] Browser acceptance for reward refresh, language isolation, daily goal updates, achievements, and responsive layout.
+- [x] Local typecheck passed for web and API; production builds passed for web and API.
+- [x] Browser acceptance passed for XP awards, duplicate-reward prevention, lesson completion bonus, same-day vocabulary reward limit, daily goal persistence, language isolation, and 320px mobile responsiveness.
+- [x] Phase 16 acceptance complete; see `docs/gamification.md` for the full acceptance checklist.
 
 See `docs/gamification.md` for reward values, streak rules, database protections and acceptance details.
