@@ -32,9 +32,10 @@
 ## Phase 9 — multilingual content expansion
 - [x] Reusable content standards, language sequence, technical approach, and acceptance criteria documented in `docs/multilingual-content-expansion.md`.
 - [x] French beginner starter pack seeded and browser-verified (six categories).
-- [x] German beginner starter pack seeded (six categories); local browser acceptance pending.
-- [x] Spanish beginner starter pack seeded (six categories); local browser acceptance pending.
-- [ ] Japanese, Korean, Tamil, Hindi, Chinese, and Arabic beginner packs.
+- [x] German beginner starter pack seeded and browser-verified (six categories).
+- [x] Spanish beginner starter pack seeded and browser-verified (six categories).
+- [x] Japanese beginner starter pack seeded (six categories); local browser acceptance pending.
+- [ ] Korean, Tamil, Hindi, Chinese, and Arabic beginner packs.
 - [x] Language-aware speech locale mapping implemented with graceful unsupported-voice handling; cross-language browser verification pending.
 
-A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French is browser-verified; German and Spanish content have been seeded and await local acceptance. Multilingual content expansion is in progress.
+A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French, German, and Spanish are browser-verified. Japanese is seeded and awaits local acceptance. Multilingual content expansion is in progress.
