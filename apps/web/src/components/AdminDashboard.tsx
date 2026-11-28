@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowsClockwise, BookOpenText, FloppyDisk, Plus, Trash } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
+import { AdminVocabulary } from './AdminVocabulary'
 
 type Language = { code: string; name: string; native_name: string }
 type Category = { code: string; name: string }
@@ -78,6 +79,7 @@ export function AdminDashboard() {
   const [message, setMessage] = useState('')
   const [contentText, setContentText] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [activeSection, setActiveSection] = useState<'lessons' | 'vocabulary'>('lessons')
 
   async function loadContent() {
     if (!supabase) return
@@ -220,6 +222,8 @@ export function AdminDashboard() {
       </div>
 
       
+      <div className="flex gap-2 rounded-2xl border border-[#e5ebe4] bg-white p-2"><button onClick={() => setActiveSection('lessons')} className={`rounded-xl px-4 py-2 text-sm font-semibold ${activeSection === 'lessons' ? 'bg-[#143f43] text-white' : 'text-[#526a65] hover:bg-[#f2f5ef]'}`}>Lessons</button><button onClick={() => setActiveSection('vocabulary')} className={`rounded-xl px-4 py-2 text-sm font-semibold ${activeSection === 'vocabulary' ? 'bg-[#143f43] text-white' : 'text-[#526a65] hover:bg-[#f2f5ef]'}`}>Vocabulary</button></div>
+      <div className={activeSection === 'lessons' ? 'space-y-6' : 'hidden'}>
       {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
 
       {draft ? (
@@ -273,6 +277,8 @@ export function AdminDashboard() {
           {loading ? <p className="py-8 text-center text-sm text-[#75817f]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#75817f]">No lessons match these filters.</p> : <div className="divide-y divide-[#edf0eb]">{visibleLessons.map((lesson) => <button key={lesson.id} onClick={() => { const next = structuredClone(lesson); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="flex w-full flex-wrap items-center justify-between gap-3 py-4 text-left hover:bg-[#fbfcf9]"><span><span className="block font-semibold">{lesson.title}</span><span className="mt-1 block text-xs text-[#75817f]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</span></span><span className={`rounded-full px-3 py-1 text-xs font-semibold ${lesson.is_published ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#f2f5ef] text-[#74847d]'}`}>{lesson.is_published ? 'Published' : 'Draft'} · Edit</span></button>)}</div>}
         </div>
       )}
+      </div>
+      {activeSection === 'vocabulary' && <AdminVocabulary />}
     </section>
   )
 }
