@@ -22,17 +22,19 @@
 - [x] Initial landing-page scaffold.
 - [x] Email/password registration, login, session restoration, and sign-out implemented and runtime-verified.
 - [x] Language onboarding, active enrolment display, and atomic language switching implemented and runtime-verified.
-- [x] Learner dashboard implemented and browser-verified; lesson-dependent metrics are now backed by Phase 8 progress records where applicable.
+- [x] Learner dashboard implemented and browser-verified; lesson-dependent metrics are backed by Phase 8 progress records where applicable.
 - [x] Initial French beginner lessons and interactive lesson exercises implemented and browser-verified.
 - [ ] Full quiz engine and expanded question types (initial lesson exercise evaluation exists).
-- [x] Initial per-user, per-language lesson progress and completion persistence implemented; browser verification pending.
+- [x] Initial per-user, per-language lesson progress and completion persistence implemented and browser-verified for French.
 - [ ] Admin content management.
 - [ ] Responsive and accessibility verification.
 
 ## Phase 9 — multilingual content expansion
 - [x] Reusable content standards, language sequence, technical approach, and acceptance criteria documented in `docs/multilingual-content-expansion.md`.
+- [x] French beginner starter pack seeded and browser-verified (six categories).
 - [x] German beginner starter pack seeded (six categories); local browser acceptance pending.
-- [ ] Remaining eight-language catalogue expanded in sequential, verified batches.
-- [x] Language-aware speech locale mapping implemented with graceful unsupported-voice handling; browser verification pending.
+- [x] Spanish beginner starter pack seeded (six categories); local browser acceptance pending.
+- [ ] Japanese, Korean, Tamil, Hindi, Chinese, and Arabic beginner packs.
+- [x] Language-aware speech locale mapping implemented with graceful unsupported-voice handling; cross-language browser verification pending.
 
-A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French is the first verified content release; multilingual content expansion is in progress.
+A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French is browser-verified; German and Spanish content have been seeded and await local acceptance. Multilingual content expansion is in progress.
