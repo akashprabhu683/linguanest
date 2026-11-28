@@ -14,6 +14,9 @@
 
 ## Published content coverage
 
+### French — Elementary
+Six additional lessons (one per category), with three questions per lesson. Topics: food and market shopping, regular -er verbs, daily routines, liaison, a weekday schedule, and asking for directions. Seeded; browser acceptance pending.
+
 All nine supported languages now have six published beginner lessons (one per category). French, German, Spanish, Japanese, and Korean lessons have two questions each; Tamil, Hindi, Chinese, and Arabic lessons have three questions each. Every exercise has selectable options, a learner-visible hint, and a protected answer/explanation. The Learning Hub now advances through all questions in a lesson and only marks the lesson complete after every exercise has been answered correctly.
 
 ### French — browser-verified
@@ -68,7 +71,7 @@ Six lessons across all categories; three questions per lesson, with pinyin suppo
 ### Arabic (Modern Standard) — expanded; browser acceptance pending
 Six lessons across all categories; three questions per lesson. Text uses Arabic script and should be reviewed in right-to-left browser rendering.
 
-French, German, Spanish, and Japanese have two questions per lesson after expansion. All nine languages now have published content.
+French, German, Spanish, and Japanese have two questions per lesson after expansion. All nine languages now have published beginner content. The learner has confirmed that the expanded multi-question experience works across all nine languages.
 
 ## Database and access model
 
