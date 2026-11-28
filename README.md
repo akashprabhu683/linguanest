@@ -38,7 +38,10 @@ The web app runs on port 5173 and the API on port 5000.
 - Nine additional learning languages seeded; English remains the default interface language.
 - Row Level Security enabled and Data API grants restricted on all Phase 5 tables.
 - Phase 8 lesson foundation deployed: six French beginner lessons across the required learning areas, exercises, answer evaluation, and per-user lesson progress; local acceptance is pending.
-- German, Spanish, Japanese, Korean, Tamil, Hindi, Chinese, and Arabic lesson content, expanded quiz types, gamification, and admin workflows remain under implementation.
+- Phase 9 multilingual beginner content and Phase 10 elementary content are seeded for all nine languages.
+- Phase 11 administrator lesson/exercise management is implemented.
+- Phase 13 vocabulary learning is implemented in source and deployed to the dedicated database: 108 starter entries across nine languages and two levels, learner review tracking, and admin vocabulary management. Local browser acceptance is pending.
+- Expanded quiz formats, analytics, gamification/daily goals, profile preferences, and broader admin management remain future phases.
 
 See [Learner Dashboard](docs/learner-dashboard.md) for Phase 7 scope and current metric limitations. See [Learning Lessons](docs/learning-lessons.md) for Phase 8 content coverage, database access rules, and acceptance checks.
 
