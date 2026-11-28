@@ -41,7 +41,8 @@ The web app runs on port 5173 and the API on port 5000.
 - Phase 9 multilingual beginner content and Phase 10 elementary content are seeded for all nine languages.
 - Phase 11 administrator lesson/exercise management is implemented.
 - Phase 13 vocabulary learning is implemented in source and deployed to the dedicated database: 108 starter entries across nine languages and two levels, learner review tracking, and admin vocabulary management. Local browser acceptance is pending.
-- Expanded quiz formats, analytics, gamification/daily goals, profile preferences, and broader admin management remain future phases.
+- Phase 14 matching and sentence-arrangement quiz formats are implemented in source and deployed to Supabase; local typecheck/build and learner/admin browser acceptance are pending.
+- Analytics, gamification/daily goals, profile preferences, and broader admin management remain future phases.
 
 See [Learner Dashboard](docs/learner-dashboard.md) for Phase 7 scope and current metric limitations. See [Learning Lessons](docs/learning-lessons.md) for Phase 8 content coverage, database access rules, and acceptance checks.
 
