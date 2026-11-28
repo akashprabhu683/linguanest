@@ -16,7 +16,7 @@ type Lesson = {
 }
 type Exercise = {
   id: string; exercise_type: 'multiple_choice' | 'fill_blank' | 'listening'
-  prompt: string; options: string[]; position: number
+  prompt: string; options: string[]; hint: string | null; position: number
 }
 type Progress = {
   lesson_id: string; status: 'in_progress' | 'completed'
@@ -66,7 +66,10 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [progress, setProgress] = useState<Record<string, Progress>>({})
   const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null)
-  const [exercise, setExercise] = useState<Exercise | null>(null)
+  const [exercises, setExercises] = useState<Exercise[]>([])
+  const [exerciseIndex, setExerciseIndex] = useState(0)
+  const [showHint, setShowHint] = useState(false)
+  const exercise = exercises[exerciseIndex] ?? null
   const [answer, setAnswer] = useState('')
   const [feedback, setFeedback] = useState<SubmissionResult | null>(null)
   const [loading, setLoading] = useState(true)
@@ -108,7 +111,9 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   useEffect(() => {
     void loadLearningHub()
     setSelectedLesson(null)
-    setExercise(null)
+    setExercises([])
+    setExerciseIndex(0)
+    setShowHint(false)
     setFeedback(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [languageCode, onCompletedCountChange])
@@ -137,9 +142,13 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
         return
       }
       const { data, error: exerciseError } = await supabase.from('lesson_exercises')
-        .select('id,exercise_type,prompt,options,position').eq('lesson_id', lesson.id).order('position')
+        .select('id,exercise_type,prompt,options,hint,position').eq('lesson_id', lesson.id).order('position')
       if (exerciseError) setError(friendlyLearningError(exerciseError, 'We couldn’t load this lesson’s activity. Please try again.'))
-      else setExercise(((data ?? []) as Exercise[])[0] ?? null)
+      else {
+        setExercises((data ?? []) as Exercise[])
+        setExerciseIndex(0)
+        setShowHint(false)
+      }
     } catch (error) {
       console.error('Opening lesson failed:', error)
       setError(friendlyLearningError(error, 'We couldn’t open this lesson. Check your connection and try again.'))
@@ -197,7 +206,15 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
       }
       const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
       setFeedback(result)
-      await loadLearningHub()
+      setShowHint(false)
+      const { data: progressRows, error: progressError } = await supabase.from('lesson_progress')
+        .select('lesson_id,status,attempt_count,correct_exercises')
+      if (!progressError) {
+        const next: Record<string, Progress> = {}
+        for (const item of (progressRows ?? []) as Progress[]) next[item.lesson_id] = item
+        setProgress(next)
+        onCompletedCountChange?.(lessons.filter((lesson) => next[lesson.id]?.status === 'completed').length)
+      }
     } catch (error) {
       console.error('Answer submission failed:', error)
       setError(friendlyLearningError(error, 'We couldn’t check your answer. Check your connection and try again.'))
@@ -212,7 +229,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     const sections = selectedLesson.content.sections ?? []
     return (
       <section className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
-        <button onClick={() => { setSelectedLesson(null); setExercise(null); setFeedback(null); setSpeechMessage(''); setError('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
+        <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage(''); setError('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
           <ArrowLeft size={17} /> Back to learning paths
         </button>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
@@ -239,19 +256,21 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
         </div>
         {exercise && (
           <section className="mt-8 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5 sm:p-6">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#398078]"><Target size={17} /> Check your understanding</div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#398078]"><Target size={17} /> Check your understanding</div><span className="text-xs font-semibold text-[#71817b]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
             <h3 className="mt-3 text-lg font-bold">{exercise.prompt}</h3>
-            {exercise.exercise_type === 'fill_blank' ? (
-              <input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer" className="mt-4 w-full rounded-xl border border-[#d7dfd9] bg-white px-4 py-3 outline-none focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" />
-            ) : (
+            {exercise.hint && <div className="mt-3"><button type="button" onClick={() => setShowHint((visible) => !visible)} className="text-sm font-semibold text-[#28645c] underline underline-offset-2">{showHint ? 'Hide hint' : 'Show hint'}</button>{showHint && <p className="mt-2 rounded-xl bg-[#eef5ef] px-4 py-3 text-sm leading-6 text-[#52616b]">{exercise.hint}</p>}</div>}
+            {exercise.options.length > 0 ? (
               <div className="mt-4 grid gap-2 sm:grid-cols-2">{exercise.options.map((option) => (
-                <button key={option} onClick={() => setAnswer(option)} aria-pressed={answer === option} className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' + (answer === option ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')}>{option}</button>
+                <button key={option} type="button" onClick={() => setAnswer(option)} aria-pressed={answer === option} disabled={Boolean(feedback?.is_correct) || busy} className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' + (answer === option ? 'border-[#398078] bg-[#eaf5ed] text-[#143f43]' : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')}>{option}</button>
               ))}</div>
+            ) : (
+              <input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer" disabled={Boolean(feedback?.is_correct) || busy} className="mt-4 w-full rounded-xl border border-[#d7dfd9] bg-white px-4 py-3 outline-none focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" />
             )}
             {exercise.exercise_type === 'listening' && <><button onClick={playPronunciation} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold text-[#28645c]"><Play size={16} weight="fill" /> Play pronunciation</button>{speechMessage && <p role="status" className="mt-2 text-sm text-[#71817b]">{speechMessage}</p>}</>}
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button onClick={() => void submitAnswer()} disabled={!answer.trim() || busy || Boolean(feedback?.is_correct)} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#205b59] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'} <ArrowRight size={16} /></button>
               {feedback && <span className={'inline-flex items-center gap-2 text-sm font-semibold ' + (feedback.is_correct ? 'text-[#28645c]' : 'text-[#a34a37]')}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}
+              {feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex((index) => index + 1); setAnswer(''); setFeedback(null); setShowHint(false); setError('') }} className="inline-flex items-center gap-2 rounded-full bg-[#28645c] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59]">Next question <ArrowRight size={16} /></button>}
             </div>
             {feedback && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]')}><p>{feedback.explanation}</p>{feedback.lesson_completed && <p className="mt-2 font-bold">Lesson completed. Your progress has been saved.</p>}</div>}
           </section>
