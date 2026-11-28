@@ -1,6 +1,6 @@
-# Learning lessons — Phase 8
+# Learning lessons — Phase 8 and multilingual content
 
-## Delivered
+## Delivered learning system
 
 - Six learning categories are stored in public.learning_categories.
 - Published lessons are stored by language and category in public.lessons.
@@ -12,10 +12,9 @@
 - The React learning hub displays category cards, lesson lists, lesson content, exercises, feedback, and saved completion state.
 - The listening exercise uses the browser Web Speech API for pronunciation playback where a matching language voice is installed. Locale mapping is defined for all nine supported languages; unsupported browser voices are reported clearly rather than silently using the wrong language.
 
-## Initial content coverage
+## Published content coverage
 
-The first published content pack is French beginner level. It contains one lesson in each required learning area:
-
+### French — browser-verified
 1. Vocabulary — Greetings and goodbyes
 2. Grammar — Introducing the verb être
 3. Sentence formation — Say your name
@@ -23,8 +22,7 @@ The first published content pack is French beginner level. It contains one lesso
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the café
 
-The second published content pack is German beginner level. It contains one lesson in each required learning area:
-
+### German — seeded; browser acceptance pending
 1. Vocabulary — Greetings and goodbyes
 2. Grammar — Introducing the verb sein
 3. Sentence formation — Introduce yourself
@@ -32,11 +30,23 @@ The second published content pack is German beginner level. It contains one less
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the bakery
 
-The remaining seven supported language catalogues remain available for enrolment, but published lesson content has not yet been authored for them. The learning hub shows a clear empty state rather than inventing lesson data.
+### Spanish — seeded; browser acceptance pending
+1. Vocabulary — Greetings and goodbyes
+2. Grammar — Introducing the verb ser
+3. Sentence formation — Introduce yourself
+4. Pronunciation — Pronouncing gracias
+5. Reading comprehension — A short introduction
+6. Everyday conversations — At the café
+
+Japanese, Korean, Tamil, Hindi, Chinese, and Arabic remain available for enrolment, but their published lesson packs have not yet been authored. The learning hub shows a clear empty state rather than inventing lesson data.
 
 ## Database and access model
 
-Migration: 20261128091342_learning_content_and_progress.sql
+Migration: `20261128091342_learning_content_and_progress.sql`
+
+Language content migrations:
+- `20261128150000_german_beginner_content.sql`
+- `20261128151500_spanish_beginner_content.sql`
 
 Public tables:
 - learning_categories
@@ -47,7 +57,7 @@ Public tables:
 
 RLS is enabled on every new public table. Authenticated learners can read published content and only their own progress/attempt records. Browser roles have no direct INSERT or UPDATE privileges on progress or attempt records.
 
-Correct answers and explanations used for evaluation are stored in private.lesson_exercise_answers, not in the public lesson/exercise response. The start_lesson and submit_lesson_exercise RPCs:
+Correct answers and explanations used for evaluation are stored in `private.lesson_exercise_answers`, not in the public lesson/exercise response. The `start_lesson` and `submit_lesson_exercise` RPCs:
 - require an authenticated user via auth.uid();
 - verify that the lesson is published;
 - verify that the learner is actively enrolled in that lesson's language;
@@ -55,21 +65,19 @@ Correct answers and explanations used for evaluation are stored in private.lesso
 - use a fixed empty search_path;
 - are executable by authenticated, not anon or PUBLIC.
 
-These two narrowly scoped RPCs intentionally use SECURITY DEFINER because the browser must not be able to read answer keys or directly write completion records. Supabase Security Advisor reports these functions as warnings because authenticated users can execute them; the function-level checks and grants are the intended security boundary. The private answer table is not exposed to the Data API.
+These two narrowly scoped RPCs intentionally use SECURITY DEFINER because the browser must not be able to read answer keys or directly write completion records. The private answer table is not exposed to the Data API.
 
-## Local acceptance checklist
+## Acceptance checklist for each language
 
-- [ ] Pull the latest main branch.
-- [ ] Run npm run typecheck.
-- [ ] Run npm run build.
-- [ ] Sign in with an account actively enrolled in French.
-- [ ] Confirm all six learning categories and their starter lessons appear.
-- [ ] Open a lesson and confirm its explanations and examples render.
-- [ ] Submit an incorrect answer and confirm it is not marked complete.
-- [ ] Submit the correct answer and confirm feedback is shown.
-- [ ] Return to the learning hub and confirm completion persists after refresh.
-- [ ] Switch to another language and confirm French lessons are not shown as that language's content.
+- [ ] Select the language and confirm only its published lessons appear.
+- [ ] Confirm all six categories contain one beginner starter lesson.
+- [ ] Confirm native script, examples, and English translations render correctly.
+- [ ] Submit incorrect and correct answers and confirm evaluation.
+- [ ] Check pronunciation locale and unsupported-voice fallback.
+- [ ] Complete a lesson and confirm progress persists for that language.
+- [ ] Switch languages and confirm progress remains separate.
+- [ ] Confirm existing French lessons and progress still work.
 
 ## Phase 8 stopping condition
 
-A signed-in learner can browse the six learning areas, open a published lesson, study its content, submit an exercise, receive evaluated feedback, and see completion saved to their own account. Local typecheck/build and browser acceptance remain pending until confirmed by the project owner.
+A signed-in learner can browse the six learning areas, open a published lesson, study its content, submit an exercise, receive evaluated feedback, and see completion saved to their own account. French has passed local typecheck/build and browser acceptance.
