@@ -259,13 +259,13 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                 <p className="text-xs text-[#71817b]">Match each item on the left with its meaning.</p>
                 {exercise.options.map((pair) => {
                   const [left] = pair.split('::').map((part) => part.trim())
-                  return <label key={pair} className="grid gap-2 rounded-xl border border-[#e2e9e2] bg-white p-3 text-sm sm:grid-cols-2 sm:items-center">
+                  return <div key={pair} className="grid gap-2 rounded-xl border border-[#e2e9e2] bg-white p-3 text-sm sm:grid-cols-2 sm:items-center">
                     <div className="flex items-center gap-2"><span dir="auto" className="font-semibold">{left}</span><button type="button" onClick={() => void playPronunciation(left)} aria-label={`Hear ${left}`} className="rounded-full p-2 text-[#398078] hover:bg-[#eaf5ed]"><SpeakerHigh size={17} /></button></div>
                     <select value={matchingAnswers[left] ?? ''} disabled={Boolean(feedback?.is_correct) || busy} onChange={(event) => setMatchingAnswers((current) => ({ ...current, [left]: event.target.value }))} className="rounded-lg border border-[#d7dfd9] bg-white p-2" aria-label={`Meaning for ${left}`}>
                       <option value="">Choose a meaning</option>
                       {exercise.options.map((item) => item.split('::')[1]?.trim()).filter(Boolean).map((meaning) => <option key={meaning} value={meaning}>{meaning}</option>)}
                     </select>
-                  </label>
+                  </div>
                 })}
               </div>
             ) : exercise.exercise_type === 'sentence_order' ? (
