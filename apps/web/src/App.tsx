@@ -11,6 +11,37 @@ import { LearningHub } from './components/LearningHub'
 type Language = { code: string; name: string; native_name: string }
 type Enrolment = { id: string; language_code: string; is_active: boolean }
 
+
+function friendlyAppError(error: unknown, fallback: string): string {
+  const candidate = error as { message?: unknown; code?: unknown }
+  const message = typeof candidate?.message === 'string' ? candidate.message : ''
+  const code = typeof candidate?.code === 'string' ? candidate.code : ''
+  const lower = message.toLowerCase()
+
+  if (/failed to fetch|networkerror|load failed|fetch failed/i.test(message)) {
+    return "We couldn’t connect to LinguaNest. Check your internet connection and try again."
+  }
+  if (/invalid login credentials|invalid email or password/.test(lower)) {
+    return "The email address or password is incorrect. Check your details and try again."
+  }
+  if (/email not confirmed/.test(lower)) {
+    return "Please confirm your email address using the link we sent you, then sign in."
+  }
+  if (/already registered|user already registered/.test(lower)) {
+    return "An account with this email address already exists. Sign in instead."
+  }
+  if (/password should be at least|password is too short|weak_password/.test(lower) || code === 'weak_password') {
+    return "Choose a stronger password with at least 8 characters."
+  }
+  if (code === '42501') {
+    return "Your session may have expired or you don’t have permission to do that. Sign in again and retry."
+  }
+  if (code.startsWith('PGRST')) {
+    return "We couldn’t complete that request. Refresh the page and try again."
+  }
+  return fallback
+}
+
 const languageFlags: Record<string, string> = {
   fr: '🇫🇷', de: '🇩🇪', es: '🇪🇸', ja: '🇯🇵', ko: '🇰🇷',
   ta: 'தமிழ்', hi: '🇮🇳', zh: '🇨🇳', ar: '🇸🇦',
@@ -42,7 +73,7 @@ export default function App() {
     let mounted = true
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!mounted) return
-      if (sessionError) setError(sessionError.message)
+      if (sessionError) setError(friendlyAppError(sessionError, 'We couldn’t restore your session. Please sign in again.'))
       setSession(data.session)
       setAuthReady(true)
     })
@@ -74,11 +105,11 @@ export default function App() {
         supabase!.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
       ])
       if (cancelled) return
-      if (languageResult.error) setError(languageResult.error.message)
+      if (languageResult.error) setError(friendlyAppError(languageResult.error, 'We couldn’t load the available languages. Refresh and try again.'))
       else setLanguages(languageResult.data ?? [])
-      if (enrolmentResult.error) setError(enrolmentResult.error.message)
+      if (enrolmentResult.error) setError(friendlyAppError(enrolmentResult.error, 'We couldn’t load your selected language. Refresh and try again.'))
       else setActive(enrolmentResult.data)
-      if (profileResult.error) setError(profileResult.error.message)
+      if (profileResult.error) setError(friendlyAppError(profileResult.error, 'We couldn’t load your profile. Refresh and try again.'))
       else setProfileName(profileResult.data?.display_name?.trim() || '')
       setLoadingLearning(false)
     }
@@ -113,7 +144,7 @@ export default function App() {
         if (authError) throw authError
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Authentication failed. Please try again.')
+      setError(friendlyAppError(cause, 'We couldn’t complete sign-in. Check your details and try again.'))
     } finally {
       setBusy(false)
     }
@@ -125,7 +156,7 @@ export default function App() {
     setError('')
     setMessage('')
     const { data, error: switchError } = await supabase.rpc('switch_learning_language', { p_language_code: code })
-    if (switchError) setError(switchError.message)
+    if (switchError) setError(friendlyAppError(switchError, 'We couldn’t change your learning language. Please try again.'))
     else {
       setActive(Array.isArray(data) ? data[0] ?? null : data)
       setShowLanguagePicker(false)
@@ -138,7 +169,7 @@ export default function App() {
     if (!supabase) return
     setBusy(true)
     const { error: signOutError } = await supabase.auth.signOut()
-    if (signOutError) setError(signOutError.message)
+    if (signOutError) setError(friendlyAppError(signOutError, 'We couldn’t sign you out. Please try again.'))
     setBusy(false)
   }
 
