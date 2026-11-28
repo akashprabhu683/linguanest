@@ -76,3 +76,9 @@ The next curriculum layer adds elementary lessons while preserving the same six 
 - Automated translation or generated audio pipelines.
 
 These remain separate product work and should not be mixed into the initial multilingual content release.
+
+### Phase 10 update — Spanish and Japanese elementary packs
+
+Spanish and Japanese elementary packs have now been seeded and applied to hosted Supabase. Each adds six lessons (one per shared category) and three questions per lesson. Spanish covers travel/transport, ser and estar, invitations, word stress, a weekend message, and hotel check-in. Japanese covers travel/transport, て-form requests, invitations, long vowels and small っ, a weekend message, and hotel check-in.
+
+The hosted database now contains 78 published lessons, 204 exercises, and 204 protected answer keys. French, German, Spanish, and Japanese each have six elementary lessons. Local typecheck/build and browser acceptance for the elementary packs are still pending; do not treat the packs as browser-verified until checked locally.
