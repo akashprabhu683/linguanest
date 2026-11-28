@@ -7,6 +7,7 @@ import {
   ChatCircleDots, Cards, ChartLineUp, Flame, Trophy,
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
+import { LearningHub } from './components/LearningHub'
 
 type Language = { code: string; name: string; native_name: string }
 type Enrolment = { id: string; language_code: string; is_active: boolean }
@@ -233,12 +234,7 @@ export default function App() {
               <div className="mt-5 rounded-2xl bg-[#f7f8f5] p-5"><p className="text-sm font-semibold">Your daily target has not been configured yet.</p><p className="mt-1 text-sm text-[#7a8983]">Daily goals will become trackable when learning activity and preference storage are implemented.</p></div>
             </section>
 
-            <section id="learning-paths" className="mt-10">
-              <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Explore and learn</p><h2 className="mt-1 text-2xl font-bold">Learning paths</h2><p className="mt-2 text-sm text-[#7a8983]">The six learning areas required by the project specification.</p></div>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {learningAreas.map((area, index) => <article key={area.title} className="rounded-2xl border border-[#e5ebe4] bg-white p-5"><div className="flex items-center justify-between"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><area.icon size={23} /></span><span className="text-xs font-semibold text-[#8a9993]">0{index + 1}</span></div><p className="mt-4 text-xs font-bold uppercase tracking-wider text-[#398078]">{area.tag}</p><h3 className="mt-1 text-lg font-bold">{area.title}</h3><p className="mt-2 min-h-12 text-sm leading-6 text-[#71817b]">{area.description}</p><div className="mt-4 flex items-center justify-between border-t border-[#edf0eb] pt-4"><span className="text-xs font-semibold text-[#89958f]">Lessons being prepared</span><span className="text-xs font-semibold text-[#89958f]">Coming next</span></div></article>)}
-              </div>
-            </section>
+            <LearningHub languageCode={activeLanguage?.code ?? ''} />
 
             <section id="my-languages" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-7">
               <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><GlobeHemisphereWest size={23} /></span><div><h2 className="font-bold">My languages</h2><p className="text-sm text-[#7a8983]">English is available by default, alongside your selected language.</p></div></div>
