@@ -247,7 +247,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
               <p className="mt-2 text-sm leading-7 text-[#52616b]">{section.body}</p>
               {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example) => (
                 <div key={example.target + '-' + example.translation} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5ebe4] bg-white px-4 py-3">
-                  <span className="font-semibold text-[#20383a]">{example.target}</span>
+                  <span dir="auto" className="font-semibold text-[#20383a]">{example.target}</span>
                   <span className="text-sm text-[#71817b]">{example.translation}</span>
                 </div>
               ))}</div> : null}
