@@ -92,3 +92,14 @@ See `docs/expanded-quiz-system.md` for formats, security details, and the accept
 - [x] Added admin vocabulary list, create/edit, publish/unpublish, and guarded deletion controls through admin-checked RPCs.
 - [x] Enabled RLS on vocabulary and learner progress tables; learners can read only published items for their active language and only their own progress.
 - [x] Local typecheck/build and learner/admin acceptance verified for search/filtering, flashcard reveals, review count persistence, language switching, and admin publishing/editing/unpublishing.
+
+## Phase 15 — progress analytics
+- [x] Added authenticated, language-scoped progress analytics RPC returning lesson completion, quiz accuracy, practice attempts, and vocabulary knowledge metrics.
+- [x] Added category-level performance breakdown across all six learning categories with separate accuracy calculations and empty-state handling.
+- [x] Added seven-day daily activity chart and four-week weekly activity chart aggregating exercise submissions and lesson completions.
+- [x] Maintained separation of cumulative vocabulary review counts from session activity charts.
+- [x] Enforced strict security invoker, authentication, and active language enrolment checks on the analytics RPC.
+- [x] Integrated `ProgressAnalytics` dashboard component with responsive multi-column layouts and zero-attempt empty states.
+- [x] Local typecheck/build and learner browser acceptance passed for all four summary cards, accuracy and attempt tracking, lesson completion updates, category isolation, activity charts, language switching, multi-user isolation, and mobile viewport responsiveness.
+
+See `docs/progress-analytics.md` for schema, security details, and the acceptance checklist.
