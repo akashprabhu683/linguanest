@@ -130,7 +130,6 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   async function openLesson(lesson: Lesson) {
     if (!supabase) return
     setBusy(true)
-    setError('')
     setFeedback(null)
     setSpeechMessage('')
     setAnswer('')
@@ -194,7 +193,6 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   async function submitAnswer() {
     if (!supabase || !exercise || !answer.trim()) return
     setBusy(true)
-    setError('')
     setFeedback(null)
     try {
       const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
