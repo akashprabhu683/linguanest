@@ -1,5 +1,6 @@
 -- Add a second, hint-supported practice question to the existing French, German,
 -- Spanish, Japanese, and Korean starter lessons.
+begin;
 create temporary table _practice_seed(language_code,slug,prompt,options,hint,expected_answer,explanation) on commit drop as
 select * from (values
 ('fr','greetings-and-goodbyes','Which French phrase is commonly used for “See you later”?','["Bonjour","À bientôt","Merci","Bonsoir"]'::jsonb,'Look for the phrase used when you expect to meet again.','"À bientôt"'::jsonb,'À bientôt means see you soon.'),
