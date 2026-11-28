@@ -8,8 +8,8 @@
 - [x] Supabase browser client uses publishable key only.
 - [x] API bearer-token verification uses Supabase Auth getUser.
 - [x] Initial architecture and logical data model documented.
-- [ ] Local dependency installation and lockfile generation.
-- [ ] Build and typecheck verification in a local Node environment.
+- [x] Local dependency installation completed and lockfile generated.
+- [x] Local web/API typecheck and production build passed.
 
 ## Supabase
 - [x] Dedicated LinguaNest project created in Mumbai.
@@ -22,7 +22,7 @@
 - [x] Initial landing-page scaffold.
 - [x] Email/password registration, login, session restoration, and sign-out implemented (runtime verification pending).
 - [x] Language onboarding, active enrolment display, and atomic language switching implemented (runtime verification pending).
-- [ ] Student dashboard.
+- [x] Learner dashboard shell implemented with live profile and language data; activity metrics intentionally await lesson/progress modules.
 - [ ] Lessons and vocabulary.
 - [ ] Quiz engine and answer evaluation.
 - [ ] Per-language progress tracking.
