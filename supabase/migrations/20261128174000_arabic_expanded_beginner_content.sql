@@ -91,7 +91,7 @@ join (values
 ('introduce-yourself',3,'"Pleased to meet you"'::jsonb,'تشرفت بمعرفتك means pleased to meet you.'),
 ('pronouncing-shukran',1,'"شكرًا"'::jsonb,'شكرًا means thank you.'),
 ('pronouncing-shukran',2,'"شكرًا جزيلًا"'::jsonb,'شكرًا جزيلًا means thank you very much.'),
-('pronouncing-shukran',3,'"Please"'::jsonb,'من فضلك means please.',),
+('pronouncing-shukran',3,'"Please"'::jsonb,'من فضلك means please.'),
 ('a-short-introduction',1,'"ليلى"'::jsonb,'The passage says اسمي ليلى.'),
 ('a-short-introduction',2,'"الهند"'::jsonb,'The passage says أنا من الهند.'),
 ('a-short-introduction',3,'"العربية"'::jsonb,'The passage says أتعلم اللغة العربية.'),
