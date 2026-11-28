@@ -23,7 +23,10 @@ PostgreSQL: 17
 3. `20261128135000_add_atomic_language_switch.sql`
    - Adds `switch_learning_language(text)`, an authenticated RPC that switches enrolment in one transaction.
    - The RPC validates that the requested language is active, deactivates the previous enrolment, and inserts the new enrolment while retaining history.
-   - The function uses a fixed empty `search_path`, checks `auth.uid()`, and has EXECUTE revoked from `PUBLIC` and `anon`; only `authenticated` can call it.
+
+4. `20261128140000_use_invoker_for_language_switch.sql`
+   - Changes the RPC to `SECURITY INVOKER`; existing RLS policies authorize its row operations.
+   - Keeps the fixed empty `search_path`, explicit `auth.uid()` check, and EXECUTE grant only for `authenticated`.
 
 ## Language rules
 
@@ -39,7 +42,7 @@ A partial unique index on `user_languages(user_id) where is_active` enforces the
 - Active language catalogue entries are readable without sign-in.
 - Learners can read and manage only their own language enrolments.
 - Role assignments are created by a database trigger on Auth user creation. The trigger function lives in the non-exposed `private` schema, uses an empty `search_path`, and is not executable by browser roles.
-- The language-switch RPC is SECURITY DEFINER solely to perform the multi-row transaction despite restrictive table policies; it derives the target user exclusively from `auth.uid()`, validates input against the active catalogue, uses a fixed search path, and is executable only by authenticated users.
+- The language-switch RPC runs as SECURITY INVOKER, so it remains subject to the caller's RLS policies. It derives the target user exclusively from `auth.uid()`, validates the requested language against the active catalogue, and is executable only by authenticated users.
 - The frontend must use a Supabase publishable key only. Never expose a secret or service-role key.
 
 ## Verification performed
@@ -51,7 +54,8 @@ A partial unique index on `user_languages(user_id) where is_active` enforces the
 - One-active-language partial unique index present.
 - Auth user creation trigger and private trigger function present.
 - Data API grants inspected after hardening: only the intended table/operation grants remain for `anon` and `authenticated`.
-- Supabase security advisor returned no findings after the grant-hardening migration.
+- RPC privilege check: `anon` cannot execute; `authenticated` can execute; function is not SECURITY DEFINER.
+- Supabase security advisor returned no findings after the final RPC correction.
 
 ## Next work
 
