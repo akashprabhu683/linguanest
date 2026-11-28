@@ -33,10 +33,13 @@ The web app runs on port 5173 and the API on port 5000.
 ## Project status
 - Workspace foundation committed.
 - Phase 5 database foundation deployed: profiles, trusted user roles, supported languages, and learner language enrolments.
-- Phase 6 authentication and onboarding implemented in the React app: email/password sign-up and sign-in, session restoration, sign-out, language selection, and language switching.
+- Phase 6 authentication and onboarding implemented and locally verified: email/password sign-up and sign-in, session restoration, sign-out, language selection, and language switching.
+- Phase 7 learner dashboard implemented: live profile/language data, English default, learning-area overview, and honest pending states for metrics that require lesson/progress records.
 - Nine additional learning languages seeded; English remains the default interface language.
 - Row Level Security enabled and Data API grants restricted on all Phase 5 tables.
-- Authentication UI, course content, quizzes, progress tracking, and admin workflows are still under implementation.
+- Lesson content, vocabulary, quizzes, progress tracking, gamification, and admin workflows remain under implementation.
+
+See [Learner Dashboard](docs/learner-dashboard.md) for Phase 7 scope and current metric limitations.
 
 See [Database Foundation](docs/database-foundation.md) for the deployed schema, security model, migrations, and verification notes. See [Authentication and Onboarding](docs/authentication-and-onboarding.md) for the client flow and runtime acceptance checklist.
 
