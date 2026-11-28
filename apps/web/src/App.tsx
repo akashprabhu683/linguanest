@@ -8,6 +8,7 @@ import {
 import { supabase } from './lib/supabase'
 import { LearningHub } from './components/LearningHub'
 import { AdminDashboard } from './components/AdminDashboard'
+import { useToast } from './components/ToastProvider'
 
 type Language = { code: string; name: string; native_name: string }
 type Enrolment = { id: string; language_code: string; is_active: boolean }
@@ -50,6 +51,7 @@ const languageFlags: Record<string, string> = {
 
 
 export default function App() {
+  const { showError } = useToast()
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [mode, setMode] = useState<'signin' | 'signup'>('signup')
@@ -76,7 +78,7 @@ export default function App() {
     let mounted = true
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!mounted) return
-      if (sessionError) setError(friendlyAppError(sessionError, 'We couldn’t restore your session. Please sign in again.'))
+      if (sessionError) showError(friendlyAppError(sessionError, 'We couldn’t restore your session. Please sign in again.'), 'auth-form', 'Sign-in form')
       setSession(data.session)
       setAuthReady(true)
     })
@@ -111,13 +113,13 @@ export default function App() {
         supabase!.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle(),
       ])
       if (cancelled) return
-      if (languageResult.error) setError(friendlyAppError(languageResult.error, 'We couldn’t load the available languages. Refresh and try again.'))
+      if (languageResult.error) showError(friendlyAppError(languageResult.error, 'We couldn’t load the available languages. Refresh and try again.'), 'language-picker', 'Language selection')
       else setLanguages(languageResult.data ?? [])
-      if (enrolmentResult.error) setError(friendlyAppError(enrolmentResult.error, 'We couldn’t load your selected language. Refresh and try again.'))
+      if (enrolmentResult.error) showError(friendlyAppError(enrolmentResult.error, 'We couldn’t load your selected language. Refresh and try again.'), 'language-picker', 'Language selection')
       else setActive(enrolmentResult.data)
-      if (profileResult.error) setError(friendlyAppError(profileResult.error, 'We couldn’t load your profile. Refresh and try again.'))
+      if (profileResult.error) showError(friendlyAppError(profileResult.error, 'We couldn’t load your profile. Refresh and try again.'))
       else setProfileName(profileResult.data?.display_name?.trim() || '')
-      if (roleResult.error) setError(friendlyAppError(roleResult.error, 'We couldn’t verify your account permissions. Refresh and try again.'))
+      if (roleResult.error) showError(friendlyAppError(roleResult.error, 'We couldn’t verify your account permissions. Refresh and try again.'))
       else {
         const admin = roleResult.data?.role === 'admin'
         setIsAdmin(admin)
@@ -156,7 +158,7 @@ export default function App() {
         if (authError) throw authError
       }
     } catch (cause) {
-      setError(friendlyAppError(cause, 'We couldn’t complete sign-in. Check your details and try again.'))
+      showError(friendlyAppError(cause, 'We couldn’t complete sign-in. Check your details and try again.'), 'auth-form', 'Sign-in form')
     } finally {
       setBusy(false)
     }
@@ -168,7 +170,7 @@ export default function App() {
     setError('')
     setMessage('')
     const { data, error: switchError } = await supabase.rpc('switch_learning_language', { p_language_code: code })
-    if (switchError) setError(friendlyAppError(switchError, 'We couldn’t change your learning language. Please try again.'))
+    if (switchError) showError(friendlyAppError(switchError, 'We couldn’t change your learning language. Please try again.'), 'language-picker', 'Language selection')
     else {
       setActive(Array.isArray(data) ? data[0] ?? null : data)
       setShowLanguagePicker(false)
@@ -181,7 +183,7 @@ export default function App() {
     if (!supabase) return
     setBusy(true)
     const { error: signOutError } = await supabase.auth.signOut()
-    if (signOutError) setError(friendlyAppError(signOutError, 'We couldn’t sign you out. Please try again.'))
+    if (signOutError) showError(friendlyAppError(signOutError, 'We couldn’t sign you out. Please try again.'), 'account-actions', 'Account actions')
     setBusy(false)
   }
 
@@ -199,7 +201,7 @@ export default function App() {
             <span className="grid size-10 place-items-center rounded-2xl bg-[#143f43] text-[#d5f0e6]"><BookOpenText size={22} weight="bold" /></span>
             <span className="text-xl">LinguaNest</span>
           </a>
-          {session && <div className="flex items-center gap-3"><span className="hidden text-sm text-[#687875] sm:inline">{profileName || session.user.email}</span><button onClick={() => void signOut()} disabled={busy} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold hover:bg-[#f2f5ef] disabled:opacity-50"><SignOut size={17} /> Sign out</button></div>}
+          {session && <div id="account-actions" className="flex items-center gap-3"><span className="hidden text-sm text-[#687875] sm:inline">{profileName || session.user.email}</span><button onClick={() => void signOut()} disabled={busy} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold hover:bg-[#f2f5ef] disabled:opacity-50"><SignOut size={17} /> Sign out</button></div>}
           {!session && <span className="text-sm text-[#75817f]">Learn. Practice. Communicate.</span>}
         </div>
       </header>
@@ -214,11 +216,11 @@ export default function App() {
           </div>
           <section className="rounded-[2rem] border border-[#e7e7dd] bg-white p-7 shadow-[0_24px_80px_-35px_rgba(20,63,67,0.3)] sm:p-9">
             <div className="mb-7 flex items-center gap-3"><span className="grid size-12 place-items-center rounded-2xl bg-[#e4f3eb] text-[#28645c]"><LockKey size={25} /></span><div><h2 className="text-2xl font-bold">{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2><p className="mt-1 text-sm text-[#75817f]">{mode === 'signup' ? 'Start your language-learning journey' : 'Sign in to continue learning'}</p></div></div>
-            <form onSubmit={(event) => void handleAuth(event)} className="space-y-4">
+            <form id="auth-form" onSubmit={(event) => void handleAuth(event)} className="space-y-4">
               {mode === 'signup' && <label className="block text-sm font-semibold">Display name<input required maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="Your name" /></label>}
               <label className="block text-sm font-semibold">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="you@example.com" /></label>
               <label className="block text-sm font-semibold">Password<input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="At least 8 characters" /></label>
-              {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+              
               {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
               <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#143f43] px-6 py-4 font-bold text-white transition hover:bg-[#20565a] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
             </form>
@@ -245,14 +247,14 @@ export default function App() {
                 <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b6ded0]">Your learning space</p><h1 className="mt-3 text-3xl font-bold sm:text-4xl">Welcome back{profileName ? `, ${profileName}` : ''}.</h1><p className="mt-3 max-w-2xl leading-7 text-[#d5e9df]">Small, consistent practice builds lasting language skills. Pick up where your learning journey begins.</p></div>
                 <div className="grid size-14 place-items-center rounded-2xl bg-white/10 text-[#c6ebdc]"><GraduationCap size={30} /></div>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div id="language-picker" className="mt-8 flex flex-wrap items-center gap-3">
                 <span className="rounded-full bg-white/10 px-4 py-2 text-sm"><span className="mr-2">🇬🇧</span>English · Default</span>
                 {activeLanguage ? <span className="rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43]"><span className="mr-2">{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name} · Learning</span> : <span className="rounded-full bg-white/10 px-4 py-2 text-sm">Choose your additional language</span>}
                 <button onClick={() => setShowLanguagePicker((value) => !value)} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold transition hover:bg-white/10">{activeLanguage ? 'Change language' : 'Choose language'}</button>
               </div>
             </section>
 
-            {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+            
             {message && <p role="status" className="mt-5 rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
 
             {showLanguagePicker && <section className="mt-6 rounded-3xl border border-[#dce8df] bg-white p-6"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">Language selection</p><h2 className="mt-1 text-xl font-bold">Choose one additional language</h2></div><button onClick={() => setShowLanguagePicker(false)} className="rounded-full px-3 py-2 text-sm font-semibold text-[#526a65] hover:bg-[#f2f5ef]">Close</button></div>{loadingLearning ? <p className="mt-5 text-sm text-[#64716e]">Loading languages…</p> : <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{languages.map((language) => { const selected = active?.language_code === language.code; return <button key={language.code} onClick={() => void chooseLanguage(language.code)} disabled={busy || selected} aria-pressed={selected} className={`rounded-2xl border p-4 text-left transition disabled:opacity-60 ${selected ? 'border-[#398078] bg-[#eaf5ed]' : 'border-[#e4e9e1] bg-[#fcfdfa] hover:border-[#9ac8b6]'}`}><div className="flex items-center justify-between"><span className="text-xl">{languageFlags[language.code] ?? '🌐'}</span>{selected && <CheckCircle size={20} weight="fill" className="text-[#398078]" />}</div><p className="mt-3 font-bold">{language.name}</p><p className="text-sm text-[#75817f]">{language.native_name}</p><p className="mt-3 text-xs font-semibold text-[#28645c]">{selected ? 'Currently learning' : 'Switch language'} →</p></button>})}</div>}</section>}
