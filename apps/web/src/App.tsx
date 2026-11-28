@@ -40,6 +40,7 @@ export default function App() {
   const [languages, setLanguages] = useState<Language[]>([])
   const [active, setActive] = useState<Enrolment | null>(null)
   const [loadingLearning, setLoadingLearning] = useState(false)
+  const [completedLessons, setCompletedLessons] = useState(0)
   const [showLanguagePicker, setShowLanguagePicker] = useState(false)
 
   useEffect(() => {
@@ -98,6 +99,41 @@ export default function App() {
     () => languages.find((language) => language.code === active?.language_code) ?? null,
     [languages, active],
   )
+
+  useEffect(() => {
+    if (!session || !supabase || !active?.language_code) {
+      setCompletedLessons(0)
+      return
+    }
+    let cancelled = false
+    async function loadCompletedLessons() {
+      const { data: lessonRows, error: lessonError } = await supabase!
+        .from('lessons')
+        .select('id')
+        .eq('language_code', active!.language_code)
+        .eq('is_published', true)
+      if (cancelled) return
+      if (lessonError) {
+        setError(lessonError.message)
+        return
+      }
+      const lessonIds = (lessonRows ?? []).map((lesson) => lesson.id)
+      if (lessonIds.length === 0) {
+        setCompletedLessons(0)
+        return
+      }
+      const { count, error: progressError } = await supabase!
+        .from('lesson_progress')
+        .select('lesson_id', { count: 'exact', head: true })
+        .in('lesson_id', lessonIds)
+        .eq('status', 'completed')
+      if (cancelled) return
+      if (progressError) setError(progressError.message)
+      else setCompletedLessons(count ?? 0)
+    }
+    void loadCompletedLessons()
+    return () => { cancelled = true }
+  }, [session, active?.language_code])
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -222,7 +258,7 @@ export default function App() {
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {[
                   { label: 'Daily learning goal', value: 'Not set', note: 'Goal settings are coming next', icon: Target },
-                  { label: 'Completed lessons', value: '—', note: 'No lesson activity recorded yet', icon: CheckCircle },
+                  { label: 'Completed lessons', value: String(completedLessons), note: activeLanguage ? 'Completed in your selected language' : 'Choose a language to begin', icon: CheckCircle },
                   { label: 'Learning streak', value: '—', note: 'Starts after your first lesson', icon: Flame },
                   { label: 'Learning points', value: '—', note: 'Earned through completed activities', icon: Trophy },
                 ].map((metric) => <article key={metric.label} className="rounded-2xl border border-[#e5ebe4] bg-white p-5"><div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">{metric.label}</p><metric.icon size={21} className="text-[#398078]" /></div><p className="mt-4 text-2xl font-bold text-[#20383a]">{metric.value}</p><p className="mt-1 text-xs leading-5 text-[#8a9993]">{metric.note}</p></article>)}
