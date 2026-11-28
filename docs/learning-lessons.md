@@ -142,3 +142,13 @@ Migrations:
 - `20261128183000_japanese_elementary_content.sql`
 
 Spanish elementary lessons cover travel and transport, ser/estar in context, invitations and plans, stress and written accents, a weekend message, and hotel conversations. Japanese elementary lessons cover travel vocabulary, て-form requests, invitations and plans, long vowels and small っ, a weekend message, and hotel conversations. Each language has six published lessons and three multiple-choice exercises per lesson. Expected answers and explanations are stored only in the private answer table. Hosted database counts were verified after migration; local browser acceptance remains pending.
+
+
+## Phase 10 elementary content — all nine languages
+
+The elementary curriculum is now seeded for French, German, Spanish, Japanese, Korean, Tamil, Hindi, Simplified Chinese, and Modern Standard Arabic. Each language has one lesson in each of the six categories and three multiple-choice exercises per lesson. Hints are learner-visible; expected answers and explanations remain in `private.lesson_exercise_answers`.
+
+Migrations for the final five languages:
+- `20261128184800_remaining_elementary_language_packs.sql`
+
+Hosted database verification confirms 108 published lessons and 294 exercises with 294 protected answer keys across both levels. Elementary browser acceptance still needs to be performed locally.
