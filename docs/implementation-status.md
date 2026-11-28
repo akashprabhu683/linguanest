@@ -80,7 +80,7 @@ The database content is deployed. Do not mark elementary browser acceptance comp
 - [x] Added admin authoring controls and structured-answer guidance for both formats.
 - [x] Added client-side validation for matching pairs and sentence token arrays.
 - [x] Added a database migration to permit the new exercise types and evaluate protected structured answer keys through the existing authenticated submission RPC.
-- [ ] Local typecheck/build and learner/admin browser acceptance pending.
+- [x] Local typecheck/build and all five learner/admin browser acceptance criteria passed (search/filter, flashcard reveal, persisted reviews, language switching, and admin publish/edit/unpublish).
 
 See `docs/expanded-quiz-system.md` for formats, security details, and the acceptance checklist.
 
