@@ -17,14 +17,6 @@ const languageFlags: Record<string, string> = {
   ta: 'தமிழ்', hi: '🇮🇳', zh: '🇨🇳', ar: '🇸🇦',
 }
 
-const learningAreas = [
-  { title: 'Vocabulary', description: 'Build useful words and expressions for everyday situations.', icon: Cards, tag: 'Word practice' },
-  { title: 'Grammar', description: 'Understand the patterns that help you form clear sentences.', icon: BookOpen, tag: 'Language foundations' },
-  { title: 'Sentence formation', description: 'Put words together and express complete thoughts.', icon: ChatCircleDots, tag: 'Writing skills' },
-  { title: 'Pronunciation', description: 'Listen to words and practise saying them clearly.', icon: Headphones, tag: 'Speaking skills' },
-  { title: 'Reading comprehension', description: 'Read short passages and understand their meaning.', icon: BookOpenText, tag: 'Reading skills' },
-  { title: 'Everyday conversations', description: 'Practise practical phrases for real-life situations.', icon: Brain, tag: 'Communication' },
-]
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
