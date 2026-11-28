@@ -14,6 +14,8 @@
 
 ## Published content coverage
 
+All nine supported languages now have six published beginner lessons (one per category). French, German, Spanish, Japanese, and Korean lessons have two questions each; Tamil, Hindi, Chinese, and Arabic lessons have three questions each. Every exercise has selectable options, a learner-visible hint, and a protected answer/explanation. The Learning Hub now advances through all questions in a lesson and only marks the lesson complete after every exercise has been answered correctly.
+
 ### French — browser-verified
 1. Vocabulary — Greetings and goodbyes
 2. Grammar — Introducing the verb être
@@ -46,7 +48,7 @@
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the café
 
-### Korean — seeded; browser acceptance pending
+### Korean — expanded; browser acceptance pending
 1. Vocabulary — Greetings and goodbyes
 2. Grammar — Using 은/는 and 입니다
 3. Sentence formation — Introduce yourself
@@ -54,7 +56,19 @@
 5. Reading comprehension — A short introduction
 6. Everyday conversations — At the café
 
-Tamil, Hindi, Chinese, and Arabic remain available for enrolment, but their published lesson packs have not yet been authored. The learning hub shows a clear empty state rather than inventing lesson data.
+### Tamil — expanded; browser acceptance pending
+Six lessons across all categories; three questions per lesson.
+
+### Hindi — expanded; browser acceptance pending
+Six lessons across all categories; three questions per lesson.
+
+### Chinese (Simplified) — expanded; browser acceptance pending
+Six lessons across all categories; three questions per lesson, with pinyin support in explanations.
+
+### Arabic (Modern Standard) — expanded; browser acceptance pending
+Six lessons across all categories; three questions per lesson. Text uses Arabic script and should be reviewed in right-to-left browser rendering.
+
+French, German, Spanish, and Japanese have two questions per lesson after expansion. All nine languages now have published content.
 
 ## Database and access model
 
@@ -65,6 +79,12 @@ Language content migrations:
 - `20261128151500_spanish_beginner_content.sql`
 - `20261128153000_japanese_beginner_content.sql`
 - `20261128154500_korean_beginner_content.sql`
+- `20261128170000_exercise_hints_and_answer_choices.sql`
+- `20261128171000_tamil_expanded_beginner_content.sql`
+- `20261128172000_hindi_expanded_beginner_content.sql`
+- `20261128173000_chinese_expanded_beginner_content.sql`
+- `20261128174000_arabic_expanded_beginner_content.sql`
+- `20261128175000_expand_existing_language_practice.sql`
 
 Public tables:
 - learning_categories
@@ -95,6 +115,13 @@ These two narrowly scoped RPCs intentionally use SECURITY DEFINER because the br
 - [ ] Complete a lesson and confirm progress persists for that language.
 - [ ] Switch languages and confirm progress remains separate.
 - [ ] Confirm existing French lessons and progress still work.
+
+## Expanded multilingual learning experience
+
+- Every lesson now supports multiple ordered exercises.
+- Learners can reveal hints, select answer options, retry incorrect answers, and move to the next question after a correct answer.
+- Answer keys and explanations remain in the private schema; public exercise rows expose only prompts, options, and hints.
+- Lesson completion is computed across all exercises in the lesson.
 
 ## Phase 8 stopping condition
 
