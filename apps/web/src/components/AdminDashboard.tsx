@@ -53,12 +53,15 @@ const blankLesson = (): Lesson => ({
 
 function errorMessage(error: unknown): string {
   const message = (error as { message?: string })?.message ?? ''
-  if (/administrator access required|42501/i.test(message)) return 'Your administrator session is not active. Sign out and sign in again.'
+  if (/administrator access required|42501/i.test(message)) return 'Your admin access has expired. Sign out and sign in again.'
   if (/duplicate key|unique constraint/i.test(message)) return 'Another lesson already uses this language and slug, or this language and category order. Change the slug or lesson order.'
-  if (/cannot be removed/i.test(message)) return message
-  if (/complete the lesson|each exercise|too long|invalid input/i.test(message)) return message
+  if (/cannot be removed/i.test(message)) return 'This activity is already used by a learner, so it cannot be removed.'
+  if (/each exercise needs/i.test(message)) return 'Add a question and its correct answer to every exercise.'
+  if (/multiple-choice and listening exercises/i.test(message)) return 'Add at least two answer choices and make sure the correct answer is one of them.'
+  if (/at least one exercise/i.test(message)) return 'Add at least one exercise before publishing this lesson.'
+  if (/too long/i.test(message)) return 'Some text is too long. Shorten it and try again.'
   if (/failed to fetch|network/i.test(message)) return 'Could not connect. Check your internet connection and retry.'
-  return message || 'The content could not be saved. Check the fields and try again.'
+  return 'We could not save this lesson. Check the details and try again.'
 }
 
 export function AdminDashboard() {
@@ -74,6 +77,23 @@ export function AdminDashboard() {
   const [message, setMessage] = useState('')
   const [contentText, setContentText] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [toast, setToast] = useState<{ message: string; targetId?: string; targetLabel?: string } | null>(null)
+
+  function showError(message: string, targetId?: string, targetLabel?: string) {
+    setToast({ message, targetId, targetLabel })
+  }
+
+  function goToErrorTarget() {
+    if (!toast?.targetId) return
+    const target = document.getElementById(toast.targetId)
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (target instanceof HTMLElement) {
+      target.focus({ preventScroll: true })
+      target.classList.add('ring-2', 'ring-red-400')
+      window.setTimeout(() => target.classList.remove('ring-2', 'ring-red-400'), 1800)
+    }
+    setToast(null)
+  }
 
   async function loadContent() {
     if (!supabase) return
@@ -114,9 +134,7 @@ export function AdminDashboard() {
     setFieldErrors((current) => { const next = { ...current }; delete next[key]; return next })
   }
 
-  function fieldError(key: string) {
-    return fieldErrors[key] ? <p role="alert" className="mt-1 text-xs font-medium text-red-700">{fieldErrors[key]}</p> : null
-  }
+  function fieldError(_key: string) { return null }
 
   function updateExercise(index: number, patch: Partial<Exercise>) {
     setDraft((current) => current ? {
@@ -134,8 +152,8 @@ export function AdminDashboard() {
     setFieldErrors({})
     try {
       let parsedContent: Record<string, unknown>
-      try { parsedContent = JSON.parse(contentText) as Record<string, unknown> } catch { setFieldErrors({ content: 'This is not valid JSON. Check commas, quotes, brackets, and braces.' }); setSaving(false); return }
-      if (!parsedContent || Array.isArray(parsedContent) || typeof parsedContent !== 'object') { setFieldErrors({ content: 'Enter a valid JSON object for the lesson content.' }); setSaving(false); return }
+      try { parsedContent = JSON.parse(contentText) as Record<string, unknown> } catch { setFieldErrors({ content: 'invalid' }); showError('The lesson content format needs fixing. Check the lesson content box.', 'lesson-content', 'Lesson content'); setSaving(false); return }
+      if (!parsedContent || Array.isArray(parsedContent) || typeof parsedContent !== 'object') { setFieldErrors({ content: 'invalid' }); showError('Enter lesson content in the correct format.', 'lesson-content', 'Lesson content'); setSaving(false); return }
       const validationErrors: Record<string, string> = {}
       const otherLessons = lessons.filter((lesson) => lesson.id !== draft.id)
       const orderConflict = otherLessons.find((lesson) =>
@@ -158,6 +176,15 @@ export function AdminDashboard() {
       if (!draft.summary.trim()) validationErrors.summary = 'Enter a short lesson summary.'
       if (Object.keys(validationErrors).length) {
         setFieldErrors(validationErrors)
+        const first = Object.keys(validationErrors)[0]
+        const targets: Record<string, [string, string]> = {
+          title: ['lesson-title', 'Lesson title'],
+          summary: ['lesson-summary', 'Short summary'],
+          slug: ['lesson-slug', 'URL slug'],
+          sort_order: ['lesson-order', 'Lesson order'],
+        }
+        const [targetId, targetLabel] = targets[first] ?? ['lesson-title', 'Lesson details']
+        showError(validationErrors[first], targetId, targetLabel)
         setSaving(false)
         return
       }
@@ -178,18 +205,17 @@ export function AdminDashboard() {
     } catch (cause) {
       const rawMessage = (cause as { message?: string })?.message ?? ''
       if (/lessons_language_code_category_code_sort_order_key/i.test(rawMessage)) {
-        setFieldErrors({ sort_order: 'This order is already used in the selected language and category. Choose another order.' })
+        setFieldErrors({ sort_order: 'invalid' }); showError('Another lesson already uses this order. Choose a different lesson order.', 'lesson-order', 'Lesson order')
       } else if (/lessons_language_code_slug_key/i.test(rawMessage)) {
-        setFieldErrors({ slug: 'This slug is already used by another lesson in the selected language.' })
+        setFieldErrors({ slug: 'invalid' }); showError('Another lesson already uses this URL name. Choose a different one.', 'lesson-slug', 'URL slug')
       } else if (/duplicate key|unique constraint/i.test(rawMessage)) {
-        setError('A duplicate lesson value was detected. Check the URL slug and lesson order fields.')
+        showError('Another lesson already uses one of these details. Check the URL slug and lesson order.', 'lesson-slug', 'URL slug')
       } else if (/each exercise needs|multiple-choice and listening exercises|at least one exercise/i.test(rawMessage)) {
-        setFieldErrors({ exercises: errorMessage(cause) })
+        setFieldErrors({ exercises: 'invalid' }); showError(errorMessage(cause), 'lesson-exercises', 'Exercises and answer keys')
       } else if (/complete the lesson details/i.test(rawMessage)) {
-        setError('Check the lesson details and required fields below.')
-        setFieldErrors({ title: 'Check that the title is filled in.', summary: 'Check that the summary is filled in.', slug: 'Check that the URL slug is filled in.' })
+        setFieldErrors({ title: 'invalid', summary: 'invalid', slug: 'invalid' }); showError('Add a lesson title, a short summary, and a URL name before saving.', 'lesson-title', 'Lesson title')
       } else {
-        setError(errorMessage(cause))
+        showError(errorMessage(cause), 'lesson-exercises', 'Lesson details')
       }
     } finally {
       setSaving(false)
@@ -210,7 +236,7 @@ export function AdminDashboard() {
         </div>
       </div>
 
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      
       {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
 
       {draft ? (
@@ -223,19 +249,19 @@ export function AdminDashboard() {
             <label className="text-sm font-semibold">Language<select value={draft.language_code} onChange={(e) => { updateDraft('language_code', e.target.value); updateDraft('sort_order', nextLessonOrder(e.target.value, draft.category_code, draft.id)) }} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{languages.map((item) => <option key={item.code} value={item.code}>{item.name} · {item.native_name}</option>)}</select></label>
             <label className="text-sm font-semibold">Category<select value={draft.category_code} onChange={(e) => { updateDraft('category_code', e.target.value); updateDraft('sort_order', nextLessonOrder(draft.language_code, e.target.value, draft.id)) }} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{categories.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
             <label className="text-sm font-semibold">Level<select value={draft.level} onChange={(e) => updateDraft('level', e.target.value as Lesson['level'])} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-white p-3">{['beginner','elementary','intermediate','advanced'].map((level) => <option key={level}>{level}</option>)}</select></label>
-            <label className="text-sm font-semibold sm:col-span-2">Lesson title<input value={draft.title} onChange={(e) => updateDraft('title', e.target.value)} maxLength={160} aria-invalid={!!fieldErrors.title} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.title ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('title')}</label>
-            <label className="text-sm font-semibold">URL slug<input value={draft.slug} onChange={(e) => updateDraft('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} maxLength={120} placeholder="greetings-and-goodbyes" aria-invalid={!!fieldErrors.slug} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.slug ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('slug')}</label>
-            <label className="text-sm font-semibold sm:col-span-2">Short summary<input value={draft.summary} onChange={(e) => updateDraft('summary', e.target.value)} maxLength={600} aria-invalid={!!fieldErrors.summary} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.summary ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('summary')}</label>
+            <label className="text-sm font-semibold sm:col-span-2">Lesson title<input id="lesson-title" value={draft.title} onChange={(e) => updateDraft('title', e.target.value)} maxLength={160} aria-invalid={!!fieldErrors.title} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.title ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('title')}</label>
+            <label className="text-sm font-semibold">URL slug<input id="lesson-slug" value={draft.slug} onChange={(e) => updateDraft('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} maxLength={120} placeholder="greetings-and-goodbyes" aria-invalid={!!fieldErrors.slug} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.slug ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('slug')}</label>
+            <label className="text-sm font-semibold sm:col-span-2">Short summary<input id="lesson-summary" value={draft.summary} onChange={(e) => updateDraft('summary', e.target.value)} maxLength={600} aria-invalid={!!fieldErrors.summary} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.summary ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('summary')}</label>
             <label className="text-sm font-semibold">Estimated minutes<input type="number" min={1} max={180} value={draft.estimated_minutes} onChange={(e) => updateDraft('estimated_minutes', Number(e.target.value))} className="mt-2 w-full rounded-xl border border-[#dce3dc] p-3" /></label>
-            <label className="text-sm font-semibold">Lesson order<input type="number" min={1} max={32767} value={draft.sort_order} onChange={(e) => updateDraft('sort_order', Number(e.target.value))} aria-invalid={!!fieldErrors.sort_order} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.sort_order ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('sort_order')}</label>
+            <label className="text-sm font-semibold">Lesson order<input id="lesson-order" type="number" min={1} max={32767} value={draft.sort_order} onChange={(e) => updateDraft('sort_order', Number(e.target.value))} aria-invalid={!!fieldErrors.sort_order} className={`mt-2 w-full rounded-xl border p-3 ${fieldErrors.sort_order ? 'border-red-500' : 'border-[#dce3dc]'}`} />{fieldError('sort_order')}</label>
           </div>
 
           <label className="block text-sm font-semibold">Lesson teaching content (JSON)
-            <textarea rows={10} value={contentText} onChange={(e) => { setContentText(e.target.value); setFieldErrors((current) => { const next = { ...current }; delete next.content; return next }) }} aria-invalid={!!fieldErrors.content} className={`mt-2 w-full rounded-xl border p-3 font-mono text-xs ${fieldErrors.content ? 'border-red-500' : 'border-[#dce3dc]'}`} spellCheck={false} />{fieldError('content')}
+            <textarea id="lesson-content" rows={10} value={contentText} onChange={(e) => { setContentText(e.target.value); setFieldErrors((current) => { const next = { ...current }; delete next.content; return next }) }} aria-invalid={!!fieldErrors.content} className={`mt-2 w-full rounded-xl border p-3 font-mono text-xs ${fieldErrors.content ? 'border-red-500' : 'border-[#dce3dc]'}`} spellCheck={false} />{fieldError('content')}
             <span className="mt-1 block text-xs font-normal text-[#75817f]">Use a sections array. Each section supports heading, body, and optional examples with target and translation.</span>
           </label>
 
-          <div className="space-y-4">
+          <div id="lesson-exercises" tabIndex={-1} className="space-y-4">
             {fieldError('exercises')}
             <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-xl font-bold">Exercises and answer keys</h3><p className="text-sm text-[#75817f]">Expected answers and explanations are sent only to the protected database function.</p></div><button onClick={() => updateDraft('exercises', [...draft.exercises, { exercise_type: 'multiple_choice', prompt: '', options: ['', '', '', ''], position: draft.exercises.length + 1, hint: '', expected_answer: '', explanation: '' }])} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] px-4 py-2 text-sm font-semibold"><Plus size={16} /> Add exercise</button></div>
             {draft.exercises.map((exercise, index) => (
@@ -258,7 +284,7 @@ export function AdminDashboard() {
           <div className="flex flex-wrap gap-3"><button disabled={saving} onClick={() => void saveLesson()} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-6 py-3 font-bold text-white disabled:opacity-50"><FloppyDisk size={17} /> {saving ? 'Saving…' : 'Save lesson'}</button><button disabled={saving} onClick={() => setDraft(null)} className="rounded-full border border-[#d7dfd9] px-6 py-3 font-semibold">Cancel</button></div>
         </div>
       ) : (
-        <div className="rounded-3xl border border-[#e5ebe4] bg-white p-5 sm:p-7">
+        <div id="lesson-list" className="rounded-3xl border border-[#e5ebe4] bg-white p-5 sm:p-7">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Lessons</h2><p className="text-sm text-[#75817f]">Select a lesson to edit its content and exercises.</p></div><button onClick={() => void loadContent()} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] px-4 py-2 text-sm font-semibold"><ArrowsClockwise size={16} /> Refresh</button></div>
           <div className="mb-5 grid gap-3 sm:grid-cols-2"><label className="text-sm font-semibold">Filter by language<select value={filterLanguage} onChange={(e) => setFilterLanguage(e.target.value)} className="mt-1 w-full rounded-xl border border-[#dce3dc] bg-white p-3"><option value="all">All languages</option>{languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label><label className="text-sm font-semibold">Filter by level<select value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)} className="mt-1 w-full rounded-xl border border-[#dce3dc] bg-white p-3"><option value="all">All levels</option>{['beginner','elementary','intermediate','advanced'].map((level) => <option key={level}>{level}</option>)}</select></label></div>
           {loading ? <p className="py-8 text-center text-sm text-[#75817f]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#75817f]">No lessons match these filters.</p> : <div className="divide-y divide-[#edf0eb]">{visibleLessons.map((lesson) => <button key={lesson.id} onClick={() => { const next = structuredClone(lesson); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setError(''); setFieldErrors({}); setMessage('') }} className="flex w-full flex-wrap items-center justify-between gap-3 py-4 text-left hover:bg-[#fbfcf9]"><span><span className="block font-semibold">{lesson.title}</span><span className="mt-1 block text-xs text-[#75817f]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</span></span><span className={`rounded-full px-3 py-1 text-xs font-semibold ${lesson.is_published ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#f2f5ef] text-[#74847d]'}`}>{lesson.is_published ? 'Published' : 'Draft'} · Edit</span></button>)}</div>}
