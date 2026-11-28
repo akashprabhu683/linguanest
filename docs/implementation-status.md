@@ -47,3 +47,8 @@
 - [x] Existing French, German, Spanish, Japanese, and Korean lessons expanded to two questions each; Tamil, Hindi, Chinese, and Arabic packs contain three questions per lesson.
 
 A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French, German, Spanish, and Japanese starter content was previously browser-verified. The learner confirmed that the expanded multi-question experience and all nine language packs work in the local browser.
+
+- [x] Spanish elementary pack seeded: six lessons across all categories, three questions per lesson (18 exercises and protected answers).
+- [x] Japanese elementary pack seeded: six lessons across all categories, three questions per lesson (18 exercises and protected answers).
+- [x] Spanish and Japanese elementary migrations applied to hosted LinguaNest Supabase; local browser acceptance is pending.
+- [x] Current hosted content total: 78 published lessons, 204 exercises, and 204 protected answer keys across beginner and elementary levels.
