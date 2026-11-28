@@ -24,7 +24,7 @@
 - [x] Language onboarding, active enrolment display, and atomic language switching implemented and runtime-verified.
 - [x] Learner dashboard implemented and browser-verified; lesson-dependent metrics are backed by Phase 8 progress records where applicable.
 - [x] Initial French beginner lessons and interactive lesson exercises implemented and browser-verified.
-- [ ] Full quiz engine and expanded question types (initial lesson exercise evaluation exists).
+- [x] Multi-question lesson flow, answer choices, learner-visible hints, retry feedback, and per-question progress tracking implemented; additional quiz formats remain separate work.
 - [x] Initial per-user, per-language lesson progress and completion persistence implemented and browser-verified for French.
 - [ ] Admin content management.
 - [ ] Responsive and accessibility verification.
@@ -35,8 +35,11 @@
 - [x] German beginner starter pack seeded and browser-verified (six categories).
 - [x] Spanish beginner starter pack seeded and browser-verified (six categories).
 - [x] Japanese beginner starter pack seeded and browser-verified (six categories).
-- [x] Korean beginner starter pack seeded (six categories); local browser acceptance pending.
-- [ ] Tamil, Hindi, Chinese, and Arabic beginner packs.
+- [x] Korean beginner starter pack seeded (six categories); expanded exercise flow awaits local browser acceptance.
+- [x] Tamil, Hindi, Chinese, and Arabic beginner packs seeded (six categories each; 18 questions per language).
 - [x] Language-aware speech locale mapping implemented with graceful unsupported-voice handling; cross-language browser verification pending.
+- [x] Exercise hints and answer choices populated for every published exercise.
+- [x] All nine languages have six published beginner lessons across all six learning categories.
+- [x] Existing French, German, Spanish, Japanese, and Korean lessons expanded to two questions each; Tamil, Hindi, Chinese, and Arabic packs contain three questions per lesson.
 
-A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French, German, Spanish, and Japanese are browser-verified. Korean is seeded and awaits local acceptance. Multilingual content expansion is in progress.
+A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. French, German, Spanish, and Japanese starter content was previously browser-verified. The expanded multi-question experience and all nine language packs now require a fresh local browser acceptance pass.
