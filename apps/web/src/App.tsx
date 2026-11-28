@@ -9,6 +9,7 @@ import { supabase } from './lib/supabase'
 import { LearningHub } from './components/LearningHub'
 import { VocabularyHub } from './components/VocabularyHub'
 import { ProgressAnalytics } from './components/ProgressAnalytics'
+import { GamificationHub } from './components/GamificationHub'
 import { AdminDashboard } from './components/AdminDashboard'
 import { useToast } from './components/ToastProvider'
 
@@ -245,7 +246,7 @@ export default function App() {
               {isAdmin ? <>
                 <button onClick={() => setWorkspace('admin')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Admin content</button>
                 <button onClick={() => setWorkspace('learner')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Learner view</button>
-              </> : [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['Daily goal', '#daily-goal']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
+              </> : [['Overview', '#overview'], ['Learning rewards', '#gamification-hub'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
             </nav>
             <div className="mt-7 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your languages</p><p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>🇬🇧</span> English <span className="ml-auto text-xs text-[#398078]">Default</span></p>{activeLanguage && <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs text-[#398078]">Learning</span></p>}</div>
           </aside>
@@ -271,10 +272,7 @@ export default function App() {
 
             <ProgressAnalytics languageCode={activeLanguage?.code ?? ''} />
 
-            <section id="daily-goal" className="mt-6 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><Target size={23} /></span><div><h2 className="font-bold">Daily learning goal</h2><p className="text-sm text-[#7a8983]">A simple routine makes progress easier to maintain.</p></div></div><span className="rounded-full bg-[#f2f5ef] px-3 py-1.5 text-xs font-semibold text-[#74847d]">Goal setup · Upcoming</span></div>
-              <div className="mt-5 rounded-2xl bg-[#f7f8f5] p-5"><p className="text-sm font-semibold">Your daily target has not been configured yet.</p><p className="mt-1 text-sm text-[#7a8983]">Daily goals will become trackable when learning activity and preference storage are implemented.</p></div>
-            </section>
+            <GamificationHub languageCode={activeLanguage?.code ?? ''} />
 
             <LearningHub languageCode={activeLanguage?.code ?? ''} />
             {activeLanguage && <VocabularyHub languageCode={activeLanguage.code} />}
