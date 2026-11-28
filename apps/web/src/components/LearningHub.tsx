@@ -62,7 +62,7 @@ const speechLocaleByLanguage: Record<string, string> = {
   ar: 'ar-SA',
 }
 
-export function LearningHub({ languageCode, onCompletedCountChange }: { languageCode: string; onCompletedCountChange?: (count: number) => void }) {
+export function LearningHub({ languageCode, preferredLevel = 'beginner', autoplayPronunciation = false, onCompletedCountChange }: { languageCode: string; preferredLevel?: string; autoplayPronunciation?: boolean; onCompletedCountChange?: (count: number) => void }) {
   const { showError } = useToast()
   const [categories, setCategories] = useState<Category[]>([])
   const [lessons, setLessons] = useState<Lesson[]>([])
@@ -79,6 +79,9 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
+  const [selectedLevel, setSelectedLevel] = useState(preferredLevel)
+
+  useEffect(() => { setSelectedLevel(preferredLevel) }, [preferredLevel])
 
   async function loadLearningHub() {
     if (!supabase) return
@@ -120,14 +123,16 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [languageCode, onCompletedCountChange])
 
+  const visibleLessons = useMemo(() => lessons.filter((lesson) => lesson.level === selectedLevel), [lessons, selectedLevel])
+
   const lessonsByCategory = useMemo(() => {
     const grouped: Record<string, Lesson[]> = {}
-    for (const lesson of lessons) {
+    for (const lesson of visibleLessons) {
       grouped[lesson.category_code] ??= []
       grouped[lesson.category_code].push(lesson)
     }
     return grouped
-  }, [lessons])
+  }, [visibleLessons])
 
   async function openLesson(lesson: Lesson) {
     if (!supabase) return
@@ -193,6 +198,14 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     setSpeechMessage('')
     window.speechSynthesis.speak(utterance)
   }
+
+  useEffect(() => {
+    if (autoplayPronunciation && exercise?.exercise_type === 'listening' && selectedLesson) {
+      playPronunciation()
+    }
+    // Speak once when a listening exercise becomes active.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exercise?.id, selectedLesson?.id, autoplayPronunciation])
 
   async function submitAnswer() {
     const submittedAnswer = exercise?.exercise_type === 'matching'
@@ -321,17 +334,17 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     )
   }
 
-  const totalCompleted = Object.values(progress).filter((item) => item.status === 'completed' && lessons.some((lesson) => lesson.id === item.lesson_id)).length
+  const totalCompleted = Object.values(progress).filter((item) => item.status === 'completed' && visibleLessons.some((lesson) => lesson.id === item.lesson_id)).length
 
   return (
     <section id="learning-paths" tabIndex={-1} className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Explore and learn</p><h2 className="mt-1 text-2xl font-bold">Learning paths</h2><p className="mt-2 text-sm text-[#7a8983]">Choose a learning area and work through its lessons.</p></div>
-        <span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#687875]">{totalCompleted} of {lessons.length} lessons completed</span>
+        <div className="flex flex-wrap items-center gap-3"><label className="text-xs font-semibold text-[#687875]">Learning level<select value={selectedLevel} onChange={(event) => setSelectedLevel(event.target.value)} className="ml-2 rounded-xl border border-[#dce3dc] bg-white px-3 py-2 text-sm capitalize">{['beginner','elementary','intermediate','advanced'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label><span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#687875]">{totalCompleted} of {visibleLessons.length} lessons completed</span></div>
       </div>
       
-      {lessons.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-[#cbd9ce] bg-white p-7 text-sm leading-6 text-[#71817b]">Lessons for this language are being prepared. Your language selection and account are saved; this content will appear here when it is published.</div>
+      {visibleLessons.length === 0 ? (
+        <div className="mt-5 rounded-2xl border border-dashed border-[#cbd9ce] bg-white p-7 text-sm leading-6 text-[#71817b]">No published lessons are available at this level yet. Choose another level or check back when more lessons are added.</div>
       ) : (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {categories.map((category, index) => {
