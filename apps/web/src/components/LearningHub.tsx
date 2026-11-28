@@ -4,6 +4,7 @@ import {
   Play, SpeakerHigh, Target,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
+import { useToast } from './ToastProvider'
 
 type Category = { code: string; name: string; description: string; sort_order: number }
 type Example = { target: string; translation: string }
@@ -62,6 +63,7 @@ const speechLocaleByLanguage: Record<string, string> = {
 }
 
 export function LearningHub({ languageCode, onCompletedCountChange }: { languageCode: string; onCompletedCountChange?: (count: number) => void }) {
+  const { showError } = useToast()
   const [categories, setCategories] = useState<Category[]>([])
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [progress, setProgress] = useState<Record<string, Progress>>({})
@@ -88,12 +90,12 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
           .eq('language_code', languageCode).eq('is_published', true).order('sort_order'),
         supabase.from('lesson_progress').select('lesson_id,status,attempt_count,correct_exercises'),
       ])
-      if (categoryResult.error) setError(friendlyLearningError(categoryResult.error, 'We couldn’t load the learning categories. Please refresh and try again.'))
+      if (categoryResult.error) showError(friendlyLearningError(categoryResult.error, 'We couldn’t load the learning categories. Please refresh and try again.'), 'learning-paths', 'Learning paths')
       else setCategories(categoryResult.data ?? [])
       const loadedLessons = (lessonResult.data ?? []) as Lesson[]
-      if (lessonResult.error) setError(friendlyLearningError(lessonResult.error, 'We couldn’t load your lessons. Please refresh and try again.'))
+      if (lessonResult.error) showError(friendlyLearningError(lessonResult.error, 'We couldn’t load your lessons. Please refresh and try again.'), 'learning-paths', 'Learning paths')
       else setLessons(loadedLessons)
-      if (progressResult.error) setError(friendlyLearningError(progressResult.error, 'We couldn’t load your learning progress. Please refresh and try again.'))
+      if (progressResult.error) showError(friendlyLearningError(progressResult.error, 'We couldn’t load your learning progress. Please refresh and try again.'), 'learning-paths', 'Learning paths')
       else {
         const next: Record<string, Progress> = {}
         for (const item of (progressResult.data ?? []) as Progress[]) next[item.lesson_id] = item
@@ -102,7 +104,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
       }
     } catch (error) {
       console.error('Learning hub load failed:', error)
-      setError(friendlyLearningError(error, 'We couldn’t load your learning area. Please refresh and try again.'))
+      showError(friendlyLearningError(error, 'We couldn’t load your learning area. Please refresh and try again.'), 'learning-paths', 'Learning paths')
     } finally {
       setLoading(false)
     }
@@ -138,12 +140,12 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
     try {
       const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
       if (startError) {
-        setError(friendlyLearningError(startError, 'We couldn’t open this lesson. Please try again.'))
+        showError(friendlyLearningError(startError, 'We couldn’t open this lesson. Please try again.'), 'learning-paths', 'Learning paths')
         return
       }
       const { data, error: exerciseError } = await supabase.from('lesson_exercises')
         .select('id,exercise_type,prompt,options,hint,position').eq('lesson_id', lesson.id).order('position')
-      if (exerciseError) setError(friendlyLearningError(exerciseError, 'We couldn’t load this lesson’s activity. Please try again.'))
+      if (exerciseError) showError(friendlyLearningError(exerciseError, 'We couldn’t load this lesson’s activity. Please try again.'), 'lesson-content-area', 'Lesson activities')
       else {
         setExercises((data ?? []) as Exercise[])
         setExerciseIndex(0)
@@ -151,7 +153,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
       }
     } catch (error) {
       console.error('Opening lesson failed:', error)
-      setError(friendlyLearningError(error, 'We couldn’t open this lesson. Check your connection and try again.'))
+      showError(friendlyLearningError(error, 'We couldn’t open this lesson. Check your connection and try again.'), 'learning-paths', 'Learning paths')
     } finally {
       setBusy(false)
     }
@@ -201,7 +203,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
         p_exercise_id: exercise.id, p_answer: answer.trim(),
       })
       if (submitError) {
-        setError(friendlyLearningError(submitError, 'We couldn’t check your answer. Please try again.'))
+        showError(friendlyLearningError(submitError, 'We couldn’t check your answer. Please try again.'), 'lesson-exercise', 'Your question')
         return
       }
       const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
@@ -217,7 +219,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
       }
     } catch (error) {
       console.error('Answer submission failed:', error)
-      setError(friendlyLearningError(error, 'We couldn’t check your answer. Check your connection and try again.'))
+      showError(friendlyLearningError(error, 'We couldn’t check your answer. Check your connection and try again.'), 'lesson-exercise', 'Your question')
     } finally {
       setBusy(false)
     }
@@ -228,7 +230,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
   if (selectedLesson) {
     const sections = selectedLesson.content.sections ?? []
     return (
-      <section className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
+      <section id="lesson-content-area" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
         <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage(''); setError('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
           <ArrowLeft size={17} /> Back to learning paths
         </button>
@@ -255,7 +257,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
           ))}
         </div>
         {exercise && (
-          <section className="mt-8 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5 sm:p-6">
+          <section id="lesson-exercise" className="mt-8 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#398078]"><Target size={17} /> Check your understanding</div><span className="text-xs font-semibold text-[#71817b]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
             <h3 className="mt-3 text-lg font-bold">{exercise.prompt}</h3>
             {exercise.hint && <div className="mt-3"><button type="button" onClick={() => setShowHint((visible) => !visible)} className="text-sm font-semibold text-[#28645c] underline underline-offset-2">{showHint ? 'Hide hint' : 'Show hint'}</button>{showHint && <p className="mt-2 rounded-xl bg-[#eef5ef] px-4 py-3 text-sm leading-6 text-[#52616b]">{exercise.hint}</p>}</div>}
@@ -276,7 +278,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
           </section>
         )}
         {!exercise && !busy && <p className="mt-6 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#71817b]">This lesson has no exercise yet.</p>}
-        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        
       </section>
     )
   }
@@ -289,7 +291,7 @@ export function LearningHub({ languageCode, onCompletedCountChange }: { language
         <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Explore and learn</p><h2 className="mt-1 text-2xl font-bold">Learning paths</h2><p className="mt-2 text-sm text-[#7a8983]">Choose a learning area and work through its lessons.</p></div>
         <span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#687875]">{totalCompleted} of {lessons.length} lessons completed</span>
       </div>
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      
       {lessons.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-dashed border-[#cbd9ce] bg-white p-7 text-sm leading-6 text-[#71817b]">Lessons for this language are being prepared. Your language selection and account are saved; this content will appear here when it is published.</div>
       ) : (
