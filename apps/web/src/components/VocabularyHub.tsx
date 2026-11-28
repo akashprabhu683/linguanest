@@ -12,7 +12,7 @@ type VocabularyProgress = { vocabulary_item_id: string; status: 'learning' | 'kn
 
 const locales: Record<string, string> = { fr:'fr-FR', de:'de-DE', es:'es-ES', ja:'ja-JP', ko:'ko-KR', ta:'ta-IN', hi:'hi-IN', zh:'zh-CN', ar:'ar-SA' }
 
-export function VocabularyHub({ languageCode }: { languageCode: string }) {
+export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autoplayPronunciation = false }: { languageCode: string; preferredLevel?: string; autoplayPronunciation?: boolean }) {
   const { showError } = useToast()
   const [items, setItems] = useState<VocabularyItem[]>([])
   const [progress, setProgress] = useState<Record<string, VocabularyProgress>>({})
@@ -22,6 +22,8 @@ export function VocabularyHub({ languageCode }: { languageCode: string }) {
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
+
+  useEffect(() => { setLevel(preferredLevel) }, [preferredLevel])
 
   useEffect(() => {
     let cancelled = false
@@ -55,6 +57,11 @@ export function VocabularyHub({ languageCode }: { languageCode: string }) {
     && [item.term,item.translation,item.example_target,item.example_translation].some(value => value.toLowerCase().includes(search.toLowerCase().trim()))
   ), [items,category,search])
   const knownCount = items.filter(item => progress[item.id]?.status === 'known').length
+
+  function revealItem(item: VocabularyItem) {
+    setRevealed(current => ({ ...current, [item.id]: true }))
+    if (autoplayPronunciation) speak(item)
+  }
 
   async function review(item: VocabularyItem, known: boolean) {
     if (!supabase) return
@@ -109,7 +116,7 @@ export function VocabularyHub({ languageCode }: { languageCode: string }) {
             {item.pronunciation && <p className="mt-1 text-sm text-[#8a9993]">{item.pronunciation}</p>}
             <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#8a9993]">Meaning</p>
             {isRevealed ? <><p className="mt-1 text-lg font-semibold text-[#28645c]">{item.translation}</p>{item.part_of_speech && <p className="mt-1 text-xs italic text-[#83908b]">{item.part_of_speech}</p>}<div className="mt-4 rounded-xl bg-[#f7f8f5] p-3"><p dir="auto" className="font-semibold">{item.example_target}</p><p className="mt-1 text-sm text-[#71817b]">{item.example_translation}</p></div></>
-              : <button onClick={() => setRevealed(current => ({...current,[item.id]:true}))} className="mt-2 rounded-xl border border-dashed border-[#9bbcaf] bg-[#f7fbf7] px-4 py-4 text-left text-sm font-semibold text-[#28645c]">Reveal meaning and example</button>}
+              : <button onClick={() => revealItem(item)} className="mt-2 rounded-xl border border-dashed border-[#9bbcaf] bg-[#f7fbf7] px-4 py-4 text-left text-sm font-semibold text-[#28645c]">Reveal meaning and example</button>}
             <div className="mt-auto flex gap-2 pt-5">{isRevealed && <><button disabled={busyId===item.id} onClick={() => void review(item,false)} className="flex-1 rounded-full border border-[#d7dfd9] px-3 py-2 text-sm font-semibold disabled:opacity-50"><ArrowCounterClockwise size={15} className="mr-1 inline" /> Practise again</button><button disabled={busyId===item.id} onClick={() => void review(item,true)} className="flex-1 rounded-full bg-[#143f43] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">I know this</button></>}</div>
             {progress[item.id]?.review_count ? <p className="mt-3 text-xs text-[#8a9993]">Reviewed {progress[item.id].review_count} times</p> : null}
           </article>
