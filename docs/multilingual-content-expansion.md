@@ -31,11 +31,11 @@ The initial release reuses the currently supported exercise types: multiple choi
 | 1 | German | de | Standard German | Browser-verified |
 | 2 | Spanish | es | Broadly understood beginner Spanish; note regional pronunciation where relevant | Browser-verified |
 | 3 | Japanese | ja | Japanese scripts; introduce kana before relying on kanji | Browser-verified |
-| 4 | Korean | ko | Hangul; explain spacing and basic sentence order | Seeded; browser acceptance pending |
-| 5 | Tamil | ta | Modern standard written Tamil with spoken-use notes where helpful | Not started |
-| 6 | Hindi | hi | Devanagari script; standard contemporary Hindi | Not started |
-| 7 | Chinese | zh | Simplified Chinese characters; include pinyin as pronunciation support | Not started |
-| 8 | Arabic | ar | Modern Standard Arabic; right-to-left text presentation | Not started |
+| 4 | Korean | ko | Hangul; explain spacing and basic sentence order | Expanded; browser acceptance pending |
+| 5 | Tamil | ta | Modern standard written Tamil with spoken-use notes where helpful | Seeded; browser acceptance pending |
+| 6 | Hindi | hi | Devanagari script; standard contemporary Hindi | Seeded; browser acceptance pending |
+| 7 | Chinese | zh | Simplified Chinese characters; include pinyin as pronunciation support | Seeded; browser acceptance pending |
+| 8 | Arabic | ar | Modern Standard Arabic; right-to-left text presentation | Seeded; browser acceptance pending |
 
 Romanisation is supplementary, not a replacement for the target language's writing system. Chinese pinyin and Japanese/Korean pronunciation notes may be included where pedagogically useful. Arabic examples must preserve right-to-left text correctly.
 
@@ -62,7 +62,7 @@ Romanisation is supplementary, not a replacement for the target language's writi
 
 Deliver one language batch at a time. After each batch, run the existing typecheck/build and perform the acceptance checks before starting the next language.
 
-The current stopping point is a seeded Korean starter pack awaiting local browser acceptance. Do not begin Tamil until Korean passes the acceptance checklist. Continue one language batch at a time.
+All nine languages now have six published lessons and multiple hint-supported, selectable-answer exercises per lesson. The current stopping point is local acceptance of the expanded Learning Hub, including Arabic right-to-left rendering and per-language progress. Do not claim the expanded release is browser-verified until the learner completes this pass.
 
 ## Explicitly outside this content batch
 
