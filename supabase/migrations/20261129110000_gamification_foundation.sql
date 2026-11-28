@@ -197,8 +197,10 @@ begin
   from public.gamification_xp_events where user_id=v_user_id and language_code=p_language_code;
   select coalesce(sum(xp),0)::integer into v_today_xp
   from public.gamification_xp_events where user_id=v_user_id and language_code=p_language_code and event_date=(timezone('Asia/Kolkata',now()))::date;
-  insert into public.gamification_settings(user_id,language_code) values(v_user_id,p_language_code) on conflict do nothing;
-  select daily_goal_xp into v_goal from public.gamification_settings where user_id=v_user_id and language_code=p_language_code;
+  select coalesce((
+    select gs.daily_goal_xp from public.gamification_settings gs
+    where gs.user_id=v_user_id and gs.language_code=p_language_code
+  ),30) into v_goal;
 
   with active_days as (
     select distinct event_date from public.gamification_xp_events
