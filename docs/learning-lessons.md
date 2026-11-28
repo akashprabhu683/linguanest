@@ -164,7 +164,7 @@ Vocabulary content is managed separately from lesson exercises. Admins can creat
 
 The vocabulary tables use RLS. Learners can read only published words for their currently active learning language and their own progress. Review writes and admin mutations are handled by narrowly scoped RPCs with authentication, active-language, or admin-role checks as appropriate.
 
-Local typecheck/build and browser acceptance for all nine language packs remain pending.
+Phase 13 local typecheck/build and learner/admin browser acceptance passed for search/filter, flashcard reveal, persistent review counts, language switching, and admin vocabulary publishing/editing.
 
 
 ## Expanded quiz formats — Phase 14
