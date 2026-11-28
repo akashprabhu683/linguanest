@@ -28,9 +28,9 @@ The initial release reuses the currently supported exercise types: multiple choi
 | Order | Language | Code | Content convention | Status |
 |---|---|---|---|---|
 | Existing | French | fr | Standard contemporary French | Browser-verified |
-| 1 | German | de | Standard German | Seeded; browser acceptance pending |
-| 2 | Spanish | es | Broadly understood beginner Spanish; note regional pronunciation where relevant | Seeded; browser acceptance pending |
-| 3 | Japanese | ja | Japanese scripts; introduce kana before relying on kanji | Not started |
+| 1 | German | de | Standard German | Browser-verified |
+| 2 | Spanish | es | Broadly understood beginner Spanish; note regional pronunciation where relevant | Browser-verified |
+| 3 | Japanese | ja | Japanese scripts; introduce kana before relying on kanji | Seeded; browser acceptance pending |
 | 4 | Korean | ko | Hangul; explain spacing and basic sentence order | Not started |
 | 5 | Tamil | ta | Modern standard written Tamil with spoken-use notes where helpful | Not started |
 | 6 | Hindi | hi | Devanagari script; standard contemporary Hindi | Not started |
@@ -62,7 +62,7 @@ Romanisation is supplementary, not a replacement for the target language's writi
 
 Deliver one language batch at a time. After each batch, run the existing typecheck/build and perform the acceptance checks before starting the next language.
 
-The next stopping point is a complete, verified German and Spanish beginner starter release. Do not add all remaining languages in one unreviewed migration.
+The current stopping point is a seeded Japanese starter pack awaiting local browser acceptance. Do not begin Korean until Japanese passes the acceptance checklist. Continue one language batch at a time.
 
 ## Explicitly outside this content batch
 
