@@ -13,20 +13,20 @@
 
 ## Supabase
 - [x] Dedicated LinguaNest project created in Mumbai.
-- [ ] Schema migrations created locally and reviewed.
+- [x] Versioned schema migrations committed and deployed to the dedicated Supabase project.
 - [x] RLS policies and grants implemented; advisor and privilege checks completed.
 - [ ] Authentication redirect and email settings configured.
 - [x] Initial nine-language catalogue seeded.
 
 ## Product
 - [x] Initial landing-page scaffold.
-- [x] Email/password registration, login, session restoration, and sign-out implemented (runtime verification pending).
-- [x] Language onboarding, active enrolment display, and atomic language switching implemented (runtime verification pending).
-- [x] Learner dashboard shell implemented with live profile and language data; activity metrics intentionally await lesson/progress modules.
-- [ ] Lessons and vocabulary.
-- [ ] Quiz engine and answer evaluation.
-- [ ] Per-language progress tracking.
+- [x] Email/password registration, login, session restoration, and sign-out implemented and runtime-verified.
+- [x] Language onboarding, active enrolment display, and atomic language switching implemented and runtime-verified.
+- [x] Learner dashboard implemented and browser-verified; lesson-dependent metrics are now backed by Phase 8 progress records where applicable.
+- [x] Initial French beginner lessons and interactive lesson exercises implemented; local verification pending.
+- [ ] Full quiz engine and expanded question types (initial lesson exercise evaluation exists).
+- [x] Initial per-user, per-language lesson progress and completion persistence implemented; browser verification pending.
 - [ ] Admin content management.
 - [ ] Responsive and accessibility verification.
 
-A checkbox is marked complete only when the corresponding implementation exists; deployment and end-to-end behavior are not implied by scaffolding.
+A checkbox indicates that the implementation exists; items explicitly marked as pending still require local or end-to-end verification. The Phase 8 French content pack is the first content release, not complete coverage for all nine learning languages.
