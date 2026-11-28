@@ -31,10 +31,17 @@ Requirements: Node.js 22 LTS (or newer supported LTS) and npm.
 The web app runs on port 5173 and the API on port 5000.
 
 ## Project status
-Initial workspace foundation. Authentication, learning content, progress persistence, quizzes, and admin workflows will be implemented incrementally and verified before being marked complete.
+- Workspace foundation committed.
+- Phase 5 database foundation deployed: profiles, trusted user roles, supported languages, and learner language enrolments.
+- Nine additional learning languages seeded; English remains the default interface language.
+- Row Level Security enabled and Data API grants restricted on all Phase 5 tables.
+- Authentication UI, course content, quizzes, progress tracking, and admin workflows are still under implementation.
+
+See [Database Foundation](docs/database-foundation.md) for the deployed schema, security model, migrations, and verification notes.
 
 ## Security
 - Never commit environment files or secrets.
 - All exposed database tables must have Row Level Security enabled.
-- Authorization must rely on trusted server-side role data, never user-editable auth metadata.
+- Authorization must rely on trusted role data, never user-editable auth metadata.
 - Student data is scoped to the authenticated user.
+- Never expose Supabase secret or service-role keys in browser code.
