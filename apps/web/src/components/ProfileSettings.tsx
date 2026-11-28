@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { FloppyDisk, LockKey, UserCircle } from '@phosphor-icons/react'
@@ -30,6 +30,12 @@ export function ProfileSettings({ session, displayName, preferences, onProfileUp
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [changingPassword, setChangingPassword] = useState(false)
+
+  useEffect(() => { setName(displayName) }, [displayName])
+  useEffect(() => {
+    setLevel(preferences.preferred_level)
+    setAutoplay(preferences.autoplay_pronunciation)
+  }, [preferences])
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
