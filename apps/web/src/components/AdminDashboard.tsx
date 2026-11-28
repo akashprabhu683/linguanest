@@ -201,6 +201,7 @@ export function AdminDashboard() {
           summary: ['lesson-summary', 'Short summary'],
           slug: ['lesson-slug', 'URL slug'],
           sort_order: ['lesson-order', 'Lesson order'],
+          exercises: ['lesson-exercises', 'Exercises and answer keys'],
         }
         const [targetId, targetLabel] = targets[first] ?? ['lesson-title', 'Lesson details']
         showError(validationErrors[first], targetId, targetLabel)
