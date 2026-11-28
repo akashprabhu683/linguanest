@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
 import { LearningHub } from './components/LearningHub'
+import { AdminDashboard } from './components/AdminDashboard'
 
 type Language = { code: string; name: string; native_name: string }
 type Enrolment = { id: string; language_code: string; is_active: boolean }
@@ -64,6 +65,8 @@ export default function App() {
   const [loadingLearning, setLoadingLearning] = useState(false)
   const [completedLessons, setCompletedLessons] = useState(0)
   const [showLanguagePicker, setShowLanguagePicker] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [workspace, setWorkspace] = useState<'learner' | 'admin'>('learner')
 
   useEffect(() => {
     if (!supabase) {
@@ -93,16 +96,19 @@ export default function App() {
       setLanguages([])
       setActive(null)
       setProfileName('')
+      setIsAdmin(false)
+      setWorkspace('learner')
       return
     }
     let cancelled = false
     const userId = session.user.id
     setLoadingLearning(true)
     async function loadLearningData() {
-      const [languageResult, enrolmentResult, profileResult] = await Promise.all([
+      const [languageResult, enrolmentResult, profileResult, roleResult] = await Promise.all([
         supabase!.from('languages').select('code,name,native_name').eq('is_active', true).order('sort_order'),
         supabase!.from('user_languages').select('id,language_code,is_active').eq('is_active', true).maybeSingle(),
         supabase!.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
+        supabase!.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle(),
       ])
       if (cancelled) return
       if (languageResult.error) setError(friendlyAppError(languageResult.error, 'We couldn’t load the available languages. Refresh and try again.'))
@@ -111,6 +117,12 @@ export default function App() {
       else setActive(enrolmentResult.data)
       if (profileResult.error) setError(friendlyAppError(profileResult.error, 'We couldn’t load your profile. Refresh and try again.'))
       else setProfileName(profileResult.data?.display_name?.trim() || '')
+      if (roleResult.error) setError(friendlyAppError(roleResult.error, 'We couldn’t verify your account permissions. Refresh and try again.'))
+      else {
+        const admin = roleResult.data?.role === 'admin'
+        setIsAdmin(admin)
+        setWorkspace(admin ? 'admin' : 'learner')
+      }
       setLoadingLearning(false)
     }
     void loadLearningData()
@@ -218,12 +230,16 @@ export default function App() {
           <aside className="lg:sticky lg:top-24 lg:h-fit">
             <p className="mb-3 px-3 text-xs font-bold uppercase tracking-[0.16em] text-[#8a9993]">Workspace</p>
             <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
-              {[['Overview', '#overview'], ['Learning paths', '#learning-paths'], ['My languages', '#my-languages'], ['Daily goal', '#daily-goal']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
+              {isAdmin ? <>
+                <button onClick={() => setWorkspace('admin')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Admin content</button>
+                <button onClick={() => setWorkspace('learner')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Learner view</button>
+              </> : [['Overview', '#overview'], ['Learning paths', '#learning-paths'], ['My languages', '#my-languages'], ['Daily goal', '#daily-goal']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
             </nav>
             <div className="mt-7 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your languages</p><p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>🇬🇧</span> English <span className="ml-auto text-xs text-[#398078]">Default</span></p>{activeLanguage && <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs text-[#398078]">Learning</span></p>}</div>
           </aside>
 
           <section className="min-w-0">
+            {isAdmin && workspace === 'admin' ? <AdminDashboard /> : <>
             <section id="overview" className="overflow-hidden rounded-[2rem] bg-[#143f43] p-7 text-white sm:p-10">
               <div className="flex flex-wrap items-start justify-between gap-5">
                 <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b6ded0]">Your learning space</p><h1 className="mt-3 text-3xl font-bold sm:text-4xl">Welcome back{profileName ? `, ${profileName}` : ''}.</h1><p className="mt-3 max-w-2xl leading-7 text-[#d5e9df]">Small, consistent practice builds lasting language skills. Pick up where your learning journey begins.</p></div>
@@ -266,6 +282,7 @@ export default function App() {
             </section>
 
             <section className="mt-10 rounded-3xl border border-dashed border-[#cbd9ce] bg-[#f1f6f0] p-6"><div className="flex items-center gap-3"><ChartLineUp size={24} className="text-[#398078]" /><h2 className="font-bold">Overall learning progress</h2></div><p className="mt-2 text-sm leading-6 text-[#71817b]">Progress percentage and daily/weekly performance will be calculated from completed lessons and quiz results. These records will be added with the lesson and assessment modules, so no placeholder percentage is shown.</p></section>
+            </>}
           </section>
         </div>
       )}
