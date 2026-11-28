@@ -1,6 +1,7 @@
 -- Add a second, hint-supported practice question to the existing French, German,
 -- Spanish, Japanese, and Korean starter lessons.
-with seed(language_code,slug,prompt,options,hint,expected_answer,explanation) as (values
+create temporary table _practice_seed(language_code,slug,prompt,options,hint,expected_answer,explanation) on commit drop as
+select * from (values
 ('fr','greetings-and-goodbyes','Which French phrase is commonly used for “See you later”?','["Bonjour","À bientôt","Merci","Bonsoir"]'::jsonb,'Look for the phrase used when you expect to meet again.','"À bientôt"'::jsonb,'À bientôt means see you soon.'),
 ('fr','introducing-etre','Which form of être goes with je?','["suis","es","est","sommes"]'::jsonb,'The lesson example begins Je and means I am.','"suis"'::jsonb,'Je suis is the first-person singular form of être.'),
 ('fr','say-your-name','Which phrase means “Nice to meet you”?','["Enchanté(e).","Au revoir.","Bonne nuit.","S’il vous plaît."]'::jsonb,'Choose the expression used after meeting someone.','"Enchanté(e)."'::jsonb,'Enchanté(e) means pleased or nice to meet you.'),
@@ -31,15 +32,16 @@ with seed(language_code,slug,prompt,options,hint,expected_answer,explanation) as
 ('ko','pronouncing-gamsahamnida','Which Korean phrase means “It is okay / No problem”?','["감사합니다","고맙습니다","괜찮아요","안녕하세요"]'::jsonb,'The lesson includes this as a natural response.','"괜찮아요"'::jsonb,'괜찮아요 means it is okay or no problem.'),
 ('ko','a-short-introduction','What is Yuna’s name in the passage?','["아나","유나","미나","수진"]'::jsonb,'Look at the sentence 저는 ___입니다.','"유나"'::jsonb,'The passage says 저는 유나입니다.'),
 ('ko','at-the-cafe','How do you ask “How much is it?” in Korean?','["얼마예요?","커피 주세요.","안녕하세요.","감사합니다."]'::jsonb,'Choose the price question from the café lesson.','"얼마예요?"'::jsonb,'얼마예요? means how much is it.')
-)
+) as seed_rows(language_code,slug,prompt,options,hint,expected_answer,explanation);
+
 insert into public.lesson_exercises(lesson_id,exercise_type,prompt,options,hint,position)
 select l.id,'multiple_choice',s.prompt,s.options,s.hint,2
-from seed s join public.lessons l on l.language_code=s.language_code and l.slug=s.slug
+from _practice_seed s join public.lessons l on l.language_code=s.language_code and l.slug=s.slug
 where not exists(select 1 from public.lesson_exercises e where e.lesson_id=l.id and e.position=2);
 
 insert into private.lesson_exercise_answers(exercise_id,expected_answer,explanation)
 select e.id,s.expected_answer,s.explanation
-from seed s join public.lessons l on l.language_code=s.language_code and l.slug=s.slug
+from _practice_seed s join public.lessons l on l.language_code=s.language_code and l.slug=s.slug
 join public.lesson_exercises e on e.lesson_id=l.id and e.position=2;
 
 commit;
