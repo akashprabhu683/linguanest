@@ -123,6 +123,7 @@ export function AdminDashboard() {
       ...current,
       exercises: current.exercises.map((exercise, i) => i === index ? { ...exercise, ...patch } : exercise),
     } : current)
+    setFieldErrors((current) => { const next = { ...current }; delete next.exercises; return next })
   }
 
   async function saveLesson() {
