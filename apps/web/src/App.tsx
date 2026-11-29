@@ -125,7 +125,7 @@ export default function App() {
     }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, 0.15, 0.35, 0.6] })
     sections.forEach(section => observer.observe(section))
     return () => observer.disconnect()
-  }, [session, activePage, workspace, currentCourseCode])
+  }, [session, activePage, workspace, selectedCourseCode, active?.language_code])
 
   useEffect(() => {
     if (!session) return
