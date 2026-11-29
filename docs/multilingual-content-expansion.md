@@ -100,3 +100,12 @@ French now has three published beginner lessons in each of the six shared catego
 Each new lesson contains four exercises, with a mix of multiple choice, fill in the blank, listening, matching, and sentence ordering. Every exercise has a learner hint and a protected expected answer/explanation. The hosted database was verified to contain 18 published French beginner lessons across six categories, including 48 new exercises and 48 protected answer keys. Existing lesson records and learner history were not modified.
 
 The database deployment is complete. Local typecheck/build and French learner/admin browser acceptance remain pending.
+
+
+## Phase 18B — German beginner expansion
+
+German now has three published beginner lessons in each of the six shared categories. Twelve additional lessons cover food and drinks, family members, definite articles, the verb haben, daily routines, preferences, the German ch sound, ie/ei and umlaut vowels, reading a timetable, reading a short message, ordering at a café, and asking for directions.
+
+Each new lesson contains four exercises with hints and protected expected answers/explanations. Exercise formats include multiple choice, fill in the blank, listening, matching, and sentence ordering. The hosted database was verified to contain 18 published German beginner lessons across six categories, including 48 new exercises and 48 protected answer keys. Existing lesson records and learner history were not modified.
+
+The database deployment is complete. Local typecheck/build and German learner/admin browser acceptance remain pending.
