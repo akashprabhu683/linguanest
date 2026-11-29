@@ -166,7 +166,14 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
 
   async function play(target?: string) {
     if (!activeLesson) return
-    const phrase = target ?? activeLesson.content.sections?.flatMap(section => section.examples ?? []).map(example => example.target).find(Boolean)
+    const listeningText: Record<string, string> = {
+      'foundation-english-alphabet': 'A',
+      'foundation-vowels-and-consonants': 'E',
+      'foundation-first-letter-sounds': 'sun',
+      'foundation-blend-sounds-into-words': 'map',
+      'foundation-read-and-spell-first-words': 'book',
+    }
+    const phrase = target ?? listeningText[activeLesson.slug] ?? activeLesson.content.sections?.flatMap(section => section.examples ?? []).map(example => example.target).find(Boolean)
     if (!phrase) return
     const result = await speakText(phrase, activeLesson.language_code)
     setSpeechMessage(result.ok ? '' : result.message)
