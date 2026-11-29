@@ -139,3 +139,66 @@ See `docs/gamification.md` for reward values, streak rules, database protections
 - [x] Preserved existing German lessons, learner progress, attempts, vocabulary progress, and XP history.
 - [x] Applied the migration to the dedicated LinguaNest Supabase project and verified three published beginner lessons per category, 48 new exercises, and 48 protected answer keys.
 - [x] Local pull, typecheck/build, and German learner/admin browser acceptance passed; learner confirmed all 18 beginner lessons, all 12 new lessons, five exercise formats, hints, retries, progress persistence, and admin content visibility.
+
+
+## Phase 18C — Spanish beginner content expansion
+
+- [x] Added 12 published Beginner lessons, two per learning category, bringing Spanish to 18 published Beginner lessons.
+- [x] Added 48 exercises with learner hints and protected expected answers/explanations.
+- [x] Preserved existing lessons and learner progress/history.
+- [x] Applied migration `20261129130000_spanish_beginner_content_expansion.sql` to the dedicated LinguaNest Supabase project.
+- [ ] Local pull, typecheck/build, and learner/admin browser acceptance.
+
+
+## Phase 18D — Japanese beginner content expansion
+
+- [x] Added 12 published Beginner lessons, two per learning category, bringing Japanese to 18 published Beginner lessons.
+- [x] Added 48 exercises with learner hints and protected expected answers/explanations.
+- [x] Preserved existing lessons and learner progress/history.
+- [x] Applied migration `20261129140100_japanese_beginner_content_expansion.sql` to the dedicated LinguaNest Supabase project.
+- [ ] Local pull, typecheck/build, and learner/admin browser acceptance.
+
+
+## Phase 18E — Korean beginner content expansion
+
+- [x] Added 12 published Beginner lessons, two per learning category, bringing Korean to 18 published Beginner lessons.
+- [x] Added 48 exercises with learner hints and protected expected answers/explanations.
+- [x] Preserved existing lessons and learner progress/history.
+- [x] Applied migration `20261129140200_korean_beginner_content_expansion.sql` to the dedicated LinguaNest Supabase project.
+- [ ] Local pull, typecheck/build, and learner/admin browser acceptance.
+
+
+## Phase 18F — Tamil beginner content expansion
+
+- [x] Added 12 published Beginner lessons, two per learning category, bringing Tamil to 18 published Beginner lessons.
+- [x] Added 48 exercises with learner hints and protected expected answers/explanations.
+- [x] Preserved existing lessons and learner progress/history.
+- [x] Applied migration `20261129140300_tamil_beginner_content_expansion.sql` to the dedicated LinguaNest Supabase project.
+- [ ] Local pull, typecheck/build, and learner/admin browser acceptance.
+
+
+## Phase 18G — Hindi beginner content expansion
+
+- [x] Added 12 published Beginner lessons, two per learning category, bringing Hindi to 18 published Beginner lessons.
+- [x] Added 48 exercises with learner hints and protected expected answers/explanations.
+- [x] Preserved existing lessons and learner progress/history.
+- [x] Applied migration `20261129140400_hindi_beginner_content_expansion.sql` to the dedicated LinguaNest Supabase project.
+- [ ] Local pull, typecheck/build, and learner/admin browser acceptance.
+
+
+## Phase 18H — Chinese beginner content expansion
+
+- [x] Added 12 published Beginner lessons, two per learning category, bringing Chinese to 18 published Beginner lessons.
+- [x] Added 48 exercises with learner hints and protected expected answers/explanations.
+- [x] Preserved existing lessons and learner progress/history.
+- [x] Applied migration `20261129140500_chinese_beginner_content_expansion.sql` to the dedicated LinguaNest Supabase project.
+- [ ] Local pull, typecheck/build, and learner/admin browser acceptance.
+
+
+## Phase 18I — Arabic beginner content expansion
+
+- [x] Added 12 published Beginner lessons, two per learning category, bringing Arabic to 18 published Beginner lessons.
+- [x] Added 48 exercises with learner hints and protected expected answers/explanations.
+- [x] Preserved existing lessons and learner progress/history.
+- [x] Applied migration `20261129140600_arabic_beginner_content_expansion.sql` to the dedicated LinguaNest Supabase project.
+- [ ] Local pull, typecheck/build, and learner/admin browser acceptance.
