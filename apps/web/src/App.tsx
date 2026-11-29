@@ -99,6 +99,7 @@ export default function App() {
 
   useEffect(() => {
     if (!userId || !supabase) {
+      setSelectedCourseCode('en')
       setLanguages([])
       setActive(null)
       setProfileName('')
