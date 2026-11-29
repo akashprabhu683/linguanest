@@ -64,23 +64,39 @@ export async function speakText(text: string, languageCode: string): Promise<Spe
   }
 
   return new Promise((resolve) => {
+    let settled = false
+    const finish = (result: SpeechResult) => {
+      if (settled) return
+      settled = true
+      resolve(result)
+    }
+
+    // Replacing an in-progress utterance can emit an "interrupted" or
+    // "canceled" error for the previous one. Those are expected controls,
+    // not playback failures, and should never produce an error toast.
     synthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = voice.lang || locale
     utterance.voice = voice
     utterance.rate = 0.9
-    utterance.onend = () => resolve({ ok: true })
-    utterance.onerror = (event) => resolve({
-      ok: false,
-      reason: 'failed',
-      message: event.error === 'not-allowed'
-        ? 'Your browser blocked speech playback. Interact with the page and try again.'
-        : 'Speech playback failed. Check your browser audio settings and try again.',
-    })
+    utterance.onend = () => finish({ ok: true })
+    utterance.onerror = (event) => {
+      if (event.error === 'interrupted' || event.error === 'canceled') {
+        finish({ ok: true })
+        return
+      }
+      finish({
+        ok: false,
+        reason: 'failed',
+        message: event.error === 'not-allowed'
+          ? 'Your browser blocked speech playback. Interact with the page and try again.'
+          : 'Speech playback failed. Check your browser audio settings and try again.',
+      })
+    }
     try {
       synthesis.speak(utterance)
     } catch {
-      resolve({ ok: false, reason: 'failed', message: 'Speech playback could not be started.' })
+      finish({ ok: false, reason: 'failed', message: 'Speech playback could not be started.' })
     }
   })
 }
