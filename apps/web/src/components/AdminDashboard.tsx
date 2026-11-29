@@ -32,7 +32,7 @@ type Lesson = {
 }
 
 const blankLesson = (): Lesson => ({
-  language_code: 'fr',
+  language_code: 'en',
   category_code: 'vocabulary',
   slug: '',
   level: 'beginner',
@@ -246,7 +246,7 @@ export function AdminDashboard() {
     <section className="mt-8 space-y-6">
       <div className="rounded-3xl bg-[#143f43] p-7 text-white sm:p-9">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b6ded0]">Administrator workspace</p><h1 className="mt-2 text-3xl font-bold">Content management</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#d5e9df]">Create and maintain lessons for all nine learning languages. Private answer keys are managed securely by the database.</p></div>
+          <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b6ded0]">Administrator workspace</p><h1 className="mt-2 text-3xl font-bold">Content management</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#d5e9df]">Create and maintain lessons for all ten learning languages. Private answer keys are managed securely by the database.</p></div>
           <BookOpenText size={34} className="text-[#c6ebdc]" />
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
