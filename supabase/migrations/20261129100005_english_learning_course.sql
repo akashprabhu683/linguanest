@@ -30,6 +30,48 @@ end;
 $$;
 revoke all on function private.handle_new_user() from public,anon,authenticated;
 
+
+-- Keep English permanent while switching only the one additional language.
+create or replace function public.switch_learning_language(p_language_code text)
+returns setof public.user_languages
+language plpgsql
+set search_path = ''
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_enrolment public.user_languages;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if p_language_code = 'en' then
+    raise exception 'English is your default course and cannot be switched here.' using errcode='22023';
+  end if;
+  if not exists(select 1 from public.languages l where l.code=p_language_code and l.is_active=true and l.code <> 'en') then
+    raise exception 'Language is unavailable' using errcode='22023';
+  end if;
+  select * into v_enrolment
+  from public.user_languages ul
+  where ul.user_id=v_user_id and ul.is_active=true and ul.language_code <> 'en'
+  for update;
+  if found and v_enrolment.language_code=p_language_code then
+    return next v_enrolment;
+    return;
+  end if;
+  update public.user_languages
+    set is_active=false,deactivated_at=now()
+    where user_id=v_user_id and is_active=true and language_code <> 'en';
+  insert into public.user_languages(user_id,language_code)
+    values(v_user_id,p_language_code)
+    returning * into v_enrolment;
+  return next v_enrolment;
+end;
+$;
+revoke all on function public.switch_learning_language(text) from public,anon,authenticated;
+grant execute on function public.switch_learning_language(text) to authenticated;
+
+
+
 with lesson_seed(category_code,slug,title,summary,body,sort_order,level,examples) as (
  values
  ('vocabulary','greetings-and-goodbyes','Greetings and goodbyes','Use common greetings and polite farewells.','Learn hello, good morning, good evening and goodbye. Notice when formal and informal expressions are appropriate.',1,'beginner',["Hello","Good morning","Good evening","Goodbye"]::jsonb),
@@ -319,6 +361,6 @@ values
 ('en','vocabulary','beginner','answer','a response to a question','AN-ser','noun','Write your answer clearly.','Write your answer clearly.',10,true),
 ('en','vocabulary','beginner','today','the present day','tuh-DAY','adverb','I have class today.','I have class today.',11,true),
 ('en','vocabulary','beginner','tomorrow','the day after today','tuh-MOR-oh','adverb','We will meet tomorrow.','We will meet tomorrow.',12,true)
-on conflict(language_code,term) do update set translation=excluded.translation,example_target=excluded.example_target,
+on conflict(language_code,level,term) do update set translation=excluded.translation,example_target=excluded.example_target,
  example_translation=excluded.example_translation,is_published=true,updated_at=now();
 
