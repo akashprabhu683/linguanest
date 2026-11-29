@@ -225,6 +225,18 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
 
   if (selectedLesson) {
     const sections = selectedLesson.content.sections ?? []
+    const categoryIndex = categories.findIndex(category => category.code === selectedLesson.category_code)
+    const categoryLessons = visibleLessons.filter(lesson => lesson.category_code === selectedLesson.category_code)
+    const nextLesson = categoryLessons.find(lesson => lesson.id !== selectedLesson.id && progress[lesson.id]?.status !== 'completed')
+    const categoryComplete = categoryLessons.length > 0 && categoryLessons.every(lesson => lesson.id === selectedLesson.id || progress[lesson.id]?.status === 'completed')
+    const nextCategory = categoryComplete
+      ? categories.find(category => category.code !== selectedLesson.category_code && (visibleLessons.some(lesson => lesson.category_code === category.code && progress[lesson.id]?.status !== 'completed')))
+      : undefined
+    const nextCategoryLesson = nextCategory
+      ? visibleLessons.find(lesson => lesson.category_code === nextCategory.code && progress[lesson.id]?.status !== 'completed')
+      : undefined
+    const nextLevel = selectedLevel === 'beginner' ? 'elementary' : selectedLevel === 'elementary' ? 'intermediate' : 'advanced'
+    const hasNextLevel = lessons.some(lesson => lesson.level === nextLevel)
     return (
       <section id="lesson-content-area" tabIndex={-1} className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-8">
         <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
@@ -268,7 +280,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
           ))}
         </div>
         {speechMessage && <p role="status" className="rounded-xl bg-[#fff7ed] px-4 py-3 text-sm text-[#8d4938]">{speechMessage}</p>}
-        {exercise && (
+        {exercise && !feedback?.lesson_completed && (
           <section id="lesson-exercise" tabIndex={-1} className="mt-8 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#28645c]"><Target size={17} /> Check your understanding</div><span className="text-xs font-bold text-[#3d554d]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
             <div className="mt-4" aria-label={`Question ${exerciseIndex + 1} of ${exercises.length}`}>
@@ -324,10 +336,45 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
               {feedback && <span className={'inline-flex items-center gap-2 text-sm font-semibold ' + (feedback.is_correct ? 'text-[#28645c]' : 'text-[#a34a37]')}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}
               {feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex((index) => index + 1); setAnswer(''); setMatchingAnswers({}); setOrderedWords([]); setFeedback(null); setShowHint(false) }} className="inline-flex items-center gap-2 rounded-full bg-[#28645c] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59]">Next question <ArrowRight size={16} /></button>}
             </div>
-            {feedback && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]')}><p>{feedback.explanation}</p>{feedback.lesson_completed && <p className="mt-2 font-bold">Lesson completed. Your progress has been saved.</p>}</div>}
+            {feedback && !feedback.lesson_completed && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]')}>
+              <p className="font-bold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p>
+              <p className="mt-1">{feedback.explanation}</p>
+              {!feedback.is_correct && exercise.hint && <p className="mt-2"><span className="font-bold">Hint:</span> {exercise.hint}</p>}
+              {!feedback.is_correct && <p className="mt-2 font-medium">Review the explanation, change your answer, and check again. Mistakes are part of learning.</p>}
+              {feedback.is_correct && <p className="mt-2 font-medium">You’ve got it. Continue to the next question.</p>}
+            </div>}
           </section>
         )}
-        {!exercise && !busy && <p className="mt-6 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#52665d]">This lesson has no exercise yet.</p>}
+        {feedback?.lesson_completed && (
+          <section className="mt-8 rounded-3xl border border-[#b9d9c8] bg-[#f0f8f2] p-6 sm:p-8" aria-live="polite">
+            <div className="flex items-start gap-4">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#d9eee0] text-[#216b55]"><CheckCircle size={28} weight="fill" /></span>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#28796a]">Lesson results</p>
+                <h3 className="mt-1 text-2xl font-bold text-[#173f38]">Congratulations — lesson complete!</h3>
+                <p className="mt-2 text-sm leading-6 text-[#3f5d52]">You answered {feedback.completed_exercises} out of {feedback.total_exercises} questions correctly. Your progress and rewards have been saved.</p>
+              </div>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-white p-4"><p className="text-xs font-semibold text-[#62766b]">Correct answers</p><p className="mt-1 text-2xl font-bold text-[#173f38] tabular-nums">{feedback.completed_exercises}/{feedback.total_exercises}</p></div>
+              <div className="rounded-xl bg-white p-4"><p className="text-xs font-semibold text-[#62766b]">Lesson accuracy</p><p className="mt-1 text-2xl font-bold text-[#173f38] tabular-nums">{feedback.total_exercises ? Math.round(feedback.completed_exercises / feedback.total_exercises * 100) : 100}%</p></div>
+              <div className="rounded-xl bg-white p-4"><p className="text-xs font-semibold text-[#62766b]">Progress</p><p className="mt-1 text-2xl font-bold text-[#173f38]">Saved</p></div>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              {nextLesson ? (
+                <button type="button" onClick={() => void openLesson(nextLesson)} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59] disabled:opacity-50">Next lesson <ArrowRight size={16} /></button>
+              ) : nextCategoryLesson ? (
+                <button type="button" onClick={() => void openLesson(nextCategoryLesson)} disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59] disabled:opacity-50">Category complete · Next: {nextCategory?.name} <ArrowRight size={16} /></button>
+              ) : hasNextLevel ? (
+                <button type="button" onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setSelectedLevel(nextLevel) }} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold capitalize text-white hover:bg-[#205b59]">Continue to {nextLevel} <ArrowRight size={16} /></button>
+              ) : (
+                <p className="rounded-xl bg-white px-4 py-3 text-sm font-semibold text-[#315d51]">You’ve completed all lessons currently available at this level. More learning stages will extend your course.</p>
+              )}
+              <button type="button" onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage('') }} className="rounded-full border border-[#b8d0c1] bg-white px-5 py-3 text-sm font-bold text-[#28564a] hover:bg-[#f7fbf7]">Back to learning paths</button>
+            </div>
+          </section>
+        )}
+        {!exercise && !busy && !feedback?.lesson_completed && <p className="mt-6 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#52665d]">This lesson has no exercise yet.</p>}
         
       </section>
     )
