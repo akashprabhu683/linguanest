@@ -130,3 +130,13 @@ See `docs/gamification.md` for reward values, streak rules, database protections
 - [x] Preserved existing lessons, learner progress, attempts, vocabulary progress, and XP history.
 - [x] Applied the French content migrations to the dedicated LinguaNest Supabase project and verified three beginner lessons per category, 48 new exercises, and 48 protected answer keys.
 - [ ] Local pull, typecheck/build, and French learner/admin browser acceptance.
+
+
+## Phase 18B — German beginner content expansion
+
+- [x] Added two new published beginner lessons in each of the six learning categories (12 new German lessons).
+- [x] Added four exercises per new lesson (48 new exercises), covering multiple choice, fill-in-the-blank, listening, matching, and sentence ordering.
+- [x] Added learner hints and protected expected answers/explanations for all 48 exercises.
+- [x] Preserved existing German lessons, learner progress, attempts, vocabulary progress, and XP history.
+- [x] Applied the migration to the dedicated LinguaNest Supabase project and verified three published beginner lessons per category, 48 new exercises, and 48 protected answer keys.
+- [ ] Local pull, typecheck/build, and German learner/admin browser acceptance.
