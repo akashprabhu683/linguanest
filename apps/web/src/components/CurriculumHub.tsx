@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, BookOpenText, CheckCircle, Clock, LockKey, Play, SpeakerHigh, Target } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowRight, CheckCircle, LockKey, Play, SpeakerHigh, Target } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
 import { useToast } from './ToastProvider'
@@ -214,7 +214,6 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
         const stageModules = modules.filter(module => module.stage_code === stage.stage_code)
         const stageLessons = stageModules.flatMap(module => moduleLessons[module.id] ?? [])
         const done = stageLessons.filter(lesson => progress[lesson.id]?.status === 'completed').length
-        const isActive = activeModule?.stage_code === stage.stage_code
         return <article key={stage.stage_code} className={`rounded-2xl border p-5 ${available ? 'border-[#9fc9b4] bg-white' : 'border-[#e2e8e2] bg-[#fafbf8]'}`}>
           <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">Stage {stage.sort_order} · {stage.proficiency_band}</p><h3 className="mt-2 text-lg font-bold">{languageStage?.display_title ?? stage.title}</h3><p className="mt-2 text-sm leading-6 text-[#52665d]">{languageStage?.description ?? stage.description}</p></div>{available ? <CheckCircle size={24} weight="fill" className="shrink-0 text-[#398078]"/> : <LockKey size={22} className="shrink-0 text-[#9aa79e]"/>}</div>
           <p className="mt-3 text-xs text-[#687970]">{stageNotes[stage.stage_code] ?? ''}</p>
