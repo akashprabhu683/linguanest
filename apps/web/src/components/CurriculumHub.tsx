@@ -1,0 +1,226 @@
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, ArrowRight, BookOpenText, CheckCircle, Clock, LockKey, Play, SpeakerHigh, Target } from '@phosphor-icons/react'
+import { supabase } from '../lib/supabase'
+import { speakText } from '../lib/speech'
+import { useToast } from './ToastProvider'
+
+type Stage = { stage_code: string; sort_order: number; title: string; description: string; proficiency_band: string; status: string }
+type LanguageStage = { stage_code: string; display_title: string; description: string; status: string }
+type Module = { id: string; stage_code: string; module_code: string; title: string; description: string; sort_order: number; status: string }
+type CurriculumLesson = { id: string; language_code: string; category_code: string; slug: string; level: string; title: string; summary: string; estimated_minutes: number; sort_order: number; content: { sections?: { heading: string; body: string; examples?: { target: string; translation: string }[] }[] } }
+type Exercise = { id: string; exercise_type: 'multiple_choice' | 'fill_blank' | 'listening'; prompt: string; options: string[]; hint: string | null; position: number }
+type Progress = { lesson_id: string; status: string }
+type Result = { is_correct: boolean; explanation: string; completed_exercises: number; total_exercises: number; lesson_completed: boolean; correct_answer?: unknown }
+
+const stageNotes: Record<string, string> = {
+  foundations: 'Start with letters, sounds, spelling and your first readable words.',
+  words: 'Grow useful vocabulary and learn how words work.',
+  'grammar-sentences': 'Build clear statements, questions and negative sentences.',
+  'reading-writing': 'Move from sentences to paragraphs and practical writing.',
+  communication: 'Practise listening, speaking and real-life conversations.',
+  'fluency-mastery': 'Develop confident, accurate and flexible communication.',
+}
+
+export function CurriculumHub({ languageCode }: { languageCode: string }) {
+  const { showError } = useToast()
+  const [stages, setStages] = useState<Stage[]>([])
+  const [languageStages, setLanguageStages] = useState<Record<string, LanguageStage>>({})
+  const [modules, setModules] = useState<Module[]>([])
+  const [moduleLessons, setModuleLessons] = useState<Record<string, CurriculumLesson[]>>({})
+  const [progress, setProgress] = useState<Record<string, Progress>>({})
+  const [loading, setLoading] = useState(true)
+  const [activeModule, setActiveModule] = useState<Module | null>(null)
+  const [activeLesson, setActiveLesson] = useState<CurriculumLesson | null>(null)
+  const [exercises, setExercises] = useState<Exercise[]>([])
+  const [exerciseIndex, setExerciseIndex] = useState(0)
+  const [answer, setAnswer] = useState('')
+  const [feedback, setFeedback] = useState<Result | null>(null)
+  const [showHint, setShowHint] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [speechMessage, setSpeechMessage] = useState('')
+
+  const exercise = exercises[exerciseIndex] ?? null
+  const lessonsForModule = activeModule ? moduleLessons[activeModule.id] ?? [] : []
+
+  async function loadCurriculum() {
+    if (!supabase) { setLoading(false); return }
+    setLoading(true)
+    try {
+      const [stageResult, languageStageResult] = await Promise.all([
+        supabase.from('curriculum_stages').select('stage_code,sort_order,title,description,proficiency_band,status').order('sort_order'),
+        supabase.from('curriculum_language_stages').select('stage_code,display_title,description,status').eq('language_code', languageCode),
+      ])
+      if (stageResult.error) throw stageResult.error
+      if (languageStageResult.error) throw languageStageResult.error
+      const stageRows = (stageResult.data ?? []) as Stage[]
+      const languageRows = (languageStageResult.data ?? []) as LanguageStage[]
+      setStages(stageRows)
+      const languageMap = Object.fromEntries(languageRows.map(row => [row.stage_code, row]))
+      setLanguageStages(languageMap)
+
+      const availableCodes = languageRows.filter(row => row.status === 'available').map(row => row.stage_code)
+      if (!availableCodes.length) {
+        setModules([])
+        setModuleLessons({})
+        setProgress({})
+        return
+      }
+      const { data: moduleData, error: moduleError } = await supabase.from('curriculum_modules')
+        .select('id,stage_code,module_code,title,description,sort_order,status')
+        .eq('language_code', languageCode).in('stage_code', availableCodes).eq('status', 'available').order('sort_order')
+      if (moduleError) throw moduleError
+      const moduleRows = (moduleData ?? []) as Module[]
+      setModules(moduleRows)
+      const moduleIds = moduleRows.map(row => row.id)
+      if (!moduleIds.length) {
+        setModuleLessons({})
+        setProgress({})
+        return
+      }
+      const { data: linkData, error: linkError } = await supabase.from('curriculum_module_lessons')
+        .select('module_id,lesson_id,sort_order').in('module_id', moduleIds).order('sort_order')
+      if (linkError) throw linkError
+      const links = (linkData ?? []) as { module_id: string; lesson_id: string; sort_order: number }[]
+      const lessonIds = links.map(link => link.lesson_id)
+      if (!lessonIds.length) {
+        setModuleLessons({})
+        setProgress({})
+        return
+      }
+      const [lessonResult, progressResult] = await Promise.all([
+        supabase.from('lessons').select('id,language_code,category_code,slug,level,title,summary,estimated_minutes,sort_order,content')
+          .eq('language_code', languageCode).eq('is_published', true).in('id', lessonIds),
+        supabase.from('lesson_progress').select('lesson_id,status').in('lesson_id', lessonIds),
+      ])
+      if (lessonResult.error) throw lessonResult.error
+      if (progressResult.error) throw progressResult.error
+      const lessonRows = (lessonResult.data ?? []) as CurriculumLesson[]
+      const byId = Object.fromEntries(lessonRows.map(lesson => [lesson.id, lesson]))
+      const grouped: Record<string, CurriculumLesson[]> = {}
+      for (const link of links) {
+        const lesson = byId[link.lesson_id]
+        if (!lesson) continue
+        grouped[link.module_id] ??= []
+        grouped[link.module_id].push(lesson)
+      }
+      setModuleLessons(grouped)
+      setProgress(Object.fromEntries(((progressResult.data ?? []) as Progress[]).map(item => [item.lesson_id, item])))
+    } catch (error) {
+      console.error('Curriculum load failed:', error)
+      showError('We couldn’t load the curriculum. Refresh the page and try again.', 'curriculum-map', 'Curriculum')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    setActiveModule(null)
+    setActiveLesson(null)
+    void loadCurriculum()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [languageCode])
+
+  async function openLesson(lesson: CurriculumLesson) {
+    if (!supabase) return
+    setBusy(true)
+    setAnswer('')
+    setFeedback(null)
+    setExerciseIndex(0)
+    setSpeechMessage('')
+    try {
+      const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
+      if (startError) throw startError
+      const { data, error } = await supabase.from('lesson_exercises')
+        .select('id,exercise_type,prompt,options,hint,position').eq('lesson_id', lesson.id).order('position')
+      if (error) throw error
+      setActiveLesson(lesson)
+      setExercises((data ?? []) as Exercise[])
+    } catch (error) {
+      console.error('Foundation lesson could not be opened:', error)
+      showError('This lesson could not be opened. Refresh and try again.', 'curriculum-map', 'Curriculum')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitAnswer() {
+    if (!supabase || !exercise || !answer.trim()) return
+    setBusy(true)
+    try {
+      const { data, error } = await supabase.rpc('submit_lesson_exercise', { p_exercise_id: exercise.id, p_answer: answer.trim() })
+      if (error) throw error
+      const result = (Array.isArray(data) ? data[0] : data) as Result
+      setFeedback(result)
+      setShowHint(false)
+      if (result.is_correct) window.dispatchEvent(new Event('linguanest:activity-updated'))
+      const ids = lessonsForModule.map(lesson => lesson.id)
+      const { data: rows } = await supabase.from('lesson_progress').select('lesson_id,status').in('lesson_id', ids)
+      setProgress(Object.fromEntries(((rows ?? []) as Progress[]).map(item => [item.lesson_id, item])))
+    } catch (error) {
+      console.error('Foundation answer submission failed:', error)
+      showError('We couldn’t check that answer. Please try again.', 'curriculum-map', 'Curriculum')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function play(target?: string) {
+    if (!activeLesson) return
+    const phrase = target ?? activeLesson.content.sections?.flatMap(section => section.examples ?? []).map(example => example.target).find(Boolean)
+    if (!phrase) return
+    const result = await speakText(phrase, activeLesson.language_code)
+    setSpeechMessage(result.ok ? '' : result.message)
+  }
+
+  const completedInModule = useMemo(() => lessonsForModule.filter(lesson => progress[lesson.id]?.status === 'completed').length, [lessonsForModule, progress])
+  const nextLesson = activeLesson ? lessonsForModule.find(lesson => lesson.id !== activeLesson.id && progress[lesson.id]?.status !== 'completed') : undefined
+
+  if (loading) return <section id="curriculum-map" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 text-sm text-[#52665d]">Loading your curriculum…</section>
+
+  if (activeLesson) return (
+    <section id="curriculum-map" className="mt-10 rounded-3xl border border-[#d8e4dc] bg-white p-6 sm:p-8">
+      <button type="button" onClick={() => { setActiveLesson(null); setExercises([]); setFeedback(null); setAnswer('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c]"><ArrowLeft size={17} /> Back to {activeModule?.title ?? 'module'}</button>
+      <p className="mt-6 text-xs font-bold uppercase tracking-wider text-[#398078]">Foundations · {languageCode.toUpperCase()}</p>
+      <h2 className="mt-2 text-2xl font-bold">{activeLesson.title}</h2>
+      <p className="mt-2 text-sm leading-6 text-[#52665d]">{activeLesson.summary}</p>
+      <div className="mt-6 space-y-4">
+        {(activeLesson.content.sections ?? []).map((section, index) => <article key={section.heading + index} className="rounded-2xl bg-[#f7f8f5] p-5">
+          <h3 className="font-bold">{section.heading}</h3>
+          <p className="mt-2 text-sm leading-7 text-[#52616b]">{section.body}</p>
+          {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map(example => <div key={example.target} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3"><div className="flex items-center gap-2"><span className="text-lg font-bold">{example.target}</span><button type="button" onClick={() => void play(example.target)} aria-label={`Hear ${example.target}`} className="rounded-full p-2 text-[#398078]"><SpeakerHigh size={17}/></button></div><span className="text-sm text-[#52665d]">{example.translation}</span></div>)}</div> : null}
+        </article>)}
+      </div>
+      {speechMessage && <p role="status" className="mt-4 text-sm text-[#8d4938]">{speechMessage}</p>}
+      {exercise && !feedback?.lesson_completed && <section className="mt-7 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5">
+        <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-xs font-bold uppercase text-[#28645c]"><Target size={16}/> Practice</span><span className="text-xs font-semibold">Question {exerciseIndex + 1} of {exercises.length}</span></div>
+        <h3 className="mt-4 text-lg font-bold">{exercise.prompt}</h3>
+        {exercise.hint && <div className="mt-3"><button type="button" onClick={() => setShowHint(value => !value)} className="text-sm font-semibold text-[#28645c] underline">{showHint ? 'Hide hint' : 'Show hint'}</button>{showHint && <p className="mt-2 rounded-xl bg-[#eef5ef] p-3 text-sm">{exercise.hint}</p>}</div>}
+        {exercise.exercise_type === 'listening' && <button type="button" onClick={() => void play()} className="mt-4 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold"><Play size={15}/> Play sound</button>}
+        {exercise.options.length ? <div className="mt-4 grid gap-2 sm:grid-cols-2">{exercise.options.map(option => <button key={option} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setAnswer(option)} className={`rounded-xl border px-4 py-3 text-left text-sm font-semibold ${answer === option ? 'border-[#398078] bg-[#eaf5ed]' : 'border-[#e2e9e2] bg-white'}`}>{option}</button>)}</div> : <input value={answer} onChange={event => setAnswer(event.target.value)} disabled={Boolean(feedback?.is_correct) || busy} placeholder="Type your answer" className="mt-4 w-full rounded-xl border px-4 py-3"/>}
+        <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void submitAnswer()} disabled={!answer.trim() || busy || Boolean(feedback?.is_correct)} className="rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'}</button>{feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex(value => value + 1); setAnswer(''); setFeedback(null); setShowHint(false) }} className="rounded-full bg-[#28645c] px-5 py-3 text-sm font-bold text-white">Next question <ArrowRight size={16}/></button>}</div>
+        {feedback && !feedback.lesson_completed && <div className={`mt-4 rounded-xl p-4 text-sm leading-6 ${feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]'}`}><p className="font-bold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p><p className="mt-1">{feedback.explanation}</p>{!feedback.is_correct && feedback.correct_answer !== undefined && <p className="mt-2"><strong>Correct answer:</strong> {String(feedback.correct_answer)}</p>}{!feedback.is_correct && exercise.hint && <p className="mt-2">Hint: {exercise.hint}</p>}</div>}
+      </section>}
+      {feedback?.lesson_completed && <section className="mt-7 rounded-2xl border border-[#b9d9c8] bg-[#f0f8f2] p-6" aria-live="polite"><p className="text-xs font-bold uppercase tracking-wider text-[#28796a]">Lesson results</p><h3 className="mt-2 text-2xl font-bold text-[#173f38]">Congratulations — you did it!</h3><p className="mt-2 text-sm leading-6 text-[#3f5d52]">You answered {feedback.completed_exercises} of {feedback.total_exercises} questions correctly. Your progress has been saved.</p><div className="mt-5 flex flex-wrap gap-3">{nextLesson ? <button type="button" onClick={() => void openLesson(nextLesson)} className="rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white">Next lesson <ArrowRight size={16}/></button> : <button type="button" onClick={() => { setActiveLesson(null); setActiveModule(null); setFeedback(null); void loadCurriculum() }} className="rounded-full bg-[#143f43] px-5 py-3 text-sm font-bold text-white">Back to curriculum <ArrowRight size={16}/></button>}</div></section>}
+      {!exercise && <p className="mt-6 text-sm text-[#64776d]">Practice activities for this lesson are being prepared.</p>}
+    </section>
+  )
+
+  return <section id="curriculum-map" className="mt-10 scroll-mt-28">
+    <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Your long-term learning route</p><h2 className="mt-1 text-2xl font-bold">Curriculum map</h2><p className="mt-2 text-sm text-[#52665d]">A complete path from your first letters to confident communication.</p></div><span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#4e625a]">{languageCode.toUpperCase()} course</span></div>
+    <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      {stages.map(stage => {
+        const languageStage = languageStages[stage.stage_code]
+        const available = languageStage?.status === 'available'
+        const stageModules = modules.filter(module => module.stage_code === stage.stage_code)
+        const stageLessons = stageModules.flatMap(module => moduleLessons[module.id] ?? [])
+        const done = stageLessons.filter(lesson => progress[lesson.id]?.status === 'completed').length
+        const isActive = activeModule?.stage_code === stage.stage_code
+        return <article key={stage.stage_code} className={`rounded-2xl border p-5 ${available ? 'border-[#9fc9b4] bg-white' : 'border-[#e2e8e2] bg-[#fafbf8]'}`}>
+          <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">Stage {stage.sort_order} · {stage.proficiency_band}</p><h3 className="mt-2 text-lg font-bold">{languageStage?.display_title ?? stage.title}</h3><p className="mt-2 text-sm leading-6 text-[#52665d]">{languageStage?.description ?? stage.description}</p></div>{available ? <CheckCircle size={24} weight="fill" className="shrink-0 text-[#398078]"/> : <LockKey size={22} className="shrink-0 text-[#9aa79e]"/>}</div>
+          <p className="mt-3 text-xs text-[#687970]">{stageNotes[stage.stage_code] ?? ''}</p>
+          {available ? <div className="mt-4 border-t border-[#edf0eb] pt-3"><div className="flex items-center justify-between text-xs font-semibold text-[#52665d]"><span>{stageModules.length} modules</span><span>{done}/{stageLessons.length} lessons complete</span></div>{stageModules.length ? stageModules.map(module => <div key={module.id} className="mt-3 rounded-xl border border-[#e3eae3] bg-[#fbfcf9] p-3"><div className="flex items-center justify-between gap-2"><div><p className="font-semibold text-[#20383a]">{module.title}</p><p className="mt-1 text-xs text-[#64776d]">{module.description}</p></div><span className="text-xs font-semibold text-[#52665d]">{(moduleLessons[module.id] ?? []).filter(lesson => progress[lesson.id]?.status === 'completed').length}/{(moduleLessons[module.id] ?? []).length}</span></div>{(moduleLessons[module.id] ?? []).map(lesson => <button key={lesson.id} type="button" onClick={() => { setActiveModule(module); void openLesson(lesson) }} disabled={busy} className="mt-2 flex w-full items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 text-left text-sm hover:bg-[#eef5ef]"><span>{lesson.title}</span>{progress[lesson.id]?.status === 'completed' ? <CheckCircle size={17} weight="fill" className="text-[#398078]"/> : <ArrowRight size={16}/>}</button>)}</div>) : <p className="mt-3 text-sm text-[#64776d]">Lessons are being prepared for this stage.</p>}</div> : <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#f0f2ed] px-3 py-2 text-xs font-semibold text-[#65746b]">{languageStage?.status === 'in_development' ? 'In development' : 'Coming later'}</p>}
+        </article>
+      })}
+    </div>
+  </section>
+}
