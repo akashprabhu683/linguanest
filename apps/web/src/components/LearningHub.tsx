@@ -26,10 +26,30 @@ type Progress = {
 }
 type SubmissionResult = {
   is_correct: boolean; explanation: string; completed_exercises: number
-  total_exercises: number; lesson_completed: boolean
+  total_exercises: number; lesson_completed: boolean; correct_answer?: unknown
 }
 
 const categoryIcons = [Target, BookOpenText, ArrowRight, SpeakerHigh, BookOpenText, Headphones]
+
+function formatCorrectAnswer(value: unknown): string {
+  if (typeof value === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(value)
+      if (Array.isArray(parsed)) return parsed.map(String).join(' ')
+      if (parsed && typeof parsed === 'object') {
+        return Object.entries(parsed as Record<string, unknown>).map(([key, answer]) => `${key} → ${String(answer)}`).join(' · ')
+      }
+    } catch {
+      return value
+    }
+    return value
+  }
+  if (Array.isArray(value)) return value.map(String).join(' ')
+  if (value && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).map(([key, answer]) => `${key} → ${String(answer)}`).join(' · ')
+  }
+  return value == null ? '' : String(value)
+}
 
 function friendlyLearningError(error: unknown, fallback: string): string {
   const candidate = error as { message?: unknown; code?: unknown }
@@ -339,6 +359,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             {feedback && !feedback.lesson_completed && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]')}>
               <p className="font-bold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p>
               <p className="mt-1">{feedback.explanation}</p>
+              {!feedback.is_correct && feedback.correct_answer !== undefined && <p className="mt-2 rounded-lg bg-white/80 px-3 py-2"><span className="font-bold">Correct answer:</span> <span dir="auto">{formatCorrectAnswer(feedback.correct_answer)}</span></p>}
               {!feedback.is_correct && exercise.hint && <p className="mt-2"><span className="font-bold">Hint:</span> {exercise.hint}</p>}
               {!feedback.is_correct && <p className="mt-2 font-medium">Review the explanation, change your answer, and check again. Mistakes are part of learning.</p>}
               {feedback.is_correct && <p className="mt-2 font-medium">You’ve got it. Continue to the next question.</p>}
