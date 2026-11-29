@@ -54,3 +54,12 @@ Repeated incorrect attempts award no XP. Repeating a correct exercise does not a
 - [x] Cross-user isolation checked as part of the acceptance run.
 
 Transactional reward tests were rolled back; no synthetic XP or learning progress was retained in the live database.
+
+## Daily challenges
+
+- Three daily tasks are generated independently for each learner and learning language: complete one lesson, answer five exercises correctly, and review five vocabulary items.
+- Each completed task awards 15 bonus XP. Challenge completion and reward events are unique per learner, language, India-local date and challenge.
+- Progress is calculated from completed lesson records, correct exercise attempts and vocabulary review timestamps. The browser cannot submit progress or claim rewards.
+- The `get_daily_challenges` RPC verifies authentication and active additional-language enrolment (English remains available by default), calculates the current Asia/Kolkata date, updates progress and writes completion rewards through the private XP ledger function.
+- `daily_challenge_progress` has RLS enabled and owner-only SELECT access. Browser roles have no direct write privileges. The RPC is SECURITY DEFINER because it performs server-verified writes; it explicitly checks `auth.uid()` and language access.
+- The learner rewards dashboard refreshes challenge progress alongside the XP summary after learning activity and displays progress, completion and reward amounts.
