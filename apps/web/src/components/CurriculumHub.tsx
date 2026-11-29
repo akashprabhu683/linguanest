@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle, LockKey, Play, SpeakerHigh, Target } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
@@ -172,7 +172,6 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
     setSpeechMessage(result.ok ? '' : result.message)
   }
 
-  const completedInModule = useMemo(() => lessonsForModule.filter(lesson => progress[lesson.id]?.status === 'completed').length, [lessonsForModule, progress])
   const nextLesson = activeLesson ? lessonsForModule.find(lesson => lesson.id !== activeLesson.id && progress[lesson.id]?.status !== 'completed') : undefined
 
   if (loading) return <section id="curriculum-map" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 text-sm text-[#52665d]">Loading your curriculum…</section>
