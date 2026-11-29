@@ -119,12 +119,28 @@ export default function App() {
     const sectionIds = ['overview', 'progress-analytics', 'gamification-hub', 'learning-paths', 'vocabulary-area', 'my-languages']
     const sections = sectionIds.map(id => document.getElementById(id)).filter((element): element is HTMLElement => Boolean(element))
     if (!sections.length) return
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-      if (visible) setActiveSection(visible.target.id)
-    }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, 0.15, 0.35, 0.6] })
-    sections.forEach(section => observer.observe(section))
-    return () => observer.disconnect()
+
+    // Use section position rather than intersection ratio. Tall sections can remain
+    // active while scrolling, and the final section activates at the bottom of the page.
+    const updateActiveSection = () => {
+      const activationLine = Math.max(150, window.innerHeight * 0.28)
+      let current = sections[0]
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= activationLine) current = section
+        else break
+      }
+      const atPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 12
+      if (atPageEnd) current = sections[sections.length - 1]
+      setActiveSection(current.id)
+    }
+
+    updateActiveSection()
+    window.addEventListener('scroll', updateActiveSection, { passive: true })
+    window.addEventListener('resize', updateActiveSection)
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection)
+      window.removeEventListener('resize', updateActiveSection)
+    }
   }, [session, activePage, workspace, selectedCourseCode, active?.language_code])
 
   useEffect(() => {
