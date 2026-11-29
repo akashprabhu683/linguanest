@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 
 type Achievement = { code: string; title: string; description: string; unlocked: boolean; threshold: number }
+type DailyChallenge = { code: string; title: string; description: string; progress: number; target: number; reward_xp: number; completed: boolean }
 type Summary = {
   language_code: string
   total_xp: number
@@ -21,6 +22,8 @@ type Summary = {
 export function GamificationHub({ languageCode }: { languageCode: string }) {
   const { showError } = useToast()
   const [summary, setSummary] = useState<Summary | null>(null)
+  const [challenges, setChallenges] = useState<DailyChallenge[]>([])
+  const [challengeDate, setChallengeDate] = useState('')
   const [loading, setLoading] = useState(Boolean(languageCode))
   const [savingGoal, setSavingGoal] = useState(false)
 
@@ -30,12 +33,23 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
       setLoading(false)
       return
     }
-    const { data, error } = await supabase.rpc('get_gamification_summary', { p_language_code: languageCode })
-    if (error) {
+    const [summaryResult, challengeResult] = await Promise.all([
+      supabase.rpc('get_gamification_summary', { p_language_code: languageCode }),
+      supabase.rpc('get_daily_challenges', { p_language_code: languageCode }),
+    ])
+    if (summaryResult.error) {
       showError('We couldn’t load your rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
       setSummary(null)
     } else {
-      setSummary(data as unknown as Summary)
+      setSummary(summaryResult.data as unknown as Summary)
+    }
+    if (challengeResult.error) {
+      showError('We couldn’t load today’s challenges. Refresh the page and try again.', 'daily-challenges', 'Daily challenges')
+      setChallenges([])
+    } else {
+      const payload = challengeResult.data as { challenges?: DailyChallenge[]; challenge_date?: string }
+      setChallenges(payload?.challenges ?? [])
+      setChallengeDate(payload?.challenge_date ?? '')
     }
     setLoading(false)
   }, [languageCode, showError])
@@ -114,6 +128,32 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#398078]" style={{ width: summary.daily_goal_percent + '%' }} /></div>
             </article>
           </div>
+          <section id="daily-challenges" className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Daily challenges</p>
+                <h3 className="mt-1 text-xl font-bold">Small tasks. Extra rewards.</h3>
+                <p className="mt-1 text-sm text-[#8a9993]">Complete today’s tasks to earn bonus XP. Progress resets at midnight IST.</p>
+              </div>
+              {challengeDate && <span className="rounded-full bg-[#f2f6f1] px-3 py-1.5 text-xs font-semibold text-[#526a65]">{challengeDate} · IST</span>}
+            </div>
+            <div className="mt-5 grid gap-3 md:grid-cols-3">
+              {challenges.map((challenge) => {
+                const percent = Math.min(100, Math.round((challenge.progress / challenge.target) * 100))
+                return <article key={challenge.code} className={'rounded-2xl border p-4 ' + (challenge.completed ? 'border-[#cfe2d6] bg-[#f4faf5]' : 'border-[#e7ebe5] bg-[#fcfdfa]')}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div><h4 className="text-sm font-bold">{challenge.title}</h4><p className="mt-1 min-h-10 text-xs leading-5 text-[#71817b]">{challenge.description}</p></div>
+                    <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#398078]">+{challenge.reward_xp} XP</span>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between text-xs font-semibold text-[#667873]">
+                    <span>{challenge.progress} / {challenge.target}</span>
+                    <span>{challenge.completed ? 'Completed' : percent + '%'}</span>
+                  </div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#398078] transition-all" style={{ width: percent + '%' }} /></div>
+                </article>
+              })}
+            </div>
+          </section>
           <div className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
             <section id="daily-xp-goal" className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
               <div className="flex items-center gap-3"><Target size={22} className="text-[#398078]" /><div><h3 className="font-bold">Daily XP goal</h3><p className="text-xs text-[#8a9993]">Choose a target for this language</p></div></div>
