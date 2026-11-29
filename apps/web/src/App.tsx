@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   ArrowRight, BookOpenText, CheckCircle, GlobeHemisphereWest, GraduationCap,
-  LockKey, SignOut, Sparkle,
+  LockKey, SignOut, Sparkle, UserCircle, List, X,
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
 import { LearningHub } from './components/LearningHub'
@@ -77,7 +77,12 @@ export default function App() {
   const [showLanguagePicker, setShowLanguagePicker] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [workspace, setWorkspace] = useState<'learner' | 'admin'>('learner')
+  const [activePage, setActivePage] = useState<'learning' | 'account'>('learning')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [clockNow, setClockNow] = useState(Date.now())
   const userId = session?.user.id
+  const expirySeconds = session?.expires_at ? Math.max(0, session.expires_at - Math.floor(clockNow / 1000)) : null
+  const expiryLabel = expirySeconds === null ? 'Unavailable' : [Math.floor(expirySeconds / 3600), Math.floor((expirySeconds % 3600) / 60), expirySeconds % 60].map(value => String(value).padStart(2, '0')).join(':')
 
   useEffect(() => {
     if (!supabase) {
@@ -89,10 +94,16 @@ export default function App() {
       if (!mounted) return
       if (sessionError) showError(friendlyAppError(sessionError, 'We couldn’t restore your session. Please sign in again.'), 'auth-form', 'Sign-in form')
       setSession(data.session)
+      setClockNow(Date.now())
       setAuthReady(true)
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
+      setClockNow(Date.now())
+      if (!nextSession) {
+        setActivePage('learning')
+        setMobileMenuOpen(false)
+      }
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       setMessage('')
     })
@@ -103,6 +114,12 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (!session) return
+    const timer = window.setInterval(() => setClockNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [session?.access_token, session?.expires_at])
+
+  useEffect(() => {
     if (!userId || !supabase) {
       setSelectedCourseCode('en')
       setLanguages([])
@@ -111,6 +128,8 @@ export default function App() {
       setPreferences({ preferred_level: 'beginner', autoplay_pronunciation: false })
       setIsAdmin(false)
       setWorkspace('learner')
+      setActivePage('learning')
+      setMobileMenuOpen(false)
       return
     }
     let cancelled = false
@@ -279,7 +298,7 @@ export default function App() {
             <span className="grid size-10 place-items-center rounded-2xl bg-[#143f43] text-[#d5f0e6]"><BookOpenText size={22} weight="bold" /></span>
             <span className="text-xl">LinguaNest</span>
           </a>
-          {session && <div id="account-actions" tabIndex={-1} className="flex items-center gap-3"><span className="hidden text-sm text-[#687875] sm:inline">{profileName || session.user.email}</span><button onClick={() => void signOut()} disabled={busy} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold hover:bg-[#f2f5ef] disabled:opacity-50"><SignOut size={17} /> Sign out</button></div>}
+          {session && <div id="account-actions" tabIndex={-1} className="flex items-center gap-2 sm:gap-3"><div className="hidden rounded-xl bg-[#f0f5f0] px-3 py-2 text-right sm:block"><p className="text-[11px] font-bold uppercase tracking-wide text-[#398078]">Session active</p><p className="font-mono text-sm font-bold tabular-nums text-[#284e49]">{expiryLabel}</p><p className="text-[10px] text-[#71817b]">Token expiry · auto-refresh enabled</p></div><span className="hidden max-w-36 truncate text-sm text-[#687875] md:inline">{profileName || session.user.email}</span><button onClick={() => setMobileMenuOpen(value => !value)} aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileMenuOpen} className="grid size-10 place-items-center rounded-xl border border-[#d7dfd9] bg-white lg:hidden">{mobileMenuOpen ? <X size={20} /> : <List size={20} />}</button><button onClick={() => void signOut()} disabled={busy} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-3 py-2 text-sm font-semibold hover:bg-[#f2f5ef] disabled:opacity-50 sm:px-4"><SignOut size={17} /> <span className="hidden sm:inline">Sign out</span></button></div>}
           {!session && <span className="text-sm text-[#75817f]">Learn. Practice. Communicate.</span>}
         </div>
       </header>
@@ -329,19 +348,25 @@ export default function App() {
         </section>
       ) : (
         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-7 sm:px-8 lg:grid-cols-[230px_minmax(0,1fr)] lg:py-10">
-          <aside className="lg:sticky lg:top-24 lg:h-fit">
-            <p className="mb-3 px-3 text-xs font-bold uppercase tracking-[0.16em] text-[#8a9993]">Workspace</p>
-            <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
-              {isAdmin ? <>
-                <button onClick={() => setWorkspace('admin')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Admin content</button>
-                <button onClick={() => setWorkspace('learner')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Learner view</button>
-              </> : [['Overview', '#overview'], ['Learning rewards', '#gamification-hub'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['Profile & preferences', '#profile-settings']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
-            </nav>
-            <div className="mt-7 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your courses</p><button onClick={() => setSelectedCourseCode('en')} className={`mt-3 flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-semibold ${currentCourseCode === 'en' ? 'bg-[#eaf5ed] text-[#28645c]' : 'text-[#526a65]'}`}><span>🇬🇧</span> English <span className="ml-auto text-xs">Default</span></button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} className={`mt-2 flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-semibold ${currentCourseCode === activeLanguage.code ? 'bg-[#eaf5ed] text-[#28645c]' : 'text-[#526a65]'}`}><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs">Additional</span></button>}</div>
+          <aside className={`lg:sticky lg:top-24 lg:h-fit ${mobileMenuOpen ? 'block' : 'hidden lg:block'}`}>
+            <div className="rounded-2xl border border-[#e2e9e1] bg-white p-3 lg:border-0 lg:bg-transparent lg:p-0">
+              <p className="mb-3 px-3 pt-2 text-xs font-bold uppercase tracking-[0.16em] text-[#8a9993]">Workspace</p>
+              <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+                {isAdmin && <>
+                  <button onClick={() => { setWorkspace('admin'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`rounded-xl px-4 py-3 text-left text-sm font-semibold ${workspace === 'admin' && activePage === 'learning' ? 'bg-[#eaf5ed] text-[#143f43]' : 'text-[#526a65] hover:bg-[#f5f7f3]'}`}>Admin content</button>
+                  <button onClick={() => { setWorkspace('learner'); setActivePage('learning'); setMobileMenuOpen(false) }} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-[#f5f7f3]">Learner view</button>
+                </>}
+                {activePage === 'learning' ? [['Overview', '#overview'], ['Learning rewards', '#gamification-hub'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-[#f5f7f3] hover:text-[#143f43]">{label}</a>) : null}
+                <button onClick={() => { setActivePage('account'); setWorkspace('learner'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold ${activePage === 'account' ? 'bg-[#eaf5ed] text-[#143f43]' : 'text-[#526a65] hover:bg-[#f5f7f3]'}`}><UserCircle size={18} /> Account settings</button>
+                {activePage === 'account' && <button onClick={() => { setActivePage('learning'); setMobileMenuOpen(false) }} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-[#f5f7f3]">Back to learning</button>}
+              </nav>
+              {activePage === 'learning' && <div className="mt-4 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your courses</p><button onClick={() => setSelectedCourseCode('en')} className={`mt-3 flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-semibold ${currentCourseCode === 'en' ? 'bg-[#eaf5ed] text-[#28645c]' : 'text-[#526a65]'}`}><span>🇬🇧</span> English <span className="ml-auto text-xs">Default</span></button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} className={`mt-2 flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-semibold ${currentCourseCode === activeLanguage.code ? 'bg-[#eaf5ed] text-[#28645c]' : 'text-[#526a65]'}`}><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs">Additional</span></button>}</div>}
+            </div>
+            {session && <div className="mt-4 rounded-2xl border border-[#e2e9e1] bg-white p-4"><div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Current session</p><span className="size-2 rounded-full bg-[#398078]" /></div><p className="mt-2 text-sm font-semibold text-[#284e49]">Authenticated</p><p className="mt-1 text-xs text-[#71817b]">Access token expires in</p><p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#143f43]">{expiryLabel}</p><p className="mt-2 text-[11px] leading-4 text-[#8a9993]">Supabase refreshes the token automatically while the session remains valid.</p></div>}
           </aside>
 
           <section className="min-w-0">
-            {isAdmin && workspace === 'admin' ? <AdminDashboard /> : <>
+            {activePage === 'account' ? <ProfileSettings session={session} displayName={profileName} preferences={preferences} onProfileUpdated={setProfileName} onPreferencesUpdated={setPreferences} /> : isAdmin && workspace === 'admin' ? <AdminDashboard /> : <>
             <section id="overview" className="overflow-hidden rounded-[2rem] bg-[#143f43] p-7 text-white sm:p-10">
               <div className="flex flex-wrap items-start justify-between gap-5">
                 <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b6ded0]">Your learning space</p><h1 className="mt-3 text-3xl font-bold sm:text-4xl">Welcome back{profileName ? `, ${profileName}` : ''}.</h1><p className="mt-3 max-w-2xl leading-7 text-[#d5e9df]">Small, consistent practice builds lasting language skills. Pick up where your learning journey begins.</p></div>
@@ -358,8 +383,6 @@ export default function App() {
             {message && <p role="status" className="mt-5 rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
 
             {showLanguagePicker && <section className="mt-6 rounded-3xl border border-[#dce8df] bg-white p-6"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">Language selection</p><h2 className="mt-1 text-xl font-bold">Choose one additional language</h2></div><button onClick={() => setShowLanguagePicker(false)} className="rounded-full px-3 py-2 text-sm font-semibold text-[#526a65] hover:bg-[#f2f5ef]">Close</button></div>{loadingLearning ? <p className="mt-5 text-sm text-[#64716e]">Loading languages…</p> : <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{languages.map((language) => { const selected = active?.language_code === language.code; return <button key={language.code} onClick={() => void chooseLanguage(language.code)} disabled={busy || selected} aria-pressed={selected} className={`rounded-2xl border p-4 text-left transition disabled:opacity-60 ${selected ? 'border-[#398078] bg-[#eaf5ed]' : 'border-[#e4e9e1] bg-[#fcfdfa] hover:border-[#9ac8b6]'}`}><div className="flex items-center justify-between"><span className="text-xl">{languageFlags[language.code] ?? '🌐'}</span>{selected && <CheckCircle size={20} weight="fill" className="text-[#398078]" />}</div><p className="mt-3 font-bold">{language.name}</p><p className="text-sm text-[#75817f]">{language.native_name}</p><p className="mt-3 text-xs font-semibold text-[#28645c]">{selected ? 'Currently learning' : 'Switch language'} →</p></button>})}</div>}</section>}
-
-            <ProfileSettings session={session} displayName={profileName} preferences={preferences} onProfileUpdated={setProfileName} onPreferencesUpdated={setPreferences} />
 
             <section className="mt-8 rounded-3xl border border-[#dce8df] bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">Selected learning course</p><h2 className="mt-1 text-xl font-bold">{currentCourseName}</h2><p className="mt-1 text-sm text-[#71817b]">Progress, vocabulary and rewards are stored separately for each course.</p></div><div className="flex flex-wrap gap-2"><button onClick={() => setSelectedCourseCode('en')} aria-pressed={currentCourseCode === 'en'} className={`rounded-full px-4 py-2 text-sm font-semibold ${currentCourseCode === 'en' ? 'bg-[#143f43] text-white' : 'border border-[#d7dfd9] text-[#526a65]'}`}>🇬🇧 English</button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} aria-pressed={currentCourseCode === activeLanguage.code} className={`rounded-full px-4 py-2 text-sm font-semibold ${currentCourseCode === activeLanguage.code ? 'bg-[#143f43] text-white' : 'border border-[#d7dfd9] text-[#526a65]'}`}>{languageFlags[activeLanguage.code] ?? '🌐'} {activeLanguage.name}</button>}</div></div></section>
 
