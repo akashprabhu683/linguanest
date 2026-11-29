@@ -138,4 +138,4 @@ See `docs/gamification.md` for reward values, streak rules, database protections
 - [x] Added learner hints and protected expected answers/explanations for all 48 exercises.
 - [x] Preserved existing German lessons, learner progress, attempts, vocabulary progress, and XP history.
 - [x] Applied the migration to the dedicated LinguaNest Supabase project and verified three published beginner lessons per category, 48 new exercises, and 48 protected answer keys.
-- [ ] Local pull, typecheck/build, and German learner/admin browser acceptance.
+- [x] Local pull, typecheck/build, and German learner/admin browser acceptance passed; learner confirmed all 18 beginner lessons, all 12 new lessons, five exercise formats, hints, retries, progress persistence, and admin content visibility.
