@@ -245,7 +245,6 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
 
   if (selectedLesson) {
     const sections = selectedLesson.content.sections ?? []
-    const categoryIndex = categories.findIndex(category => category.code === selectedLesson.category_code)
     const categoryLessons = visibleLessons.filter(lesson => lesson.category_code === selectedLesson.category_code)
     const nextLesson = categoryLessons.find(lesson => lesson.id !== selectedLesson.id && progress[lesson.id]?.status !== 'completed')
     const categoryComplete = categoryLessons.length > 0 && categoryLessons.every(lesson => lesson.id === selectedLesson.id || progress[lesson.id]?.status === 'completed')
