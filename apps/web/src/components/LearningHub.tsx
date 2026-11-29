@@ -345,6 +345,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       {visibleLessons.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-dashed border-[#cbd9ce] bg-white p-7 text-sm leading-6 text-[#52665d]">No published lessons are available at this level yet. Choose another level or check back when more lessons are added.</div>
       ) : (
+        <>
         <div className="mt-5 rounded-2xl border border-[#d8e4dc] bg-[#f8fbf8] p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#28645c]">Your learning route</p><p className="mt-1 text-sm font-semibold text-[#29433e]">Move through each category checkpoint</p></div><span className="text-xs font-bold text-[#315d51]">{categories.filter(category => { const items = visibleLessons.filter(lesson => lesson.category_code === category.code); return items.length > 0 && items.every(lesson => progress[lesson.id]?.status === 'completed') }).length} / {categories.length} categories complete</span></div>
           <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
@@ -376,6 +377,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             )
           })}
         </div>
+        </>
       )}
     </section>
   )
