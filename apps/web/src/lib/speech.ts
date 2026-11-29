@@ -1,4 +1,5 @@
 const speechLocales: Record<string, string> = {
+  en: 'en-US',
   fr: 'fr-FR',
   de: 'de-DE',
   es: 'es-ES',
