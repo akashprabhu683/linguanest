@@ -55,11 +55,16 @@ begin
   end if;
   insert into public.gamification_settings(user_id, language_code)
   values (p_user_id, p_language_code) on conflict do nothing;
-  if p_source_type in ('vocabulary','challenge') then
+  if p_source_type = 'vocabulary' then
     insert into public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date, xp)
     values (p_user_id, p_language_code, p_source_type, p_source_id, p_event_date, p_xp)
     on conflict (user_id, language_code, source_type, source_id, event_date)
-      where source_type in ('vocabulary','challenge') do nothing;
+      where source_type = 'vocabulary' do nothing;
+  elsif p_source_type = 'challenge' then
+    insert into public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date, xp)
+    values (p_user_id, p_language_code, p_source_type, p_source_id, p_event_date, p_xp)
+    on conflict (user_id, language_code, source_type, source_id, event_date)
+      where source_type = 'challenge' do nothing;
   else
     insert into public.gamification_xp_events(user_id, language_code, source_type, source_id, event_date, xp)
     values (p_user_id, p_language_code, p_source_type, p_source_id, p_event_date, p_xp)
