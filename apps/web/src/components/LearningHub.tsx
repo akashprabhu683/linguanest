@@ -113,6 +113,10 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   }, [languageCode, onCompletedCountChange])
 
   const visibleLessons = useMemo(() => lessons.filter((lesson) => lesson.level === selectedLevel), [lessons, selectedLevel])
+  const activeCategoryCode = selectedLesson?.category_code ?? categories.find(category => {
+    const categoryLessons = visibleLessons.filter(lesson => lesson.category_code === category.code)
+    return categoryLessons.length > 0 && !categoryLessons.every(lesson => progress[lesson.id]?.status === 'completed')
+  })?.code ?? categories[0]?.code
 
   const lessonsByCategory = useMemo(() => {
     const grouped: Record<string, Lesson[]> = {}
@@ -217,7 +221,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     }
   }
 
-  if (loading) return <section className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-8 text-sm text-[#71817b]">Loading your lessons…</section>
+  if (loading) return <section className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-8 text-sm text-[#52665d]">Loading your lessons…</section>
 
   if (selectedLesson) {
     const sections = selectedLesson.content.sections ?? []
@@ -226,13 +230,28 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c] hover:underline">
           <ArrowLeft size={17} /> Back to learning paths
         </button>
+        <div className="mt-6 rounded-2xl border border-[#d8e4dc] bg-[#f8fbf8] p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#28645c]">Learning journey</p><p className="mt-1 text-sm font-semibold text-[#29433e]">Category {Math.max(1, categories.findIndex(category => category.code === selectedLesson.category_code) + 1)} of {categories.length} · {categories.find(category => category.code === selectedLesson.category_code)?.name ?? 'Current category'}</p></div><span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#315d51]">{exercises.length ? `${exerciseIndex + (feedback?.is_correct ? 1 : 0)} / ${exercises.length} questions cleared` : 'Lesson in progress'}</span></div>
+          <div className="mt-4 flex items-center gap-1.5">
+            {categories.map((category, index) => {
+              const categoryLessons = visibleLessons.filter(lesson => lesson.category_code === category.code)
+              const completed = categoryLessons.length > 0 && categoryLessons.every(lesson => progress[lesson.id]?.status === 'completed')
+              const current = category.code === selectedLesson.category_code
+              return <div key={category.code} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                <span className={`grid size-8 place-items-center rounded-full border-2 text-xs font-bold transition-all duration-300 ${completed ? 'border-[#28796a] bg-[#28796a] text-white' : current ? 'scale-110 border-[#28796a] bg-white text-[#15584d] ring-4 ring-[#d8eee1]' : 'border-[#cbd8cf] bg-white text-[#65766e]'}`}>{completed ? <CheckCircle size={16} weight="fill" /> : index + 1}</span>
+                <span className={`hidden max-w-full truncate text-[10px] font-semibold sm:block ${current ? 'text-[#174f46]' : 'text-[#586a62]'}`}>{category.name}</span>
+              </div>
+            })}
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e1eae3]"><div className="h-full rounded-full bg-[#398078] transition-all duration-500" style={{ width: `${categories.length ? (categories.filter(category => { const categoryLessons = visibleLessons.filter(lesson => lesson.category_code === category.code); return categoryLessons.length > 0 && categoryLessons.every(lesson => progress[lesson.id]?.status === 'completed') }).length / categories.length) * 100 : 0}%` }} /></div>
+        </div>
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">{selectedLesson.level} · {languageCode.toUpperCase()}</p>
             <h2 className="mt-2 text-2xl font-bold sm:text-3xl">{selectedLesson.title}</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#71817b]">{selectedLesson.summary}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#52665d]">{selectedLesson.summary}</p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#f2f5ef] px-3 py-2 text-xs font-semibold text-[#687875]"><Clock size={15} /> {selectedLesson.estimated_minutes} min</span>
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#f2f5ef] px-3 py-2 text-xs font-semibold text-[#4e625a]"><Clock size={15} /> {selectedLesson.estimated_minutes} min</span>
         </div>
         <div className="mt-7 space-y-5">
           {sections.map((section, index) => (
@@ -242,7 +261,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
               {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example) => (
                 <div key={example.target + '-' + example.translation} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5ebe4] bg-white px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2"><span dir="auto" className="font-semibold text-[#20383a]">{example.target}</span><button type="button" onClick={() => void playPronunciation(example.target)} aria-label={`Hear ${example.target}`} className="shrink-0 rounded-full p-2 text-[#398078] hover:bg-[#eaf5ed]"><SpeakerHigh size={17} /></button></div>
-                  <span className="text-sm text-[#71817b]">{example.translation}</span>
+                  <span className="text-sm text-[#52665d]">{example.translation}</span>
                 </div>
               ))}</div> : null}
             </article>
@@ -251,12 +270,23 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         {speechMessage && <p role="status" className="rounded-xl bg-[#fff7ed] px-4 py-3 text-sm text-[#8d4938]">{speechMessage}</p>}
         {exercise && (
           <section id="lesson-exercise" tabIndex={-1} className="mt-8 rounded-2xl border border-[#dce8df] bg-[#fbfcf9] p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#398078]"><Target size={17} /> Check your understanding</div><span className="text-xs font-semibold text-[#71817b]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#28645c]"><Target size={17} /> Check your understanding</div><span className="text-xs font-bold text-[#3d554d]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
+            <div className="mt-4" aria-label={`Question ${exerciseIndex + 1} of ${exercises.length}`}>
+              <div className="flex items-center gap-1.5">
+                {exercises.map((item, index) => {
+                  const cleared = index < exerciseIndex
+                  const current = index === exerciseIndex
+                  const correctNow = current && Boolean(feedback?.is_correct)
+                  return <span key={item.id} title={`Question ${index + 1}${cleared || correctNow ? ' completed' : current ? ' current' : ' upcoming'}`} className={`h-2.5 min-w-2.5 flex-1 rounded-full transition-all duration-300 ${cleared || correctNow ? 'bg-[#28796a]' : current ? 'bg-[#d28b43] ring-2 ring-[#f5e6d1]' : 'bg-[#d9e2db]'}`} />
+                })}
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-[#52655c]"><span>{exerciseIndex} completed</span><span>{exercises.length - exerciseIndex - (feedback?.is_correct ? 1 : 0)} remaining</span></div>
+            </div>
             <h3 className="mt-3 text-lg font-bold">{exercise.prompt}</h3>
             {exercise.hint && <div className="mt-3"><button type="button" onClick={() => setShowHint((visible) => !visible)} className="text-sm font-semibold text-[#28645c] underline underline-offset-2">{showHint ? 'Hide hint' : 'Show hint'}</button>{showHint && <p className="mt-2 rounded-xl bg-[#eef5ef] px-4 py-3 text-sm leading-6 text-[#52616b]">{exercise.hint}</p>}</div>}
             {exercise.exercise_type === 'matching' ? (
               <div className="mt-4 space-y-3">
-                <p className="text-xs text-[#71817b]">Match each item on the left with its meaning.</p>
+                <p className="text-xs text-[#52665d]">Match each item on the left with its meaning.</p>
                 {exercise.options.map((pair) => {
                   const [left] = pair.split('::').map((part) => part.trim())
                   return <div key={pair} className="grid gap-2 rounded-xl border border-[#e2e9e2] bg-white p-3 text-sm sm:grid-cols-2 sm:items-center">
@@ -270,10 +300,10 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
               </div>
             ) : exercise.exercise_type === 'sentence_order' ? (
               <div className="mt-4 space-y-3">
-                <p className="text-xs text-[#71817b]">Select the words in the correct order. Tap a selected word to remove it.</p>
+                <p className="text-xs text-[#52665d]">Select the words in the correct order. Tap a selected word to remove it.</p>
                 <div className="flex min-h-12 flex-wrap gap-2 rounded-xl border border-dashed border-[#cbd9ce] bg-white p-3">
                   {orderedWords.map((word, index) => <button type="button" key={`${word}-${index}`} onClick={() => setOrderedWords((current) => current.filter((_, i) => i !== index))} disabled={Boolean(feedback?.is_correct) || busy} className="rounded-lg bg-[#eaf5ed] px-3 py-2 text-sm font-semibold text-[#143f43]">{word} ×</button>)}
-                  {orderedWords.length === 0 && <span className="text-sm text-[#9aa59f]">Your sentence will appear here.</span>}
+                  {orderedWords.length === 0 && <span className="text-sm text-[#64776d]">Your sentence will appear here.</span>}
                 </div>
                 <div className="flex flex-wrap gap-2">{exercise.options.map((word, index) => {
                   const used = orderedWords.filter((item) => item === word).length
@@ -297,7 +327,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             {feedback && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#fff3ed] text-[#8d4938]')}><p>{feedback.explanation}</p>{feedback.lesson_completed && <p className="mt-2 font-bold">Lesson completed. Your progress has been saved.</p>}</div>}
           </section>
         )}
-        {!exercise && !busy && <p className="mt-6 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#71817b]">This lesson has no exercise yet.</p>}
+        {!exercise && !busy && <p className="mt-6 rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#52665d]">This lesson has no exercise yet.</p>}
         
       </section>
     )
@@ -306,29 +336,41 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const totalCompleted = Object.values(progress).filter((item) => item.status === 'completed' && visibleLessons.some((lesson) => lesson.id === item.lesson_id)).length
 
   return (
-    <section id="learning-paths" tabIndex={-1} className="mt-10">
+    <section id="learning-paths" tabIndex={-1} className="mt-10 scroll-mt-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Explore and learn</p><h2 className="mt-1 text-2xl font-bold">Learning paths</h2><p className="mt-2 text-sm text-[#7a8983]">Choose a learning area and work through its lessons.</p></div>
-        <div className="flex flex-wrap items-center gap-3"><label className="text-xs font-semibold text-[#687875]">Learning level<select value={selectedLevel} onChange={(event) => setSelectedLevel(event.target.value)} className="ml-2 rounded-xl border border-[#dce3dc] bg-white px-3 py-2 text-sm capitalize">{['beginner','elementary','intermediate','advanced'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label><span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#687875]">{totalCompleted} of {visibleLessons.length} lessons completed</span></div>
+        <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Explore and learn</p><h2 className="mt-1 text-2xl font-bold">Learning paths</h2><p className="mt-2 text-sm text-[#52665d]">Choose a learning area and work through its lessons.</p></div>
+        <div className="flex flex-wrap items-center gap-3"><label className="text-xs font-semibold text-[#4e625a]">Learning level<select value={selectedLevel} onChange={(event) => setSelectedLevel(event.target.value)} className="ml-2 rounded-xl border border-[#dce3dc] bg-white px-3 py-2 text-sm capitalize">{['beginner','elementary','intermediate','advanced'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label><span className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#4e625a]">{totalCompleted} of {visibleLessons.length} lessons completed</span></div>
       </div>
       
       {visibleLessons.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-[#cbd9ce] bg-white p-7 text-sm leading-6 text-[#71817b]">No published lessons are available at this level yet. Choose another level or check back when more lessons are added.</div>
+        <div className="mt-5 rounded-2xl border border-dashed border-[#cbd9ce] bg-white p-7 text-sm leading-6 text-[#52665d]">No published lessons are available at this level yet. Choose another level or check back when more lessons are added.</div>
       ) : (
+        <div className="mt-5 rounded-2xl border border-[#d8e4dc] bg-[#f8fbf8] p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-[0.14em] text-[#28645c]">Your learning route</p><p className="mt-1 text-sm font-semibold text-[#29433e]">Move through each category checkpoint</p></div><span className="text-xs font-bold text-[#315d51]">{categories.filter(category => { const items = visibleLessons.filter(lesson => lesson.category_code === category.code); return items.length > 0 && items.every(lesson => progress[lesson.id]?.status === 'completed') }).length} / {categories.length} categories complete</span></div>
+          <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+            {categories.map((category, index) => {
+              const categoryLessons = visibleLessons.filter(lesson => lesson.category_code === category.code)
+              const completed = categoryLessons.length > 0 && categoryLessons.every(lesson => progress[lesson.id]?.status === 'completed')
+              const current = category.code === activeCategoryCode
+              const doneCount = categoryLessons.filter(lesson => progress[lesson.id]?.status === 'completed').length
+              return <a key={category.code} href={`#category-${category.code}`} className={`min-w-[112px] flex-1 rounded-xl border px-3 py-3 text-center transition-all duration-200 ${current ? 'scale-[1.025] border-[#8ebba7] bg-white shadow-sm' : completed ? 'border-[#c4ddce] bg-[#eaf5ed]' : 'border-[#e0e8e1] bg-white/70 hover:border-[#9ebfae]'}`}><span className={`mx-auto grid size-7 place-items-center rounded-full text-xs font-bold ${completed ? 'bg-[#28796a] text-white' : current ? 'bg-[#143f43] text-white' : 'bg-[#e7eee8] text-[#52655c]'}`}>{completed ? <CheckCircle size={15} weight="fill" /> : index + 1}</span><span className="mt-2 block truncate text-xs font-bold text-[#29433e]">{category.name}</span><span className="mt-1 block text-[10px] font-semibold text-[#586a62]">{doneCount}/{categoryLessons.length} lessons</span></a>
+            })}
+          </div>
+        </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {categories.map((category, index) => {
             const categoryLessons = lessonsByCategory[category.code] ?? []
             const Icon = categoryIcons[index % categoryIcons.length]
             return (
-              <article key={category.code} className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-                <div className="flex items-center justify-between"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><Icon size={23} /></span><span className="text-xs font-semibold text-[#8a9993]">{categoryLessons.length} {categoryLessons.length === 1 ? 'lesson' : 'lessons'}</span></div>
+              <article id={`category-${category.code}`} key={category.code} className={`scroll-mt-28 rounded-2xl border bg-white p-5 transition-all duration-200 ${category.code === activeCategoryCode ? 'border-[#9fc9b4] shadow-[0_8px_24px_-18px_rgba(20,63,67,0.5)] ring-1 ring-[#d9ece0]' : 'border-[#d8e2da]'}`}>
+                <div className="flex items-center justify-between"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><Icon size={23} /></span><span className="text-xs font-semibold text-[#5c7066]">{categoryLessons.length} {categoryLessons.length === 1 ? 'lesson' : 'lessons'}</span></div>
                 <h3 className="mt-4 text-lg font-bold">{category.name}</h3>
-                <p className="mt-2 min-h-12 text-sm leading-6 text-[#71817b]">{category.description}</p>
+                <p className="mt-2 min-h-12 text-sm leading-6 text-[#52665d]">{category.description}</p>
                 <div className="mt-4 border-t border-[#edf0eb] pt-3">
                   {categoryLessons.length ? categoryLessons.map((lesson) => {
                     const itemProgress = progress[lesson.id]
-                    return <button key={lesson.id} onClick={() => void openLesson(lesson)} disabled={busy} className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-[#f7f8f5] disabled:opacity-50"><span><span className="block text-sm font-semibold text-[#20383a]">{lesson.title}</span><span className="mt-1 block text-xs text-[#8a9993]">{lesson.estimated_minutes} min · {lesson.level}</span></span>{itemProgress?.status === 'completed' ? <CheckCircle size={20} weight="fill" className="shrink-0 text-[#398078]" /> : <ArrowRight size={18} className="shrink-0 text-[#8a9993]" />}</button>
-                  }) : <p className="px-2 py-3 text-xs text-[#9aa59f]">More lessons coming soon</p>}
+                    return <button key={lesson.id} onClick={() => void openLesson(lesson)} disabled={busy} className="flex w-full items-center justify-between gap-3 rounded-xl px-2 py-3 text-left transition hover:bg-[#f7f8f5] disabled:opacity-50"><span><span className="block text-sm font-semibold text-[#20383a]">{lesson.title}</span><span className="mt-1 block text-xs text-[#5c7066]">{lesson.estimated_minutes} min · {lesson.level}</span></span>{itemProgress?.status === 'completed' ? <CheckCircle size={20} weight="fill" className="shrink-0 text-[#398078]" /> : <ArrowRight size={18} className="shrink-0 text-[#5c7066]" />}</button>
+                  }) : <p className="px-2 py-3 text-xs text-[#64776d]">More lessons coming soon</p>}
                 </div>
               </article>
             )
