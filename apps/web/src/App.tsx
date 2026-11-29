@@ -111,7 +111,7 @@ export default function App() {
     setLoadingLearning(true)
     async function loadLearningData() {
       const [languageResult, enrolmentResult, profileResult, roleResult] = await Promise.all([
-        supabase!.from('languages').select('code,name,native_name').eq('is_active', true).order('sort_order'),
+        supabase!.from('languages').select('code,name,native_name').eq('is_active', true).neq('code', 'en').order('sort_order'),
         supabase!.from('user_languages').select('id,language_code,is_active').eq('is_active', true).neq('language_code', 'en').maybeSingle(),
         supabase!.from('profiles').select('display_name,preferred_level,autoplay_pronunciation').eq('id', userId).maybeSingle(),
         supabase!.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle(),
