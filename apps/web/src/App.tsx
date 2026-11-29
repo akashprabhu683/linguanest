@@ -59,6 +59,10 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [mode, setMode] = useState<'signin' | 'signup'>('signup')
+  const [forgotPassword, setForgotPassword] = useState(false)
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -87,8 +91,9 @@ export default function App() {
       setSession(data.session)
       setAuthReady(true)
     })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       setMessage('')
     })
     return () => {
@@ -177,6 +182,53 @@ export default function App() {
     }
   }
 
+  async function requestPasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true)
+    setMessage('')
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: window.location.origin,
+      })
+      if (error) throw error
+      setMessage('If an account exists for this email, a password reset link will be sent. Check your inbox.')
+    } catch (cause) {
+      showError(friendlyAppError(cause, 'We couldn’t send the password reset email. Please try again.'), 'auth-form', 'Password reset')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function updateRecoveredPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    if (newPassword.length < 8) {
+      showError('Choose a password with at least 8 characters.', 'auth-form', 'Password reset')
+      return
+    }
+    if (newPassword !== confirmNewPassword) {
+      showError('The passwords do not match. Please try again.', 'auth-form', 'Password reset')
+      return
+    }
+    setBusy(true)
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw error
+      setPasswordRecovery(false)
+      setNewPassword('')
+      setConfirmNewPassword('')
+      await supabase.auth.signOut()
+      setMode('signin')
+      setForgotPassword(false)
+      setMessage('Your password has been updated. Sign in with your new password.')
+    } catch (cause) {
+      showError(friendlyAppError(cause, 'We couldn’t update your password. Request a new reset link and try again.'), 'auth-form', 'Password reset')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function chooseLanguage(code: string) {
     if (!supabase) return
     setBusy(true)
@@ -232,7 +284,18 @@ export default function App() {
         </div>
       </header>
 
-      {!session ? (
+      {passwordRecovery ? (
+        <section className="mx-auto max-w-lg px-6 py-16">
+          <div className="rounded-[2rem] border border-[#e7e7dd] bg-white p-7 shadow-[0_24px_80px_-35px_rgba(20,63,67,0.3)] sm:p-9">
+            <div className="mb-7"><h1 className="text-2xl font-bold">Set a new password</h1><p className="mt-2 text-sm text-[#75817f]">Choose a new password for your LinguaNest account.</p></div>
+            <form id="auth-form" tabIndex={-1} onSubmit={(event) => void updateRecoveredPassword(event)} className="space-y-4">
+              <label className="block text-sm font-semibold">New password<input required minLength={8} type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="At least 8 characters" /></label>
+              <label className="block text-sm font-semibold">Confirm new password<input required minLength={8} type="password" value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} autoComplete="new-password" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="Enter the password again" /></label>
+              <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#143f43] px-6 py-4 font-bold text-white transition hover:bg-[#20565a] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : 'Update password'} <ArrowRight size={18} /></button>
+            </form>
+          </div>
+        </section>
+      ) : !session ? (
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-8 md:grid-cols-[1fr_0.85fr] md:pt-16">
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#d5e6dc] bg-white px-4 py-2 text-sm font-semibold text-[#28645c]"><Sparkle size={16} weight="fill" /> Your next language starts here</div>
@@ -242,15 +305,26 @@ export default function App() {
           </div>
           <section className="rounded-[2rem] border border-[#e7e7dd] bg-white p-7 shadow-[0_24px_80px_-35px_rgba(20,63,67,0.3)] sm:p-9">
             <div className="mb-7 flex items-center gap-3"><span className="grid size-12 place-items-center rounded-2xl bg-[#e4f3eb] text-[#28645c]"><LockKey size={25} /></span><div><h2 className="text-2xl font-bold">{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2><p className="mt-1 text-sm text-[#75817f]">{mode === 'signup' ? 'Start your language-learning journey' : 'Sign in to continue learning'}</p></div></div>
-            <form id="auth-form" tabIndex={-1} onSubmit={(event) => void handleAuth(event)} className="space-y-4">
-              {mode === 'signup' && <label className="block text-sm font-semibold">Display name<input required maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="Your name" /></label>}
-              <label className="block text-sm font-semibold">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="you@example.com" /></label>
-              <label className="block text-sm font-semibold">Password<input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="At least 8 characters" /></label>
-              
-              {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
-              <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#143f43] px-6 py-4 font-bold text-white transition hover:bg-[#20565a] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
-            </form>
-            <p className="mt-6 text-center text-sm text-[#64716e]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#28645c] underline-offset-4 hover:underline" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
+            {forgotPassword ? (
+              <form id="auth-form" tabIndex={-1} onSubmit={(event) => void requestPasswordReset(event)} className="space-y-4">
+                <label className="block text-sm font-semibold">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="you@example.com" /></label>
+                {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
+                <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#143f43] px-6 py-4 font-bold text-white transition hover:bg-[#20565a] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : 'Send reset link'} <ArrowRight size={18} /></button>
+                <button type="button" className="w-full text-center text-sm font-bold text-[#28645c] underline-offset-4 hover:underline" onClick={() => { setForgotPassword(false); setMessage('') }}>Back to sign in</button>
+              </form>
+            ) : (
+              <>
+                <form id="auth-form" tabIndex={-1} onSubmit={(event) => void handleAuth(event)} className="space-y-4">
+                  {mode === 'signup' && <label className="block text-sm font-semibold">Display name<input required maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="Your name" /></label>}
+                  <label className="block text-sm font-semibold">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="you@example.com" /></label>
+                  <label className="block text-sm font-semibold">Password<input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="mt-2 w-full rounded-xl border border-[#dce3dc] bg-[#fcfcfa] px-4 py-3 font-normal outline-none transition focus:border-[#398078] focus:ring-2 focus:ring-[#398078]/15" placeholder="At least 8 characters" /></label>
+                  {mode === 'signin' && <button type="button" className="text-sm font-semibold text-[#28645c] underline-offset-4 hover:underline" onClick={() => { setForgotPassword(true); setMessage('') }}>Forgot password?</button>}
+                  {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
+                  <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#143f43] px-6 py-4 font-bold text-white transition hover:bg-[#20565a] disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
+                </form>
+                <p className="mt-6 text-center text-sm text-[#64716e]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#28645c] underline-offset-4 hover:underline" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
+              </>
+            )}
           </section>
         </section>
       ) : (
