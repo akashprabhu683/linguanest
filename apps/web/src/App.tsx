@@ -68,6 +68,7 @@ export default function App() {
   const [message, setMessage] = useState('')
   const [languages, setLanguages] = useState<Language[]>([])
   const [active, setActive] = useState<Enrolment | null>(null)
+  const [selectedCourseCode, setSelectedCourseCode] = useState('en')
   const [loadingLearning, setLoadingLearning] = useState(false)
   const [showLanguagePicker, setShowLanguagePicker] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -111,7 +112,7 @@ export default function App() {
     async function loadLearningData() {
       const [languageResult, enrolmentResult, profileResult, roleResult] = await Promise.all([
         supabase!.from('languages').select('code,name,native_name').eq('is_active', true).order('sort_order'),
-        supabase!.from('user_languages').select('id,language_code,is_active').eq('is_active', true).maybeSingle(),
+        supabase!.from('user_languages').select('id,language_code,is_active').eq('is_active', true).neq('language_code', 'en').maybeSingle(),
         supabase!.from('profiles').select('display_name,preferred_level,autoplay_pronunciation').eq('id', userId).maybeSingle(),
         supabase!.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle(),
       ])
@@ -144,6 +145,8 @@ export default function App() {
     () => languages.find((language) => language.code === active?.language_code) ?? null,
     [languages, active],
   )
+  const currentCourseCode = selectedCourseCode === 'en' || selectedCourseCode === activeLanguage?.code ? selectedCourseCode : 'en'
+  const currentCourseName = currentCourseCode === 'en' ? 'English' : activeLanguage?.name ?? 'English'
 
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
@@ -190,6 +193,7 @@ export default function App() {
       }
 
       setActive(enrolment)
+      setSelectedCourseCode(code)
       setShowLanguagePicker(false)
       setMessage('Your learning language has been saved.')
     } catch {
@@ -257,7 +261,7 @@ export default function App() {
                 <button onClick={() => setWorkspace('learner')} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-white">Learner view</button>
               </> : [['Overview', '#overview'], ['Learning rewards', '#gamification-hub'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['Profile & preferences', '#profile-settings']].map(([label, href]) => <a key={href} href={href} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-white hover:text-[#143f43]">{label}</a>)}
             </nav>
-            <div className="mt-7 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your languages</p><p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>🇬🇧</span> English <span className="ml-auto text-xs text-[#398078]">Default</span></p>{activeLanguage && <p className="mt-3 flex items-center gap-2 text-sm font-semibold"><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs text-[#398078]">Learning</span></p>}</div>
+            <div className="mt-7 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your courses</p><button onClick={() => setSelectedCourseCode('en')} className={`mt-3 flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-semibold ${currentCourseCode === 'en' ? 'bg-[#eaf5ed] text-[#28645c]' : 'text-[#526a65]'}`}><span>🇬🇧</span> English <span className="ml-auto text-xs">Default</span></button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} className={`mt-2 flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-semibold ${currentCourseCode === activeLanguage.code ? 'bg-[#eaf5ed] text-[#28645c]' : 'text-[#526a65]'}`}><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs">Additional</span></button>}</div>
           </aside>
 
           <section className="min-w-0">
@@ -268,8 +272,8 @@ export default function App() {
                 <div className="grid size-14 place-items-center rounded-2xl bg-white/10 text-[#c6ebdc]"><GraduationCap size={30} /></div>
               </div>
               <div id="language-picker" tabIndex={-1} className="mt-8 flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-white/10 px-4 py-2 text-sm"><span className="mr-2">🇬🇧</span>English · Default</span>
-                {activeLanguage ? <span className="rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43]"><span className="mr-2">{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name} · Learning</span> : <span className="rounded-full bg-white/10 px-4 py-2 text-sm">Choose your additional language</span>}
+                <span className="rounded-full bg-white/10 px-4 py-2 text-sm"><span className="mr-2">🇬🇧</span>English · Default course</span>
+                {activeLanguage ? <span className="rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43]"><span className="mr-2">{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name} · Additional course</span> : <span className="rounded-full bg-white/10 px-4 py-2 text-sm">Choose one additional language</span>}
                 <button onClick={() => setShowLanguagePicker((value) => !value)} className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold transition hover:bg-white/10">{activeLanguage ? 'Change language' : 'Choose language'}</button>
               </div>
             </section>
@@ -281,12 +285,14 @@ export default function App() {
 
             <ProfileSettings session={session} displayName={profileName} preferences={preferences} onProfileUpdated={setProfileName} onPreferencesUpdated={setPreferences} />
 
-            <ProgressAnalytics languageCode={activeLanguage?.code ?? ''} />
+            <section className="mt-8 rounded-3xl border border-[#dce8df] bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">Selected learning course</p><h2 className="mt-1 text-xl font-bold">{currentCourseName}</h2><p className="mt-1 text-sm text-[#71817b]">Progress, vocabulary and rewards are stored separately for each course.</p></div><div className="flex flex-wrap gap-2"><button onClick={() => setSelectedCourseCode('en')} aria-pressed={currentCourseCode === 'en'} className={`rounded-full px-4 py-2 text-sm font-semibold ${currentCourseCode === 'en' ? 'bg-[#143f43] text-white' : 'border border-[#d7dfd9] text-[#526a65]'}`}>🇬🇧 English</button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} aria-pressed={currentCourseCode === activeLanguage.code} className={`rounded-full px-4 py-2 text-sm font-semibold ${currentCourseCode === activeLanguage.code ? 'bg-[#143f43] text-white' : 'border border-[#d7dfd9] text-[#526a65]'}`}>{languageFlags[activeLanguage.code] ?? '🌐'} {activeLanguage.name}</button>}</div></div></section>
 
-            <GamificationHub languageCode={activeLanguage?.code ?? ''} />
+            <ProgressAnalytics languageCode={currentCourseCode} />
 
-            <LearningHub languageCode={activeLanguage?.code ?? ''} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
-            {activeLanguage && <VocabularyHub languageCode={activeLanguage.code} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />}
+            <GamificationHub languageCode={currentCourseCode} />
+
+            <LearningHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
+            <VocabularyHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
 
             <section id="my-languages" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-7">
               <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><GlobeHemisphereWest size={23} /></span><div><h2 className="font-bold">My languages</h2><p className="text-sm text-[#7a8983]">English is available by default, alongside your selected language.</p></div></div>
