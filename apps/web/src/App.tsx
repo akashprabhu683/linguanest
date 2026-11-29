@@ -79,6 +79,7 @@ export default function App() {
   const [workspace, setWorkspace] = useState<'learner' | 'admin'>('learner')
   const [activePage, setActivePage] = useState<'learning' | 'account'>('learning')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState('overview')
   const [clockNow, setClockNow] = useState(Date.now())
   const userId = session?.user.id
   const expirySeconds = session?.expires_at ? Math.max(0, session.expires_at - Math.floor(clockNow / 1000)) : null
@@ -112,6 +113,19 @@ export default function App() {
       subscription.unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    if (!session || activePage !== 'learning' || workspace !== 'learner') return
+    const sectionIds = ['overview', 'progress-analytics', 'gamification-hub', 'learning-paths', 'vocabulary-area', 'my-languages']
+    const sections = sectionIds.map(id => document.getElementById(id)).filter((element): element is HTMLElement => Boolean(element))
+    if (!sections.length) return
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+      if (visible) setActiveSection(visible.target.id)
+    }, { rootMargin: '-18% 0px -62% 0px', threshold: [0, 0.15, 0.35, 0.6] })
+    sections.forEach(section => observer.observe(section))
+    return () => observer.disconnect()
+  }, [session, activePage, workspace, currentCourseCode])
 
   useEffect(() => {
     if (!session) return
@@ -347,17 +361,17 @@ export default function App() {
           </section>
         </section>
       ) : (
-        <div className="mx-auto grid max-w-7xl gap-8 px-5 py-7 sm:px-8 lg:grid-cols-[230px_minmax(0,1fr)] lg:py-10">
-          <aside className={`lg:sticky lg:top-24 lg:h-fit ${mobileMenuOpen ? 'block' : 'hidden lg:block'}`}>
-            <div className="rounded-2xl border border-[#e2e9e1] bg-white p-3 lg:border-0 lg:bg-transparent lg:p-0">
+        <div className="mx-auto max-w-[1600px] px-5 py-7 sm:px-8 lg:py-10">
+          <aside className={`fixed left-4 top-20 z-40 max-h-[calc(100vh-6rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl shadow-[0_18px_50px_-24px_rgba(20,63,67,0.38)] transition-all duration-200 ease-out lg:left-0 lg:top-[88px] lg:h-[calc(100vh-104px)] lg:max-h-none lg:w-[248px] lg:rounded-none lg:shadow-none lg:pl-4 lg:pr-3 ${mobileMenuOpen ? 'block translate-x-0 scale-100 opacity-100' : 'hidden -translate-x-2 scale-[0.985] opacity-0 lg:block lg:translate-x-0 lg:scale-100 lg:opacity-100'}`}>
+            <div className="rounded-2xl border border-[#d4dfd7] bg-white p-3 lg:rounded-2xl lg:border lg:border-[#d4dfd7] lg:bg-white/95 lg:p-3 lg:shadow-[0_8px_28px_-20px_rgba(20,63,67,0.3)]">
               <p className="mb-3 px-3 pt-2 text-xs font-bold uppercase tracking-[0.16em] text-[#8a9993]">Workspace</p>
               <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
                 {isAdmin && <>
                   <button onClick={() => { setWorkspace('admin'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`rounded-xl px-4 py-3 text-left text-sm font-semibold ${workspace === 'admin' && activePage === 'learning' ? 'bg-[#eaf5ed] text-[#143f43]' : 'text-[#526a65] hover:bg-[#f5f7f3]'}`}>Admin content</button>
                   <button onClick={() => { setWorkspace('learner'); setActivePage('learning'); setMobileMenuOpen(false) }} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-[#f5f7f3]">Learner view</button>
                 </>}
-                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Learning rewards', '#gamification-hub'], ['Progress analytics', '#progress-analytics'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#526a65] transition hover:bg-[#f5f7f3] hover:text-[#143f43]">{label}</a>) : null}
-                <button onClick={() => { setActivePage('account'); setWorkspace('learner'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-left text-sm font-semibold ${activePage === 'account' ? 'bg-[#eaf5ed] text-[#143f43]' : 'text-[#526a65] hover:bg-[#f5f7f3]'}`}><UserCircle size={18} /> Account settings</button>
+                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning rewards', '#gamification-hub'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`origin-left rounded-xl border px-4 py-3 text-sm transition-all duration-200 ${isActive ? 'translate-x-1 scale-[1.035] border-[#a8cbbb] bg-[#e5f2e9] font-bold text-[#123f3b] shadow-[0_5px_14px_-10px_rgba(20,63,67,0.55)]' : 'border-transparent font-semibold text-[#344f4a] hover:translate-x-1 hover:scale-[1.015] hover:border-[#e1e9e2] hover:bg-[#f3f7f2] hover:text-[#143f43]'}`}>{isActive && <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#28796a] align-middle" />}{label}</a> }) : null}
+                <button onClick={() => { setActivePage('account'); setWorkspace('learner'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-left text-sm transition-all duration-200 ${activePage === 'account' ? 'translate-x-1 scale-[1.035] border-[#a8cbbb] bg-[#e5f2e9] font-bold text-[#123f3b]' : 'border-transparent font-semibold text-[#344f4a] hover:translate-x-1 hover:bg-[#f3f7f2]'}`}><UserCircle size={18} /> Account settings</button>
                 {activePage === 'account' && <button onClick={() => { setActivePage('learning'); setMobileMenuOpen(false) }} className="rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#526a65] hover:bg-[#f5f7f3]">Back to learning</button>}
               </nav>
               {activePage === 'learning' && workspace === 'learner' && <div className="mt-4 hidden rounded-2xl border border-[#e2e9e1] bg-white p-4 lg:block"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Your courses</p><button onClick={() => setSelectedCourseCode('en')} className={`mt-3 flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-semibold ${currentCourseCode === 'en' ? 'bg-[#eaf5ed] text-[#28645c]' : 'text-[#526a65]'}`}><span>🇬🇧</span> English <span className="ml-auto text-xs">Default</span></button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} className={`mt-2 flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm font-semibold ${currentCourseCode === activeLanguage.code ? 'bg-[#eaf5ed] text-[#28645c]' : 'text-[#526a65]'}`}><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-xs">Additional</span></button>}</div>}
@@ -365,7 +379,7 @@ export default function App() {
             {session && <div className="mt-4 rounded-2xl border border-[#e2e9e1] bg-white p-4"><div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-wider text-[#8a9993]">Current session</p><span className="size-2 rounded-full bg-[#398078]" /></div><p className="mt-2 text-sm font-semibold text-[#284e49]">Authenticated</p><p className="mt-1 text-xs text-[#71817b]">Access token expires in</p><p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#143f43]">{expiryLabel}</p><p className="mt-2 text-[11px] leading-4 text-[#8a9993]">Supabase refreshes the token automatically while the session remains valid.</p></div>}
           </aside>
 
-          <section className="min-w-0">
+          <section className="min-w-0 lg:ml-[260px]">
             {activePage === 'account' ? <ProfileSettings session={session} displayName={profileName} preferences={preferences} onProfileUpdated={setProfileName} onPreferencesUpdated={setPreferences} /> : isAdmin && workspace === 'admin' ? <AdminDashboard /> : <>
             <section id="overview" className="overflow-hidden rounded-[2rem] bg-[#143f43] p-7 text-white sm:p-10">
               <div className="flex flex-wrap items-start justify-between gap-5">
@@ -386,12 +400,14 @@ export default function App() {
 
             <section className="mt-8 rounded-3xl border border-[#dce8df] bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">Selected learning course</p><h2 className="mt-1 text-xl font-bold">{currentCourseName}</h2><p className="mt-1 text-sm text-[#71817b]">Progress, vocabulary and rewards are stored separately for each course.</p></div><div className="flex flex-wrap gap-2"><button onClick={() => setSelectedCourseCode('en')} aria-pressed={currentCourseCode === 'en'} className={`rounded-full px-4 py-2 text-sm font-semibold ${currentCourseCode === 'en' ? 'bg-[#143f43] text-white' : 'border border-[#d7dfd9] text-[#526a65]'}`}>🇬🇧 English</button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} aria-pressed={currentCourseCode === activeLanguage.code} className={`rounded-full px-4 py-2 text-sm font-semibold ${currentCourseCode === activeLanguage.code ? 'bg-[#143f43] text-white' : 'border border-[#d7dfd9] text-[#526a65]'}`}>{languageFlags[activeLanguage.code] ?? '🌐'} {activeLanguage.name}</button>}</div></div></section>
 
-            <ProgressAnalytics languageCode={currentCourseCode} />
+            <div className="mt-8 border-t border-[#d5dfd7] pt-8"><ProgressAnalytics languageCode={currentCourseCode} /></div>
 
-            <GamificationHub languageCode={currentCourseCode} />
+            <div className="mt-8 border-t border-[#d5dfd7] pt-8"><GamificationHub languageCode={currentCourseCode} /></div>
 
-            <LearningHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
-            <VocabularyHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
+            <div className="mt-8 border-t border-[#d5dfd7] pt-8">
+              <LearningHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
+              <VocabularyHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
+            </div>
 
             <section id="my-languages" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 sm:p-7">
               <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf5ed] text-[#398078]"><GlobeHemisphereWest size={23} /></span><div><h2 className="font-bold">My languages</h2><p className="text-sm text-[#7a8983]">English is available by default, alongside your selected language.</p></div></div>
