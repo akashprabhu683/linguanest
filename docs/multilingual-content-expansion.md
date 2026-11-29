@@ -109,3 +109,24 @@ German now has three published beginner lessons in each of the six shared catego
 Each new lesson contains four exercises with hints and protected expected answers/explanations. Exercise formats include multiple choice, fill in the blank, listening, matching, and sentence ordering. The hosted database was verified to contain 18 published German beginner lessons across six categories, including 48 new exercises and 48 protected answer keys. Existing lesson records and learner history were not modified.
 
 The database deployment is complete. Local typecheck/build and German learner/admin browser acceptance remain pending.
+
+
+## Phase 18 — beginner curriculum expansion
+
+The Phase 18 target is three published Beginner lessons in each of the six shared learning categories for every supported language: 18 Beginner lessons per language. French and German were expanded and browser-accepted. The remaining seven language batches have been added and deployed to the dedicated LinguaNest Supabase project:
+
+| Language | New lessons | New exercises | Migration |
+|---|---:|---:|---|
+| Spanish | 12 | 48 | `20261129130000_spanish_beginner_content_expansion.sql` |
+| Japanese | 12 | 48 | `20261129140100_japanese_beginner_content_expansion.sql` |
+| Korean | 12 | 48 | `20261129140200_korean_beginner_content_expansion.sql` |
+| Tamil | 12 | 48 | `20261129140300_tamil_beginner_content_expansion.sql` |
+| Hindi | 12 | 48 | `20261129140400_hindi_beginner_content_expansion.sql` |
+| Simplified Chinese | 12 | 48 | `20261129140500_chinese_beginner_content_expansion.sql` |
+| Modern Standard Arabic | 12 | 48 | `20261129140600_arabic_beginner_content_expansion.sql` |
+
+Each new lesson includes native-script examples, English meanings, four exercises, hints, and protected answer/explanation records. Exercise formats include multiple choice, fill in the blank, listening and matching. Existing content and learner history were preserved.
+
+Hosted database verification confirms all nine languages have 18 published Beginner lessons. French, German, Spanish, Japanese and Korean have 60 Beginner exercises/answer keys per language; Tamil, Hindi, Simplified Chinese and Arabic have 66 because their original starter lessons had three exercises each. All published Beginner exercises have hints and protected answers.
+
+The database content work for Phase 18 is complete. The seven newly expanded language batches still require local typecheck/build and learner/admin browser acceptance. Do not treat the entire Phase 18 as browser-accepted until those checks are complete.
