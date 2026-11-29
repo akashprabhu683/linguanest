@@ -8,7 +8,7 @@ type Word = {
   pronunciation: string; part_of_speech: string; example_target: string; example_translation: string
   sort_order: number; is_published: boolean
 }
-const emptyWord = (): Word => ({ language_code:'fr',category_code:'vocabulary',level:'beginner',term:'',translation:'',pronunciation:'',part_of_speech:'',example_target:'',example_translation:'',sort_order:1,is_published:false })
+const emptyWord = (): Word => ({ language_code:'en',category_code:'vocabulary',level:'beginner',term:'',translation:'',pronunciation:'',part_of_speech:'',example_target:'',example_translation:'',sort_order:1,is_published:false })
 
 export function AdminVocabulary() {
   const { showError } = useToast()
