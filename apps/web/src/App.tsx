@@ -134,7 +134,8 @@ export default function App() {
       else {
         const admin = roleResult.data?.role === 'admin'
         setIsAdmin(admin)
-        setWorkspace(admin ? 'admin' : 'learner')
+        // Keep the learner workspace as the default after refresh or session restoration.
+        // Administrators can explicitly open the admin workspace from the workspace switcher.
       }
       setLoadingLearning(false)
     }
