@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
 import { LearningHub } from './components/LearningHub'
+import { CurriculumHub } from './components/CurriculumHub'
 import { VocabularyHub } from './components/VocabularyHub'
 import { ProgressAnalytics } from './components/ProgressAnalytics'
 import { GamificationHub } from './components/GamificationHub'
@@ -421,6 +422,7 @@ export default function App() {
             <div className="mt-8 border-t border-[#d5dfd7] pt-8"><GamificationHub languageCode={currentCourseCode} /></div>
 
             <div className="mt-8 border-t border-[#d5dfd7] pt-8">
+              <CurriculumHub languageCode={currentCourseCode} />
               <LearningHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
               <VocabularyHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
             </div>
