@@ -181,7 +181,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
       'de-foundation-consonants-lesson': 'sch',
       'de-foundation-first-words-lesson': 'ja',
       'es-foundation-letters-lesson': 'ñ',
-      'es-foundation-vowels-lesson': 'five',
+      'es-foundation-vowels-lesson': 'a',
       'es-foundation-consonants-lesson': 'h',
       'es-foundation-first-words-lesson': 'hola',
       'ja-foundation-hiragana-lesson': 'あ',
