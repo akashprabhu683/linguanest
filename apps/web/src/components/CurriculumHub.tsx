@@ -248,7 +248,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
   if (activeLesson) return (
     <section id="curriculum-map" className="mt-10 rounded-3xl border border-[#d8e4dc] bg-white p-6 sm:p-8">
       <button type="button" onClick={() => { setActiveLesson(null); setExercises([]); setFeedback(null); setAnswer('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c]"><ArrowLeft size={17} /> Back to {activeModule?.title ?? 'module'}</button>
-      <p className="mt-6 text-xs font-bold uppercase tracking-wider text-[#398078]">Foundations · {languageCode.toUpperCase()}</p>
+      <p className="mt-6 text-xs font-bold uppercase tracking-wider text-[#398078]">{stages.find(stage => stage.stage_code === activeModule?.stage_code)?.title ?? 'Learning'} · {languageCode.toUpperCase()}</p>
       <h2 className="mt-2 text-2xl font-bold">{activeLesson.title}</h2>
       <p className="mt-2 text-sm leading-6 text-[#52665d]">{activeLesson.summary}</p>
       <div className="mt-6 space-y-4">
