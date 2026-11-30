@@ -44,9 +44,20 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
 
   const exercise = exercises[exerciseIndex] ?? null
   const lessonsForModule = activeModule ? moduleLessons[activeModule.id] ?? [] : []
-  const matchingGroups = exercise?.exercise_type === 'matching' ? exercise.options.filter((item): item is MatchingOptionGroup => typeof item !== 'string') : []
-  const matchingLeftItems = matchingGroups.find(group => group.kind === 'left')?.items ?? []
-  const matchingRightChoices = matchingGroups.find(group => group.kind === 'right')?.items ?? []
+  // Support both the current structured format and legacy "left::right" option rows.
+  const matchingGroups = exercise?.exercise_type === 'matching'
+    ? exercise.options.filter((item): item is MatchingOptionGroup => typeof item !== 'string')
+    : []
+  const legacyMatchingPairs = exercise?.exercise_type === 'matching'
+    ? exercise.options.filter((item): item is string => typeof item === 'string').map(item => {
+        const separator = item.indexOf('::')
+        return separator < 0 ? null : { left: item.slice(0, separator), right: item.slice(separator + 2) }
+      }).filter((pair): pair is { left: string; right: string } => Boolean(pair && pair.left && pair.right))
+    : []
+  const matchingLeftItems = matchingGroups.find(group => group.kind === 'left')?.items
+    ?? legacyMatchingPairs.map(pair => pair.left)
+  const matchingRightChoices = matchingGroups.find(group => group.kind === 'right')?.items
+    ?? legacyMatchingPairs.map(pair => pair.right)
 
   async function loadCurriculum() {
     if (!supabase) { setLoading(false); return }
