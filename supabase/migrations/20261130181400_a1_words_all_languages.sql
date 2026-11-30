@@ -104,7 +104,7 @@ begin
 
  update public.curriculum_modules set status='available',updated_at=now()
  where stage_code='words' and language_code in ('fr','de','es','ja','ko','ta','hi','zh','ar') and module_code like 'a1-words-%';
- update public.curriculum_language_stages set status='available',updated_at=now()
+ update public.curriculum_language_stages set status='available'
  where stage_code='words' and language_code in ('fr','de','es','ja','ko','ta','hi','zh','ar');
  update public.curriculum_stages set status='available',updated_at=now() where stage_code='words';
 end $migration$;
