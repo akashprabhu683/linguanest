@@ -10,7 +10,7 @@ with stage_lessons as (
  and m.stage_code in ('grammar-sentences','reading-writing','communication','fluency-mastery')
 ),
 non_cjk as (
- select *, (regexp_split_to_array(trim(target_text),'\\s+'))[3] as raw_token
+ select *, (regexp_split_to_array(trim(target_text),'\s+'))[3] as raw_token
  from stage_lessons
  where language_code not in ('ja','zh') and target_text is not null
 ),
