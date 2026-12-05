@@ -1,0 +1,56 @@
+-- Add a C1 lesson on synthesizing counterarguments across all nine target languages.
+with localized(language_code,title,target_text,translation_text,focus_word) as (
+ values
+ ('fr','Synthétiser une objection et y répondre','Certains estiment que l’automatisation réduira nécessairement les coûts. Cet argument néglige toutefois les dépenses de maintenance et de formation. Les données actuelles indiquent plutôt que les économies dépendent du volume traité et de la qualité du déploiement. Il serait donc préférable de comparer le coût total sur une période représentative avant de conclure.','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','toutefois'),
+ ('de','Ein Gegenargument abwägen und beantworten','Manche vertreten die Ansicht, dass Automatisierung die Kosten zwangsläufig senkt. Dabei bleiben jedoch Wartungs- und Schulungskosten unberücksichtigt. Die bisherigen Daten deuten vielmehr darauf hin, dass Einsparungen vom Bearbeitungsvolumen und von der Qualität der Einführung abhängen. Daher sollte man zunächst die Gesamtkosten über einen repräsentativen Zeitraum vergleichen.','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','jedoch'),
+ ('es','Sintetizar y responder a un contraargumento','Algunas personas sostienen que la automatización reducirá necesariamente los costes. Sin embargo, este argumento pasa por alto los gastos de mantenimiento y formación. Los datos actuales indican, más bien, que el ahorro depende del volumen de trabajo y de la calidad de la implementación. Por tanto, convendría comparar el coste total durante un periodo representativo antes de llegar a una conclusión.','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','Sin embargo'),
+ ('ja','反論を整理し、根拠を示して応答する','自動化によって必ずコストが削減されると主張する人もいます。しかし、その見解では保守や研修にかかる費用が考慮されていません。現在のデータからは、削減効果は処理量と導入の質によって異なることが示唆されます。したがって、結論を出す前に、代表的な期間の総費用を比較するのが適切です。','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','しかし'),
+ ('ko','반론을 종합하고 근거를 들어 답변하기','일부 사람들은 자동화가 반드시 비용을 줄일 것이라고 주장합니다. 그러나 이 주장은 유지보수와 교육에 드는 비용을 간과합니다. 현재 자료는 오히려 비용 절감 효과가 처리량과 도입의 질에 따라 달라진다는 점을 보여 줍니다. 따라서 결론을 내리기 전에 대표성 있는 기간의 총비용을 비교하는 편이 타당합니다.','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','그러나'),
+ ('ta','எதிர்வாதத்தைச் சுருக்கி ஆதாரத்துடன் பதிலளித்தல்','தானியக்கமாக்கல் செலவைக் கட்டாயமாகக் குறைக்கும் என்று சிலர் வாதிடுகின்றனர். ஆனால் இந்த வாதம் பராமரிப்பு மற்றும் பயிற்சிச் செலவுகளைக் கணக்கில் கொள்ளவில்லை. தற்போதைய தரவுகள், சேமிப்பு செயலாக்க அளவையும் செயல்படுத்தும் தரத்தையும் பொறுத்தது என்பதைக் காட்டுகின்றன. எனவே முடிவெடுப்பதற்கு முன், பிரதிநிதித்துவமான காலப்பகுதிக்கான மொத்தச் செலவை ஒப்பிடுவது பொருத்தமானது.','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','ஆனால்'),
+ ('hi','प्रतितर्क का सार लेकर प्रमाण सहित उत्तर देना','कुछ लोगों का तर्क है कि स्वचालन से लागत अनिवार्य रूप से घटेगी। हालांकि, यह तर्क रखरखाव और प्रशिक्षण के खर्चों को नज़रअंदाज़ करता है। मौजूदा आँकड़े इसके बजाय संकेत देते हैं कि बचत काम की मात्रा और कार्यान्वयन की गुणवत्ता पर निर्भर करती है। इसलिए निष्कर्ष निकालने से पहले एक प्रतिनिधि अवधि की कुल लागत की तुलना करना बेहतर होगा।','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','हालांकि'),
+ ('zh','归纳反方观点并用证据回应','有人认为，自动化必然会降低成本。然而，这种观点忽略了维护和培训费用。现有数据反而表明，节省的成本取决于处理量和实施质量。因此，在得出结论之前，最好比较一个有代表性时期内的总成本。','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','然而'),
+ ('ar','تلخيص الرأي المعارض والرد عليه بالأدلة','يرى بعضهم أن الأتمتة ستخفض التكاليف حتماً. غير أن هذا الرأي يتجاهل نفقات الصيانة والتدريب. وتشير البيانات الحالية بدلاً من ذلك إلى أن الوفورات تعتمد على حجم المعالجة وجودة التنفيذ. لذلك، من الأفضل مقارنة التكلفة الإجمالية خلال فترة تمثيلية قبل الوصول إلى نتيجة.','Some argue that automation will inevitably reduce costs. However, this argument overlooks maintenance and training expenses. Current data instead indicate that savings depend on processing volume and implementation quality. It would therefore be better to compare total costs over a representative period before reaching a conclusion.','غير أن')
+),
+created as (
+ insert into public.lessons(language_code,category_code,slug,level,title,summary,estimated_minutes,content,sort_order,is_published)
+ select x.language_code,b.category_code,'c1-synthesize-counterarguments',b.level,x.title,
+ 'Represent an opposing claim fairly, identify what it omits, weigh available evidence, and reach a qualified conclusion.',
+ 20,
+ jsonb_build_object('sections',jsonb_build_array(
+  jsonb_build_object('heading',x.title,'body',x.target_text,'examples',jsonb_build_array(jsonb_build_object('target',x.target_text,'translation',x.translation_text))),
+  jsonb_build_object('heading','Argument structure','body','A strong rebuttal does not caricature an opposing position. State it fairly, identify a relevant limitation, introduce evidence that changes the assessment, and explain what comparison would support a responsible conclusion.','examples',jsonb_build_array(jsonb_build_object('target',x.target_text,'translation',x.translation_text))),
+  jsonb_build_object('heading','Precision and balance','body','Avoid absolute claims when outcomes depend on context. Distinguish a possible benefit from a guaranteed result, and name the variables that influence the outcome. A qualified conclusion is more persuasive when it explains what evidence would settle the question.','examples',jsonb_build_array(jsonb_build_object('target',x.target_text,'translation',x.translation_text)))
+ )),
+ 100 + row_number() over(order by x.language_code),true
+ from localized x
+ cross join lateral (select category_code,level from public.lessons where language_code=x.language_code and slug='c1-qualify-evidence-claims' limit 1) b
+ where not exists (select 1 from public.lessons old where old.language_code=x.language_code and old.slug='c1-synthesize-counterarguments')
+ returning id,language_code
+),
+exercise_data as (select c.id,x.target_text,x.translation_text,x.focus_word from created c join localized x using(language_code)),
+inserted as (
+ insert into public.lesson_exercises(lesson_id,exercise_type,prompt,options,position,hint)
+ select id,typ,prompt,opts,pos,hint
+ from exercise_data d
+ cross join lateral (values
+  ('multiple_choice','Which summary best preserves the argument and its qualification?',jsonb_build_array(d.translation_text,'Automation always reduces costs, regardless of maintenance or training.','The evidence proves that automation is never cost-effective.'),1,'The speaker challenges an absolute claim and identifies variables affecting the outcome.'),
+  ('fill_blank','Identify the contrast marker in this passage: '||d.target_text,jsonb_build_array(d.focus_word),2,'Find the word or phrase that introduces the limitation or contrast.'),
+  ('listening','Listen to the passage and select its central conclusion.',jsonb_build_array('Savings depend on processing volume and implementation quality, so total costs should be compared.','Automation guarantees lower costs in every situation.','Maintenance and training costs make automation impossible.'),3,'The conclusion is conditional, not absolute.'),
+  ('matching','Match each reasoning move with its function.',jsonb_build_array('State the opposing claim::Represent the other position fairly','Identify omitted expenses::Expose a limitation','Compare total costs::Test the claim with relevant evidence'),4,'Follow the progression from fair representation to evaluation.'),
+  ('sentence_order','Arrange the reasoning moves into a coherent rebuttal.',jsonb_build_array('Present the opposing claim fairly','Identify the costs or factors it overlooks','Weigh the available evidence','State a qualified conclusion and the comparison still needed'),5,'A rebuttal should move from representation to evaluation and then to a measured conclusion.')
+ ) v(typ,prompt,opts,pos,hint)
+ returning id,exercise_type,options
+)
+insert into private.lesson_exercise_answers(exercise_id,expected_answer,explanation)
+select id,
+ case exercise_type when 'multiple_choice' then options->0 when 'fill_blank' then options->0 when 'listening' then options->0
+ when 'matching' then jsonb_build_object('State the opposing claim','Represent the other position fairly','Identify omitted expenses','Expose a limitation','Compare total costs','Test the claim with relevant evidence')
+ when 'sentence_order' then options end,
+ case exercise_type
+  when 'multiple_choice' then 'The correct summary preserves the opposing claim, its limitation, the relevant variables, and the need for a representative cost comparison.'
+  when 'fill_blank' then 'This contrast marker signals that the next clause qualifies or challenges the preceding claim.'
+  when 'listening' then 'The passage rejects a guaranteed outcome and recommends comparing total costs over a representative period.'
+  when 'matching' then 'Effective rebuttals represent opposing views fairly, identify omissions, and evaluate claims against relevant evidence.'
+  when 'sentence_order' then 'The sequence first represents the claim, then evaluates its omissions and evidence, before reaching a qualified conclusion.'
+ end
+from inserted;
