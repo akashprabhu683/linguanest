@@ -46,10 +46,15 @@ export function ProfileSettings({ session, displayName, preferences, onProfileUp
       return
     }
     setSavingProfile(true)
-    const { error } = await supabase.from('profiles').update({ display_name: cleaned }).eq('id', session.user.id)
-    if (error) showError('We could not save your display name. Please try again.', 'profile-display-name', 'Display name')
-    else onProfileUpdated(cleaned)
-    setSavingProfile(false)
+    try {
+      const { error } = await supabase.from('profiles').update({ display_name: cleaned }).eq('id', session.user.id)
+      if (error) showError('We could not save your display name. Please try again.', 'profile-display-name', 'Display name')
+      else onProfileUpdated(cleaned)
+    } catch {
+      showError('We could not save your display name. Check your connection and try again.', 'profile-display-name', 'Display name')
+    } finally {
+      setSavingProfile(false)
+    }
   }
 
   async function savePreferences(event: FormEvent<HTMLFormElement>) {
@@ -57,10 +62,15 @@ export function ProfileSettings({ session, displayName, preferences, onProfileUp
     if (!supabase) return
     setSavingPreferences(true)
     const next = { preferred_level: level, autoplay_pronunciation: autoplay }
-    const { error } = await supabase.from('profiles').update(next).eq('id', session.user.id)
-    if (error) showError('We could not save your learning preferences. Please try again.', 'profile-preferences', 'Learning preferences')
-    else onPreferencesUpdated(next)
-    setSavingPreferences(false)
+    try {
+      const { error } = await supabase.from('profiles').update(next).eq('id', session.user.id)
+      if (error) showError('We could not save your learning preferences. Please try again.', 'profile-preferences', 'Learning preferences')
+      else onPreferencesUpdated(next)
+    } catch {
+      showError('We could not save your learning preferences. Check your connection and try again.', 'profile-preferences', 'Learning preferences')
+    } finally {
+      setSavingPreferences(false)
+    }
   }
 
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
@@ -75,13 +85,18 @@ export function ProfileSettings({ session, displayName, preferences, onProfileUp
       return
     }
     setChangingPassword(true)
-    const { error } = await supabase.auth.updateUser({ password })
-    if (error) showError(error.message.toLowerCase().includes('weak') ? 'Choose a stronger password and try again.' : 'We could not update your password. Please try again.', 'new-password', 'New password')
-    else {
-      setPassword('')
-      setConfirmPassword('')
+    try {
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) showError(error.message.toLowerCase().includes('weak') ? 'Choose a stronger password and try again.' : 'We could not update your password. Please try again.', 'new-password', 'New password')
+      else {
+        setPassword('')
+        setConfirmPassword('')
+      }
+    } catch {
+      showError('We could not update your password. Check your connection and try again.', 'new-password', 'New password')
+    } finally {
+      setChangingPassword(false)
     }
-    setChangingPassword(false)
   }
 
   return (

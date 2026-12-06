@@ -166,7 +166,8 @@ export default function App() {
     let cancelled = false
     setLoadingLearning(true)
     async function loadLearningData() {
-      const [languageResult, enrolmentResult, profileResult, roleResult] = await Promise.all([
+      try {
+        const [languageResult, enrolmentResult, profileResult, roleResult] = await Promise.all([
         supabase!.from('languages').select('code,name,native_name').eq('is_active', true).neq('code', 'en').order('sort_order'),
         supabase!.from('user_languages').select('id,language_code,is_active').eq('is_active', true).neq('language_code', 'en').maybeSingle(),
         supabase!.from('profiles').select('display_name,preferred_level,autoplay_pronunciation').eq('id', userId).maybeSingle(),
@@ -192,7 +193,11 @@ export default function App() {
         // Keep the learner workspace as the default after refresh or session restoration.
         // Administrators can explicitly open the admin workspace from the workspace switcher.
       }
-      setLoadingLearning(false)
+      } catch {
+        if (!cancelled) showError('We couldn’t load your learning space. Check your connection and refresh the page.', 'language-picker', 'Learning space')
+      } finally {
+        if (!cancelled) setLoadingLearning(false)
+      }
     }
     void loadLearningData()
     return () => { cancelled = true }
