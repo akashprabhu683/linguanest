@@ -144,6 +144,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
     setMatchingAnswer({})
     setOrderedAnswer([])
     setFeedback(null)
+    setShowHint(false)
     setExerciseIndex(0)
     setSpeechMessage('')
     try {
@@ -241,13 +242,17 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
     setSpeechMessage(result.ok ? '' : result.message)
   }
 
-  const nextLesson = activeLesson ? lessonsForModule.find(lesson => lesson.id !== activeLesson.id && progress[lesson.id]?.status !== 'completed') : undefined
+  const currentLessonIndex = activeLesson ? lessonsForModule.findIndex(lesson => lesson.id === activeLesson.id) : -1
+  const nextLesson = activeLesson
+    ? [...lessonsForModule.slice(currentLessonIndex + 1), ...lessonsForModule.slice(0, Math.max(0, currentLessonIndex))]
+        .find(lesson => progress[lesson.id]?.status !== 'completed')
+    : undefined
 
   if (loading) return <section id="curriculum-map" className="mt-10 rounded-3xl border border-[#e5ebe4] bg-white p-6 text-sm text-[#52665d]">Loading your curriculum…</section>
 
   if (activeLesson) return (
     <section id="curriculum-map" className="mt-10 rounded-3xl border border-[#d8e4dc] bg-white p-6 sm:p-8">
-      <button type="button" onClick={() => { setActiveLesson(null); setExercises([]); setFeedback(null); setAnswer('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c]"><ArrowLeft size={17} /> Back to {activeModule?.title ?? 'module'}</button>
+      <button type="button" onClick={() => { setActiveLesson(null); setExercises([]); setFeedback(null); setAnswer(''); setMatchingAnswer({}); setOrderedAnswer([]); setShowHint(false); setSpeechMessage('') }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#28645c]"><ArrowLeft size={17} /> Back to {activeModule?.title ?? 'module'}</button>
       <p className="mt-6 text-xs font-bold uppercase tracking-wider text-[#398078]">{stages.find(stage => stage.stage_code === activeModule?.stage_code)?.title ?? 'Learning'} · {languageCode.toUpperCase()}</p>
       <h2 className="mt-2 text-2xl font-bold">{activeLesson.title}</h2>
       <p className="mt-2 text-sm leading-6 text-[#52665d]">{activeLesson.summary}</p>
