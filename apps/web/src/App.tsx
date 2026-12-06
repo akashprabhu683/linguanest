@@ -98,6 +98,12 @@ export default function App() {
       setSession(data.session)
       setClockNow(Date.now())
       setAuthReady(true)
+    }).catch((cause: unknown) => {
+      if (!mounted) return
+      showError(friendlyAppError(cause, 'We couldn’t restore your session. Please sign in again.'), 'auth-form', 'Sign-in form')
+      setSession(null)
+      setClockNow(Date.now())
+      setAuthReady(true)
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
