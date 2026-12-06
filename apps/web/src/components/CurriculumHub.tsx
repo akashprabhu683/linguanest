@@ -7,7 +7,7 @@ import { useToast } from './ToastProvider'
 type Stage = { stage_code: string; sort_order: number; title: string; description: string; proficiency_band: string; status: string }
 type LanguageStage = { stage_code: string; display_title: string; description: string; status: string }
 type Module = { id: string; stage_code: string; module_code: string; title: string; description: string; sort_order: number; status: string }
-type CurriculumLesson = { id: string; language_code: string; category_code: string; slug: string; level: string; title: string; summary: string; estimated_minutes: number; sort_order: number; content: { sections?: { heading: string; body: string; examples?: { target: string; translation: string }[] }[] } }
+type CurriculumLesson = { id: string; language_code: string; category_code: string; slug: string; level: string; title: string; summary: string; estimated_minutes: number; sort_order: number; content: { sections?: { heading: string; body: string; examples?: (string | { target: string; translation: string })[] }[] } }
 type MatchingOptionGroup = { kind: 'left' | 'right'; items: string[] }
 type Exercise = { id: string; exercise_type: 'multiple_choice' | 'fill_blank' | 'listening' | 'matching' | 'sentence_order'; prompt: string; options: (string | MatchingOptionGroup)[]; hint: string | null; position: number }
 type Progress = { lesson_id: string; status: string }
@@ -235,7 +235,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
       'ar-foundation-short-vowels-lesson': 'بَ',
       'ar-foundation-first-words-lesson': 'نعم',
     }
-    const phrase = target ?? listeningText[activeLesson.slug] ?? activeLesson.content.sections?.flatMap(section => section.examples ?? []).map(example => example.target).find(Boolean)
+    const phrase = target ?? listeningText[activeLesson.slug] ?? activeLesson.content.sections?.flatMap(section => section.examples ?? []).map(example => typeof example === 'string' ? example : example.target).find(Boolean)
     if (!phrase) return
     const result = await speakText(phrase, activeLesson.language_code)
     setSpeechMessage(result.ok ? '' : result.message)
@@ -255,7 +255,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
         {(activeLesson.content.sections ?? []).map((section, index) => <article key={section.heading + index} className="rounded-2xl bg-[#f7f8f5] p-5">
           <h3 className="font-bold">{section.heading}</h3>
           <p className="mt-2 text-sm leading-7 text-[#52616b]">{section.body}</p>
-          {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map(example => <div key={example.target} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3"><div className="flex items-center gap-2"><span className="text-lg font-bold">{example.target}</span><button type="button" onClick={() => void play(example.target)} aria-label={`Hear ${example.target}`} className="rounded-full p-2 text-[#398078]"><SpeakerHigh size={17}/></button></div><span className="text-sm text-[#52665d]">{example.translation}</span></div>)}</div> : null}
+          {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example, exampleIndex) => { const target = typeof example === 'string' ? example : example.target; const translation = typeof example === 'string' ? '' : example.translation; return <div key={`${target}-${exampleIndex}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3"><div className="flex items-center gap-2"><span className="text-lg font-bold">{target}</span><button type="button" onClick={() => void play(target)} aria-label={`Hear ${target}`} className="rounded-full p-2 text-[#398078]"><SpeakerHigh size={17}/></button></div>{translation && <span className="text-sm text-[#52665d]">{translation}</span>}</div> })}</div> : null}
         </article>)}
       </div>
       {speechMessage && <p role="status" className="mt-4 text-sm text-[#8d4938]">{speechMessage}</p>}
