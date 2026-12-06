@@ -27,6 +27,7 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
   const [loading, setLoading] = useState(Boolean(languageCode))
   const [savingGoal, setSavingGoal] = useState(false)
   const loadRequestId = useRef(0)
+  const goalRequestId = useRef(0)
 
   const loadSummary = useCallback(async () => {
     const requestId = ++loadRequestId.current
@@ -59,6 +60,8 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
 
   useEffect(() => {
     let cancelled = false
+    goalRequestId.current += 1
+    setSavingGoal(false)
     const refresh = async () => {
       if (cancelled) return
       setLoading(true)
@@ -70,23 +73,33 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
     return () => {
       cancelled = true
       loadRequestId.current += 1
+      goalRequestId.current += 1
       window.removeEventListener('linguanest:activity-updated', onActivity)
     }
   }, [loadSummary])
 
   async function changeGoal(goal: number) {
     if (!supabase || !languageCode || savingGoal) return
+    const requestId = ++goalRequestId.current
     setSavingGoal(true)
-    const { error } = await supabase.rpc('update_daily_learning_goal', {
-      p_language_code: languageCode,
-      p_goal_xp: goal,
-    })
-    if (error) {
-      showError('We couldn’t save your daily XP goal. Please try again.', 'daily-xp-goal', 'Daily XP goal')
-    } else {
-      await loadSummary()
+    try {
+      const { error } = await supabase.rpc('update_daily_learning_goal', {
+        p_language_code: languageCode,
+        p_goal_xp: goal,
+      })
+      if (requestId !== goalRequestId.current) return
+      if (error) {
+        showError('We couldn’t save your daily XP goal. Please try again.', 'daily-xp-goal', 'Daily XP goal')
+      } else {
+        await loadSummary()
+      }
+    } catch {
+      if (requestId === goalRequestId.current) {
+        showError('We couldn’t save your daily XP goal. Please try again.', 'daily-xp-goal', 'Daily XP goal')
+      }
+    } finally {
+      if (requestId === goalRequestId.current) setSavingGoal(false)
     }
-    setSavingGoal(false)
   }
 
   if (!languageCode) return null
