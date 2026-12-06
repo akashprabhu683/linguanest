@@ -15,7 +15,7 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
   const { showError } = useToast()
   const [items, setItems] = useState<VocabularyItem[]>([])
   const [progress, setProgress] = useState<Record<string, VocabularyProgress>>({})
-  const [level, setLevel] = useState('beginner')
+  const [level, setLevel] = useState(preferredLevel)
   const [category, setCategory] = useState('all')
   const [search, setSearch] = useState('')
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
@@ -26,6 +26,8 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
 
   useEffect(() => {
     let cancelled = false
+    setCategory('all')
+    setSearch('')
     async function load() {
       if (!supabase || !languageCode) { setItems([]); setLoading(false); return }
       setLoading(true)
