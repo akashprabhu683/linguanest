@@ -36,26 +36,36 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
       setLoading(false)
       return
     }
-    const [summaryResult, challengeResult] = await Promise.all([
-      supabase.rpc('get_gamification_summary', { p_language_code: languageCode }),
-      supabase.rpc('get_daily_challenges', { p_language_code: languageCode }),
-    ])
-    if (requestId !== loadRequestId.current) return
-    if (summaryResult.error) {
-      showError('We couldn’t load your rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
-      setSummary(null)
-    } else {
-      setSummary(summaryResult.data as unknown as Summary)
+    try {
+      const [summaryResult, challengeResult] = await Promise.all([
+        supabase.rpc('get_gamification_summary', { p_language_code: languageCode }),
+        supabase.rpc('get_daily_challenges', { p_language_code: languageCode }),
+      ])
+      if (requestId !== loadRequestId.current) return
+      if (summaryResult.error) {
+        showError('We couldn’t load your rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
+        setSummary(null)
+      } else {
+        setSummary(summaryResult.data as unknown as Summary)
+      }
+      if (challengeResult.error) {
+        showError('We couldn’t load today’s challenges. Refresh the page and try again.', 'daily-challenges', 'Daily challenges')
+        setChallenges([])
+      } else {
+        const payload = challengeResult.data as { challenges?: DailyChallenge[]; challenge_date?: string }
+        setChallenges(payload?.challenges ?? [])
+        setChallengeDate(payload?.challenge_date ?? '')
+      }
+    } catch {
+      if (requestId === loadRequestId.current) {
+        setSummary(null)
+        setChallenges([])
+        setChallengeDate('')
+        showError('We couldn’t load your learning rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
+      }
+    } finally {
+      if (requestId === loadRequestId.current) setLoading(false)
     }
-    if (challengeResult.error) {
-      showError('We couldn’t load today’s challenges. Refresh the page and try again.', 'daily-challenges', 'Daily challenges')
-      setChallenges([])
-    } else {
-      const payload = challengeResult.data as { challenges?: DailyChallenge[]; challenge_date?: string }
-      setChallenges(payload?.challenges ?? [])
-      setChallengeDate(payload?.challenge_date ?? '')
-    }
-    setLoading(false)
   }, [languageCode, showError])
 
   useEffect(() => {
