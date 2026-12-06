@@ -73,8 +73,13 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
   async function loadCurriculum() {
     const requestId = ++loadRequestId.current
     const isStale = () => requestId !== loadRequestId.current
-    if (!supabase) { setLoading(false); return }
     setLoading(true)
+    setStages([])
+    setLanguageStages({})
+    setModules([])
+    setModuleLessons({})
+    setProgress({})
+    if (!supabase) { setLoading(false); return }
     try {
       const [stageResult, languageStageResult] = await Promise.all([
         supabase.from('curriculum_stages').select('stage_code,sort_order,title,description,proficiency_band,status').order('sort_order'),
@@ -141,6 +146,11 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
       setProgress(Object.fromEntries(((progressResult.data ?? []) as Progress[]).map(item => [item.lesson_id, item])))
     } catch (error) {
       if (!isStale()) {
+        setStages([])
+        setLanguageStages({})
+        setModules([])
+        setModuleLessons({})
+        setProgress({})
         console.error('Curriculum load failed:', error)
         showError('We couldn’t load the curriculum. Refresh the page and try again.', 'curriculum-map', 'Curriculum')
       }
