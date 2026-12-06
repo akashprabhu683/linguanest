@@ -422,8 +422,11 @@ export default function App() {
             <div className="mt-8 border-t border-[#d5dfd7] pt-8"><GamificationHub languageCode={currentCourseCode} /></div>
 
             <div className="mt-8 border-t border-[#d5dfd7] pt-8">
-              <CurriculumHub languageCode={currentCourseCode} />
-              <LearningHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
+              {currentCourseCode === 'en' ? (
+                <LearningHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
+              ) : (
+                <CurriculumHub languageCode={currentCourseCode} />
+              )}
               <VocabularyHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
             </div>
 
