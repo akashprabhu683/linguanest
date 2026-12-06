@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpenText, MagnifyingGlass, SpeakerHigh, CheckCircle, ArrowCounterClockwise } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
@@ -21,11 +21,14 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
+  const reviewRequestId = useRef(0)
 
   useEffect(() => { setLevel(preferredLevel) }, [preferredLevel])
 
   useEffect(() => {
     let cancelled = false
+    reviewRequestId.current += 1
+    setBusyId('')
     setCategory('all')
     setSearch('')
     async function load() {
@@ -49,7 +52,10 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
       setLoading(false)
     }
     void load()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      reviewRequestId.current += 1
+    }
   }, [languageCode, level])
 
   const categories = useMemo(() => [...new Set(items.map(item => item.category_code))], [items])
@@ -65,15 +71,24 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
   }
 
   async function review(item: VocabularyItem, known: boolean) {
-    if (!supabase) return
+    if (!supabase || busyId) return
+    const requestId = ++reviewRequestId.current
     setBusyId(item.id)
-    const { data, error } = await supabase.rpc('review_vocabulary_item', { p_vocabulary_item_id: item.id, p_mark_known: known })
-    if (error) showError('We could not save this review. Please try again.', 'vocabulary-area', 'Vocabulary')
-    else {
-      setProgress(current => ({ ...current, [item.id]: data as VocabularyProgress }))
-      window.dispatchEvent(new Event('linguanest:activity-updated'))
+    try {
+      const { data, error } = await supabase.rpc('review_vocabulary_item', { p_vocabulary_item_id: item.id, p_mark_known: known })
+      if (requestId !== reviewRequestId.current) return
+      if (error) showError('We could not save this review. Please try again.', 'vocabulary-area', 'Vocabulary')
+      else {
+        setProgress(current => ({ ...current, [item.id]: data as VocabularyProgress }))
+        window.dispatchEvent(new Event('linguanest:activity-updated'))
+      }
+    } catch {
+      if (requestId === reviewRequestId.current) {
+        showError('We could not save this review. Please try again.', 'vocabulary-area', 'Vocabulary')
+      }
+    } finally {
+      if (requestId === reviewRequestId.current) setBusyId('')
     }
-    setBusyId('')
   }
 
   async function speakTextForItem(text: string, item: VocabularyItem) {
