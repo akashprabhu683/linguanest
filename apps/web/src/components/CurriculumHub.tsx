@@ -191,8 +191,13 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
       setShowHint(false)
       if (result.is_correct) window.dispatchEvent(new Event('linguanest:activity-updated'))
       const ids = lessonsForModule.map(lesson => lesson.id)
-      const { data: rows } = await supabase.from('lesson_progress').select('lesson_id,status').in('lesson_id', ids)
-      setProgress(Object.fromEntries(((rows ?? []) as Progress[]).map(item => [item.lesson_id, item])))
+      const { data: rows, error: progressError } = await supabase.from('lesson_progress')
+        .select('lesson_id,status').in('lesson_id', ids)
+      if (progressError) {
+        console.error('Lesson progress refresh failed:', progressError)
+      } else {
+        setProgress(Object.fromEntries(((rows ?? []) as Progress[]).map(item => [item.lesson_id, item])))
+      }
     } catch (error) {
       console.error('Foundation answer submission failed:', error)
       showError('We couldn’t check that answer. Please try again.', 'curriculum-map', 'Curriculum')
