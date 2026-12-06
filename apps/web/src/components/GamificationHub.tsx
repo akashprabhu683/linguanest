@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Flame, GraduationCap, Lightning, Target, Trophy } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
@@ -26,8 +26,10 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
   const [challengeDate, setChallengeDate] = useState('')
   const [loading, setLoading] = useState(Boolean(languageCode))
   const [savingGoal, setSavingGoal] = useState(false)
+  const loadRequestId = useRef(0)
 
   const loadSummary = useCallback(async () => {
+    const requestId = ++loadRequestId.current
     if (!supabase || !languageCode) {
       setSummary(null)
       setLoading(false)
@@ -37,6 +39,7 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
       supabase.rpc('get_gamification_summary', { p_language_code: languageCode }),
       supabase.rpc('get_daily_challenges', { p_language_code: languageCode }),
     ])
+    if (requestId !== loadRequestId.current) return
     if (summaryResult.error) {
       showError('We couldn’t load your rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
       setSummary(null)
@@ -66,6 +69,7 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
     window.addEventListener('linguanest:activity-updated', onActivity)
     return () => {
       cancelled = true
+      loadRequestId.current += 1
       window.removeEventListener('linguanest:activity-updated', onActivity)
     }
   }, [loadSummary])
