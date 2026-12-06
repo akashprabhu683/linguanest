@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle, LockKey, Play, SpeakerHigh, Target } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
@@ -51,6 +51,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
   const [showHint, setShowHint] = useState(false)
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
+  const loadRequestId = useRef(0)
 
   const exercise = exercises[exerciseIndex] ?? null
   const lessonsForModule = activeModule ? moduleLessons[activeModule.id] ?? [] : []
@@ -70,6 +71,8 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
     ?? legacyMatchingPairs.map(pair => pair.right)
 
   async function loadCurriculum() {
+    const requestId = ++loadRequestId.current
+    const isStale = () => requestId !== loadRequestId.current
     if (!supabase) { setLoading(false); return }
     setLoading(true)
     try {
@@ -77,6 +80,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
         supabase.from('curriculum_stages').select('stage_code,sort_order,title,description,proficiency_band,status').order('sort_order'),
         supabase.from('curriculum_language_stages').select('stage_code,display_title,description,status').eq('language_code', languageCode),
       ])
+      if (isStale()) return
       if (stageResult.error) throw stageResult.error
       if (languageStageResult.error) throw languageStageResult.error
       const stageRows = (stageResult.data ?? []) as Stage[]
@@ -95,6 +99,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
       const { data: moduleData, error: moduleError } = await supabase.from('curriculum_modules')
         .select('id,stage_code,module_code,title,description,sort_order,status')
         .eq('language_code', languageCode).in('stage_code', availableCodes).eq('status', 'available').order('sort_order')
+      if (isStale()) return
       if (moduleError) throw moduleError
       const moduleRows = (moduleData ?? []) as Module[]
       setModules(moduleRows)
@@ -106,6 +111,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
       }
       const { data: linkData, error: linkError } = await supabase.from('curriculum_module_lessons')
         .select('module_id,lesson_id,sort_order').in('module_id', moduleIds).order('sort_order')
+      if (isStale()) return
       if (linkError) throw linkError
       const links = (linkData ?? []) as { module_id: string; lesson_id: string; sort_order: number }[]
       const lessonIds = links.map(link => link.lesson_id)
@@ -119,6 +125,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
           .eq('language_code', languageCode).eq('is_published', true).in('id', lessonIds),
         supabase.from('lesson_progress').select('lesson_id,status').in('lesson_id', lessonIds),
       ])
+      if (isStale()) return
       if (lessonResult.error) throw lessonResult.error
       if (progressResult.error) throw progressResult.error
       const lessonRows = (lessonResult.data ?? []) as CurriculumLesson[]
@@ -133,10 +140,12 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
       setModuleLessons(grouped)
       setProgress(Object.fromEntries(((progressResult.data ?? []) as Progress[]).map(item => [item.lesson_id, item])))
     } catch (error) {
-      console.error('Curriculum load failed:', error)
-      showError('We couldn’t load the curriculum. Refresh the page and try again.', 'curriculum-map', 'Curriculum')
+      if (!isStale()) {
+        console.error('Curriculum load failed:', error)
+        showError('We couldn’t load the curriculum. Refresh the page and try again.', 'curriculum-map', 'Curriculum')
+      }
     } finally {
-      setLoading(false)
+      if (!isStale()) setLoading(false)
     }
   }
 
@@ -144,6 +153,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
     setActiveModule(null)
     setActiveLesson(null)
     void loadCurriculum()
+    return () => { loadRequestId.current += 1 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [languageCode])
 
