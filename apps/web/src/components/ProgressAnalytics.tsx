@@ -65,21 +65,30 @@ export function ProgressAnalytics({ languageCode }: { languageCode: string }) {
       return
     }
     let cancelled = false
+    setAnalytics(null)
     setLoading(true)
     async function loadAnalytics() {
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-      const { data, error } = await supabase!.rpc('get_learning_analytics', {
-        p_language_code: languageCode,
-        p_timezone: timezone,
-      })
-      if (cancelled) return
-      if (error) {
-        setAnalytics(null)
-        showError('We couldn’t load your learning analytics. Refresh the page and try again.', 'progress-analytics', 'Progress analytics')
-      } else {
-        setAnalytics(data as unknown as AnalyticsData)
+      try {
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+        const { data, error } = await supabase!.rpc('get_learning_analytics', {
+          p_language_code: languageCode,
+          p_timezone: timezone,
+        })
+        if (cancelled) return
+        if (error) {
+          setAnalytics(null)
+          showError('We couldn’t load your learning analytics. Refresh the page and try again.', 'progress-analytics', 'Progress analytics')
+        } else {
+          setAnalytics(data as unknown as AnalyticsData)
+        }
+      } catch {
+        if (!cancelled) {
+          setAnalytics(null)
+          showError('We couldn’t load your learning analytics. Refresh the page and try again.', 'progress-analytics', 'Progress analytics')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-      setLoading(false)
     }
     void loadAnalytics()
     return () => { cancelled = true }
