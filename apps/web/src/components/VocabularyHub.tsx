@@ -29,27 +29,44 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
     let cancelled = false
     reviewRequestId.current += 1
     setBusyId('')
+    setItems([])
+    setProgress({})
+    setRevealed({})
     setCategory('all')
     setSearch('')
     async function load() {
-      if (!supabase || !languageCode) { setItems([]); setLoading(false); return }
+      if (!supabase || !languageCode) { setLoading(false); return }
       setLoading(true)
-      const [words, records] = await Promise.all([
-        supabase.from('vocabulary_items').select('id,language_code,category_code,level,term,translation,pronunciation,part_of_speech,example_target,example_translation')
-          .eq('language_code', languageCode).eq('level', level).eq('is_published', true).order('sort_order'),
-        supabase.from('vocabulary_progress').select('vocabulary_item_id,status,review_count'),
-      ])
-      if (cancelled) return
-      if (words.error) showError('We could not load vocabulary. Refresh and try again.', 'vocabulary-area', 'Vocabulary')
-      else setItems((words.data ?? []) as VocabularyItem[])
-      if (records.error) showError('We could not load your vocabulary progress. Refresh and try again.', 'vocabulary-area', 'Vocabulary')
-      else {
-        const next: Record<string, VocabularyProgress> = {}
-        for (const row of (records.data ?? []) as VocabularyProgress[]) next[row.vocabulary_item_id] = row
-        setProgress(next)
+      try {
+        const [words, records] = await Promise.all([
+          supabase.from('vocabulary_items').select('id,language_code,category_code,level,term,translation,pronunciation,part_of_speech,example_target,example_translation')
+            .eq('language_code', languageCode).eq('level', level).eq('is_published', true).order('sort_order'),
+          supabase.from('vocabulary_progress').select('vocabulary_item_id,status,review_count'),
+        ])
+        if (cancelled) return
+        if (words.error) {
+          setItems([])
+          showError('We could not load vocabulary. Refresh and try again.', 'vocabulary-area', 'Vocabulary')
+        } else {
+          setItems((words.data ?? []) as VocabularyItem[])
+        }
+        if (records.error) {
+          setProgress({})
+          showError('We could not load your vocabulary progress. Refresh and try again.', 'vocabulary-area', 'Vocabulary')
+        } else {
+          const next: Record<string, VocabularyProgress> = {}
+          for (const row of (records.data ?? []) as VocabularyProgress[]) next[row.vocabulary_item_id] = row
+          setProgress(next)
+        }
+      } catch {
+        if (!cancelled) {
+          setItems([])
+          setProgress({})
+          showError('We could not load vocabulary. Refresh and try again.', 'vocabulary-area', 'Vocabulary')
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-      setRevealed({})
-      setLoading(false)
     }
     void load()
     return () => {
