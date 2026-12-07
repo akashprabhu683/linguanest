@@ -16,9 +16,10 @@ type Lesson = {
   level: string; title: string; summary: string; estimated_minutes: number
   sort_order: number; content: LessonContent
 }
+type MatchingOptionGroup = { kind: 'left' | 'right'; items: string[] }
 type Exercise = {
   id: string; exercise_type: 'multiple_choice' | 'fill_blank' | 'listening' | 'matching' | 'sentence_order'
-  prompt: string; options: string[]; hint: string | null; position: number
+  prompt: string; options: (string | MatchingOptionGroup)[]; hint: string | null; position: number
 }
 type Progress = {
   lesson_id: string; status: 'in_progress' | 'completed'
@@ -81,6 +82,22 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [exerciseIndex, setExerciseIndex] = useState(0)
   const [showHint, setShowHint] = useState(false)
   const exercise = exercises[exerciseIndex] ?? null
+  const matchingGroups = exercise?.exercise_type === 'matching'
+    ? exercise.options.filter((item): item is MatchingOptionGroup => typeof item !== 'string')
+    : []
+  const legacyMatchingPairs = exercise?.exercise_type === 'matching'
+    ? exercise.options.filter((item): item is string => typeof item === 'string').map((item) => {
+        const separator = item.indexOf('::')
+        return separator < 0 ? null : { left: item.slice(0, separator).trim(), right: item.slice(separator + 2).trim() }
+      }).filter((pair): pair is { left: string; right: string } => Boolean(pair && pair.left && pair.right))
+    : []
+  const matchingLeftItems = matchingGroups.find((group) => group.kind === 'left')?.items
+    ?? legacyMatchingPairs.map((pair) => pair.left)
+  const matchingRightChoices = matchingGroups.find((group) => group.kind === 'right')?.items
+    ?? legacyMatchingPairs.map((pair) => pair.right)
+  const stringOptions = exercise
+    ? exercise.options.filter((item): item is string => typeof item === 'string')
+    : []
   const [answer, setAnswer] = useState('')
   const [matchingAnswers, setMatchingAnswers] = useState<Record<string, string>>({})
   const [orderedWords, setOrderedWords] = useState<string[]>([])
@@ -206,9 +223,9 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         ? JSON.stringify(orderedWords)
         : answer.trim()
     const hasAnswer = exercise?.exercise_type === 'matching'
-      ? Object.keys(matchingAnswers).length === exercise.options.length && Object.values(matchingAnswers).every(Boolean)
+      ? matchingLeftItems.length > 0 && matchingLeftItems.every((left) => Boolean(matchingAnswers[left]))
       : exercise?.exercise_type === 'sentence_order'
-        ? orderedWords.length === exercise.options.length
+        ? orderedWords.length === stringOptions.length
         : Boolean(answer.trim())
     if (!supabase || !exercise || !hasAnswer) return
     setBusy(true)
@@ -318,42 +335,172 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             {exercise.exercise_type === 'matching' ? (
               <div className="mt-4 space-y-3">
                 <p className="text-xs text-[#52665d]">Match each item on the left with its meaning.</p>
-                {exercise.options.map((pair) => {
-                  const [left] = pair.split('::').map((part) => part.trim())
-                  return <div key={pair} className="grid gap-2 rounded-xl border border-[#e2e9e2] bg-white p-3 text-sm sm:grid-cols-2 sm:items-center">
-                    <div className="flex items-center gap-2"><span dir="auto" className="font-semibold">{left}</span><button type="button" onClick={() => void playPronunciation(left)} aria-label={`Hear ${left}`} className="rounded-full p-2 text-[#176B73] hover:bg-[#eaf5ed]"><SpeakerHigh size={17} /></button></div>
-                    <select value={matchingAnswers[left] ?? ''} disabled={Boolean(feedback?.is_correct) || busy} onChange={(event) => setMatchingAnswers((current) => ({ ...current, [left]: event.target.value }))} className="rounded-lg border border-[#d7dfd9] bg-white p-2" aria-label={`Meaning for ${left}`}>
+                {matchingLeftItems.map((left) => (
+                  <div key={left} className="grid gap-2 rounded-xl border border-[#e2e9e2] bg-white p-3 text-sm sm:grid-cols-2 sm:items-center">
+                    <div className="flex items-center gap-2">
+                      <span dir="auto" className="font-semibold">{left}</span>
+                      <button
+                        type="button"
+                        onClick={() => void playPronunciation(left)}
+                        aria-label={`Hear ${left}`}
+                        className="rounded-full p-2 text-[#176B73] hover:bg-[#eaf5ed]"
+                      >
+                        <SpeakerHigh size={17} />
+                      </button>
+                    </div>
+                    <select
+                      value={matchingAnswers[left] ?? ''}
+                      disabled={Boolean(feedback?.is_correct) || busy}
+                      onChange={(event) =>
+                        setMatchingAnswers((current) => ({
+                          ...current,
+                          [left]: event.target.value,
+                        }))
+                      }
+                      className="rounded-lg border border-[#d7dfd9] bg-white p-2"
+                      aria-label={`Meaning for ${left}`}
+                    >
                       <option value="">Choose a meaning</option>
-                      {exercise.options.map((item) => item.split('::')[1]?.trim()).filter(Boolean).map((meaning) => <option key={meaning} value={meaning}>{meaning}</option>)}
+                      {matchingRightChoices.map((meaning) => (
+                        <option key={meaning} value={meaning}>{meaning}</option>
+                      ))}
                     </select>
                   </div>
-                })}
+                ))}
               </div>
             ) : exercise.exercise_type === 'sentence_order' ? (
               <div className="mt-4 space-y-3">
                 <p className="text-xs text-[#52665d]">Select the words in the correct order. Tap a selected word to remove it.</p>
                 <div className="flex min-h-12 flex-wrap gap-2 rounded-xl border border-dashed border-[#cbd9ce] bg-white p-3">
-                  {orderedWords.map((word, index) => <button type="button" key={`${word}-${index}`} onClick={() => setOrderedWords((current) => current.filter((_, i) => i !== index))} disabled={Boolean(feedback?.is_correct) || busy} className="rounded-lg bg-[#eaf5ed] px-3 py-2 text-sm font-semibold text-[#176B73]">{word} ×</button>)}
-                  {orderedWords.length === 0 && <span className="text-sm text-[#64776d]">Your sentence will appear here.</span>}
+                  {orderedWords.map((word, index) => (
+                    <button
+                      type="button"
+                      key={`${word}-${index}`}
+                      onClick={() => setOrderedWords((current) => current.filter((_, i) => i !== index))}
+                      disabled={Boolean(feedback?.is_correct) || busy}
+                      className="rounded-lg bg-[#eaf5ed] px-3 py-2 text-sm font-semibold text-[#176B73]"
+                    >
+                      {word} ×
+                    </button>
+                  ))}
+                  {orderedWords.length === 0 && (
+                    <span className="text-sm text-[#64776d]">Your sentence will appear here.</span>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-2">{exercise.options.map((word, index) => {
-                  const used = orderedWords.filter((item) => item === word).length
-                  const available = exercise.options.filter((item) => item === word).length
-                  return <div key={`${word}-${index}`} className="flex items-center rounded-xl border border-[#d7dfd9] bg-white"><button type="button" onClick={() => setOrderedWords((current) => current.length < exercise.options.length ? [...current, word] : current)} disabled={Boolean(feedback?.is_correct) || busy || used >= available} className="px-3 py-2 text-sm font-semibold disabled:opacity-40" dir="auto">{word}</button><button type="button" onClick={() => void playPronunciation(word)} aria-label={`Hear ${word}`} className="rounded-full p-2 text-[#176B73] hover:bg-[#eaf5ed]"><SpeakerHigh size={16} /></button></div>
-                })}</div>
+                <div className="flex flex-wrap gap-2">
+                  {stringOptions.map((word, index) => {
+                    const used = orderedWords.filter((item) => item === word).length
+                    const available = stringOptions.filter((item) => item === word).length
+
+                    return (
+                      <div key={`${word}-${index}`} className="flex items-center rounded-xl border border-[#d7dfd9] bg-white">
+                        <button
+                          type="button"
+                          onClick={() => setOrderedWords((current) =>
+                            current.length < stringOptions.length ? [...current, word] : current
+                          )}
+                          disabled={Boolean(feedback?.is_correct) || busy || used >= available}
+                          className="px-3 py-2 text-sm font-semibold disabled:opacity-40"
+                          dir="auto"
+                        >
+                          {word}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void playPronunciation(word)}
+                          aria-label={`Hear ${word}`}
+                          className="rounded-full p-2 text-[#176B73] hover:bg-[#eaf5ed]"
+                        >
+                          <SpeakerHigh size={16} />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
-            ) : exercise.options.length > 0 ? (
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">{exercise.options.map((option) => (
-                <button key={option} type="button" onClick={() => setAnswer(option)} aria-pressed={answer === option} disabled={Boolean(feedback?.is_correct) || busy} className={'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' + (answer === option ? 'border-[#176B73] bg-[#eaf5ed] text-[#176B73]' : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')} dir="auto">{option}</button>
-              ))}</div>
+            ) : stringOptions.length > 0 ? (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {stringOptions.map((option, index) => (
+                  <button
+                    key={`${option}-${index}`}
+                    type="button"
+                    onClick={() => setAnswer(option)}
+                    aria-pressed={answer === option}
+                    disabled={Boolean(feedback?.is_correct) || busy}
+                    className={
+                      'rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ' +
+                      (answer === option
+                        ? 'border-[#176B73] bg-[#eaf5ed] text-[#176B73]'
+                        : 'border-[#e2e9e2] bg-white hover:border-[#9ac8b6]')
+                    }
+                    dir="auto"
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
             ) : (
-              <input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer" disabled={Boolean(feedback?.is_correct) || busy} className="mt-4 w-full rounded-xl border border-[#d7dfd9] bg-white px-4 py-3 outline-none focus:border-[#176B73] focus:ring-2 focus:ring-[#176B73]/15" />
+              <input
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                placeholder="Type your answer"
+                disabled={Boolean(feedback?.is_correct) || busy}
+                className="mt-4 w-full rounded-xl border border-[#d7dfd9] bg-white px-4 py-3 outline-none focus:border-[#176B73] focus:ring-2 focus:ring-[#176B73]/15"
+              />
             )}
-            {exercise.exercise_type === 'listening' && <button onClick={() => void playPronunciation()} className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold text-[#176B73]"><Play size={16} weight="fill" /> Play pronunciation</button>}
+
+            {exercise.exercise_type === 'listening' && (
+              <button
+                onClick={() => void playPronunciation()}
+                className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-semibold text-[#176B73]"
+              >
+                <Play size={16} weight="fill" /> Play pronunciation
+              </button>
+            )}
+
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <button onClick={() => void submitAnswer()} disabled={!(exercise.exercise_type === 'matching' ? Object.keys(matchingAnswers).length === exercise.options.length && Object.values(matchingAnswers).every(Boolean) : exercise.exercise_type === 'sentence_order' ? orderedWords.length === exercise.options.length : Boolean(answer.trim())) || busy || Boolean(feedback?.is_correct)} className="inline-flex items-center gap-2 rounded-full bg-[#176B73] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#205b59] disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'} <ArrowRight size={16} /></button>
-              {feedback && <span className={'inline-flex items-center gap-2 text-sm font-semibold ' + (feedback.is_correct ? 'text-[#176B73]' : 'text-[#a34a37]')}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}
-              {feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex((index) => index + 1); setAnswer(''); setMatchingAnswers({}); setOrderedWords([]); setFeedback(null); setShowHint(false) }} className="inline-flex items-center gap-2 rounded-full bg-[#176B73] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59]">Next question <ArrowRight size={16} /></button>}
+              <button
+                onClick={() => void submitAnswer()}
+                disabled={
+                  !(
+                    exercise.exercise_type === 'matching'
+                      ? matchingLeftItems.length > 0 &&
+                        matchingLeftItems.every((left) => Boolean(matchingAnswers[left]))
+                      : exercise.exercise_type === 'sentence_order'
+                        ? stringOptions.length > 0 && orderedWords.length === stringOptions.length
+                        : Boolean(answer.trim())
+                  ) ||
+                  busy ||
+                  Boolean(feedback?.is_correct)
+                }
+                className="inline-flex items-center gap-2 rounded-full bg-[#176B73] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#205b59] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy ? 'Checking…' : 'Check answer'} <ArrowRight size={16} />
+              </button>
+
+              {feedback && (
+                <span className={'inline-flex items-center gap-2 text-sm font-semibold ' + (feedback.is_correct ? 'text-[#176B73]' : 'text-[#a34a37]')}>
+                  <CheckCircle size={17} />
+                  {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}
+                </span>
+              )}
+
+              {feedback?.is_correct && exerciseIndex < exercises.length - 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExerciseIndex((index) => index + 1)
+                    setAnswer('')
+                    setMatchingAnswers({})
+                    setOrderedWords([])
+                    setFeedback(null)
+                    setShowHint(false)
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#176B73] px-5 py-3 text-sm font-bold text-white hover:bg-[#205b59]"
+                >
+                  Next question <ArrowRight size={16} />
+                </button>
+              )}
             </div>
             {feedback && !feedback.lesson_completed && <div className={'mt-4 rounded-xl p-4 text-sm leading-6 ' + (feedback.is_correct ? 'bg-[#eaf5ed] text-[#176B73]' : 'bg-[#fff3ed] text-[#8d4938]')}>
               <p className="font-bold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p>
