@@ -270,7 +270,7 @@ export function LandingPage({ onGetStarted, onSignIn }: LandingPageProps) {
             <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.16em] text-[#bce1d0]">Your next chapter starts here</p>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Make room for a new language.</h2>
             <p className="mt-4 text-sm leading-7 text-[#d8ebe1]">Choose a language, follow a clear path and turn a little practice into meaningful progress.</p>
-            <button type="button" onClick={onGetStarted} className="ln-primary-action mt-8 inline-flex items-center gap-3 rounded-full px-7 py-4 text-sm font-extrabold shadow-lg transition hover:-translate-y-0.5">Create your free account <ArrowRight size={18} weight="bold" /></button>
+            <button type="button" onClick={onGetStarted} className="ln-primary-action mt-8 inline-flex items-center gap-3 rounded-full px-7 py-4 text-sm font-extrabold shadow-lg transition hover:-translate-y-0.5">Create your account <ArrowRight size={18} weight="bold" /></button>
             <p className="mt-4 text-xs text-[#c2ded0]">Already learning with us? <button type="button" onClick={onSignIn} className="font-extrabold text-white underline decoration-[#FF9A80] underline-offset-4">Sign in</button></p>
           </div>
         </div>
