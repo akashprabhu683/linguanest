@@ -333,7 +333,7 @@ export default function App() {
   if (!authReady) return <main className="grid min-h-screen place-items-center bg-[#faf8f2] text-[#52616b]">Loading your learning space…</main>
 
   return (
-    <main className="min-h-screen bg-[#f7f8f5] text-[#20383a]">
+    <main className="min-h-screen bg-[#F7F5ED] text-[#20383a]">
       <header className="sticky top-0 z-30 border-b border-[#e7ebe5] bg-[#fbfcf9]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
           <a href="/" className="flex items-center gap-3 font-bold tracking-tight">
