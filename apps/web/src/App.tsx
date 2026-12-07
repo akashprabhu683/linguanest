@@ -6,6 +6,7 @@ import {
   LockKey, SignOut, Sparkle, UserCircle, List, X,
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
+import { LandingPage } from './components/LandingPage'
 import { LearningHub } from './components/LearningHub'
 import { CurriculumHub } from './components/CurriculumHub'
 import { VocabularyHub } from './components/VocabularyHub'
@@ -60,6 +61,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [mode, setMode] = useState<'signin' | 'signup'>('signup')
+  const [showAuth, setShowAuth] = useState(false)
   const [forgotPassword, setForgotPassword] = useState(false)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [newPassword, setNewPassword] = useState('')
@@ -341,7 +343,20 @@ export default function App() {
             <span className="text-xl">LinguaNest</span>
           </a>
           {session && <div id="account-actions" tabIndex={-1} className="flex items-center gap-2 sm:gap-3"><div className="hidden rounded-xl bg-[#f0f5f0] px-3 py-2 text-right sm:block"><p className="text-[11px] font-bold uppercase tracking-wide text-[#176B73]">Session active</p><p className="font-mono text-sm font-bold tabular-nums text-[#284e49]">{expiryLabel}</p><p className="text-[10px] text-[#71817b]">Token expiry · auto-refresh enabled</p></div><span className="hidden max-w-36 truncate text-sm text-[#687875] md:inline">{profileName || session.user.email}</span><button onClick={() => setMobileMenuOpen(value => !value)} aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileMenuOpen} className="grid size-10 place-items-center rounded-xl border border-[#d7dfd9] bg-white lg:hidden">{mobileMenuOpen ? <X size={20} /> : <List size={20} />}</button><button onClick={() => void signOut()} disabled={busy} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] bg-white px-3 py-2 text-sm font-semibold hover:bg-[#f2f5ef] disabled:opacity-50 sm:px-4"><SignOut size={17} /> <span className="hidden sm:inline">Sign out</span></button></div>}
-          {!session && <span className="text-sm text-[#75817f]">Learn. Practice. Communicate.</span>}
+          {!session && !passwordRecovery && (showAuth ? (
+            <button type="button" onClick={() => { setShowAuth(false); setForgotPassword(false); setMessage('') }} className="rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-bold text-[#176B73] hover:bg-[#f2f5ef]">Back to home</button>
+          ) : (
+            <div className="flex items-center gap-2 sm:gap-3">
+              <nav className="hidden items-center gap-5 text-sm font-semibold text-[#52665f] lg:flex">
+                <a href="#languages" className="hover:text-[#176B73]">Languages</a>
+                <a href="#how-it-works" className="hover:text-[#176B73]">How it works</a>
+                <a href="#learning-path" className="hover:text-[#176B73]">Learning path</a>
+                <a href="#practice" className="hover:text-[#176B73]">Features</a>
+              </nav>
+              <button type="button" onClick={() => { setMode('signin'); setShowAuth(true) }} className="rounded-full px-3 py-2 text-sm font-bold text-[#176B73] hover:bg-[#edf4ed] sm:px-4">Sign in</button>
+              <button type="button" onClick={() => { setMode('signup'); setShowAuth(true) }} className="ln-primary-action rounded-full px-4 py-2.5 text-sm font-extrabold shadow-sm sm:px-5">Get started</button>
+            </div>
+          ))}
         </div>
       </header>
 
@@ -356,6 +371,8 @@ export default function App() {
             </form>
           </div>
         </section>
+      ) : !session && !showAuth ? (
+        <LandingPage onGetStarted={() => { setMode('signup'); setShowAuth(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onSignIn={() => { setMode('signin'); setShowAuth(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
       ) : !session ? (
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-8 md:grid-cols-[1fr_0.85fr] md:pt-16">
           <div>
