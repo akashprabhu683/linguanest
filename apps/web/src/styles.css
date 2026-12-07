@@ -14,3 +14,31 @@
 html { scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 a { text-decoration: none; }
+
+
+:root {
+  color-scheme: light;
+  --ln-canvas: #F7F5ED;
+  --ln-surface: #FFFFFF;
+  --ln-brand: #176B73;
+  --ln-brand-strong: #125860;
+  --ln-accent: #FF6B4A;
+  --ln-accent-hover: #F45A3A;
+  --ln-accent-ink: #173B3D;
+}
+body { background: var(--ln-canvas); color: #20383A; }
+.ln-primary-action {
+  background-color: var(--ln-accent) !important;
+  border-color: var(--ln-accent) !important;
+  color: var(--ln-accent-ink) !important;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.ln-primary-action:hover:not(:disabled) {
+  background-color: var(--ln-accent-hover) !important;
+  border-color: var(--ln-accent-hover) !important;
+}
+.ln-primary-action:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ln-accent) 42%, transparent);
+  outline-offset: 3px;
+}
+::selection { background: color-mix(in srgb, var(--ln-accent) 24%, white); color: #173B3D; }
