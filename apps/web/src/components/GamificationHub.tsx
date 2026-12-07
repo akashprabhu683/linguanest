@@ -119,83 +119,83 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
     : 0
 
   return (
-    <section id="gamification-hub" tabIndex={-1} className="mt-8 space-y-5">
+    <section id="gamification-hub" tabIndex={-1} className="mt-8 space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B73]">Learning rewards</p>
-        <h2 className="mt-1 text-2xl font-bold">Your learning achievements</h2>
-        <p className="mt-1 text-sm text-[#7a8983]">Earn points through lessons, correct answers and vocabulary practice.</p>
+        <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Learning rewards</p>
+        <h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Your learning achievements</h2>
+        <p className="mt-1 text-sm text-[#4C477A]">Earn points through lessons, correct answers and vocabulary practice.</p>
       </div>
       {loading ? (
-        <div className="rounded-3xl border border-[#e5ebe4] bg-white p-6 text-sm text-[#71817b]">Loading your rewards…</div>
+        <div className="border-2 border-[#1E1B4B] bg-white p-6 text-sm font-medium text-[#4C477A]">Loading your rewards…</div>
       ) : !summary ? (
-        <div className="rounded-3xl border border-[#e5ebe4] bg-white p-6 text-sm text-[#71817b]">Your rewards are temporarily unavailable.</div>
+        <div className="border-2 border-[#1E1B4B] bg-white p-6 text-sm font-medium text-[#4C477A]">Your rewards are temporarily unavailable.</div>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Total XP <Lightning size={20} className="text-[#176B73]" /></div>
-              <p className="mt-3 text-3xl font-bold">{summary.total_xp}</p>
-              <p className="mt-1 text-xs text-[#8a9993]">For {languageCode.toUpperCase()}</p>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article className="border-2 border-[#1E1B4B] bg-[#F0E100] p-5 text-[#1E1B4B]">
+              <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">Total XP <Lightning size={20} weight="fill" /></div>
+              <p className="mt-3 font-mono text-3xl font-bold">{summary.total_xp}</p>
+              <p className="mt-1 text-xs font-bold">For {languageCode.toUpperCase()}</p>
             </article>
-            <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Current level <GraduationCap size={20} className="text-[#176B73]" /></div>
-              <p className="mt-3 text-3xl font-bold">{summary.level}</p>
-              <p className="mt-1 text-xs text-[#8a9993]">{summary.level_progress_xp} / 100 XP to next level</p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#176B73]" style={{ width: progress + '%' }} /></div>
+            <article className="border-2 border-[#1E1B4B] bg-white p-5">
+              <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-[#4C477A]">Current level <GraduationCap size={20} className="text-[#834DFB]" /></div>
+              <p className="mt-3 font-mono text-3xl font-bold text-[#1E1B4B]">{summary.level}</p>
+              <p className="mt-1 text-xs text-[#4C477A]">{summary.level_progress_xp} / 100 XP to next level</p>
+              <div className="mt-3 h-2.5 overflow-hidden border border-[#D4CCF7] bg-[#F5F3FF]"><div className="h-full bg-[#834DFB]" style={{ width: progress + '%' }} /></div>
             </article>
-            <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Learning streak <Flame size={20} className="text-[#b66b36]" /></div>
-              <p className="mt-3 text-3xl font-bold">{summary.streak_days} <span className="text-base font-medium text-[#8a9993]">days</span></p>
-              <p className="mt-1 text-xs text-[#8a9993]">Consecutive days with eligible activity</p>
+            <article className="border-2 border-[#1E1B4B] bg-[#F0E100] p-5 text-[#1E1B4B]">
+              <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">Learning streak <Flame size={20} weight="fill" /></div>
+              <p className="mt-3 font-mono text-3xl font-bold">{summary.streak_days} <span className="font-sans text-base font-bold">days</span></p>
+              <p className="mt-1 text-xs font-bold">Consecutive active days</p>
             </article>
-            <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between text-sm font-semibold text-[#667873]">Today’s XP <Target size={20} className="text-[#176B73]" /></div>
-              <p className="mt-3 text-3xl font-bold">{summary.today_xp} <span className="text-base font-medium text-[#8a9993]">/ {summary.daily_goal_xp}</span></p>
-              <p className="mt-1 text-xs text-[#8a9993]">{summary.daily_goal_percent}% of your daily target</p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#176B73]" style={{ width: summary.daily_goal_percent + '%' }} /></div>
+            <article className="border-2 border-[#1E1B4B] bg-white p-5">
+              <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider text-[#4C477A]">Today’s XP <Target size={20} className="text-[#834DFB]" /></div>
+              <p className="mt-3 font-mono text-3xl font-bold text-[#1E1B4B]">{summary.today_xp} <span className="text-base font-medium text-[#666194]">/ {summary.daily_goal_xp}</span></p>
+              <p className="mt-1 text-xs text-[#4C477A]">{summary.daily_goal_percent}% of your daily target</p>
+              <div className="mt-3 h-2.5 overflow-hidden border border-[#D4CCF7] bg-[#F5F3FF]"><div className="h-full bg-[#834DFB]" style={{ width: summary.daily_goal_percent + '%' }} /></div>
             </article>
           </div>
-          <section id="daily-challenges" className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          <section id="daily-challenges" className="border-2 border-[#1E1B4B] bg-white p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D4CCF7] pb-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B73]">Daily challenges</p>
-                <h3 className="mt-1 text-xl font-bold">Small tasks. Extra rewards.</h3>
-                <p className="mt-1 text-sm text-[#8a9993]">Complete today’s tasks to earn bonus XP. Progress resets at midnight IST.</p>
+                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Daily challenges</p>
+                <h3 className="font-display mt-1 text-xl font-semibold text-[#1E1B4B]">Small tasks. Extra rewards.</h3>
+                <p className="mt-1 text-sm text-[#4C477A]">Complete today’s tasks to earn bonus XP. Progress resets at midnight IST.</p>
               </div>
-              {challengeDate && <span className="rounded-full bg-[#f2f6f1] px-3 py-1.5 text-xs font-semibold text-[#526a65]">{challengeDate} · IST</span>}
+              {challengeDate && <span className="border border-[#1E1B4B] bg-[#F5F3FF] px-3 py-1.5 font-mono text-xs font-bold text-[#1E1B4B]">{challengeDate} · IST</span>}
             </div>
-            <div className="mt-5 grid gap-3 md:grid-cols-3">
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
               {challenges.map((challenge) => {
                 const percent = Math.min(100, Math.round((challenge.progress / challenge.target) * 100))
-                return <article key={challenge.code} className={'rounded-2xl border p-4 ' + (challenge.completed ? 'border-[#cfe2d6] bg-[#f4faf5]' : 'border-[#e7ebe5] bg-[#fcfdfa]')}>
+                return <article key={challenge.code} className={'border-2 p-4 ' + (challenge.completed ? 'border-[#1E1B4B] bg-[#EDE9FE]' : 'border-[#D4CCF7] bg-[#F9F8FF]')}>
                   <div className="flex items-start justify-between gap-2">
-                    <div><h4 className="text-sm font-bold">{challenge.title}</h4><p className="mt-1 min-h-10 text-xs leading-5 text-[#71817b]">{challenge.description}</p></div>
-                    <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#176B73]">+{challenge.reward_xp} XP</span>
+                    <div><h4 className="text-sm font-extrabold text-[#1E1B4B]">{challenge.title}</h4><p className="mt-1 min-h-10 text-xs leading-5 text-[#4C477A]">{challenge.description}</p></div>
+                    <span className="shrink-0 border border-[#1E1B4B] bg-[#F0E100] px-2.5 py-1 font-mono text-xs font-extrabold text-[#1E1B4B]">+{challenge.reward_xp} XP</span>
                   </div>
-                  <div className="mt-4 flex items-center justify-between text-xs font-semibold text-[#667873]">
-                    <span>{challenge.progress} / {challenge.target}</span>
+                  <div className="mt-4 flex items-center justify-between text-xs font-bold text-[#1E1B4B]">
+                    <span className="font-mono">{challenge.progress} / {challenge.target}</span>
                     <span>{challenge.completed ? 'Completed' : percent + '%'}</span>
                   </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#176B73] transition-all" style={{ width: percent + '%' }} /></div>
+                  <div className="mt-2 h-2.5 overflow-hidden border border-[#1E1B4B] bg-white"><div className="h-full bg-[#834DFB] transition-all" style={{ width: percent + '%' }} /></div>
                 </article>
               })}
             </div>
           </section>
-          <div className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]">
-            <section id="daily-xp-goal" className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
-              <div className="flex items-center gap-3"><Target size={22} className="text-[#176B73]" /><div><h3 className="font-bold">Daily XP goal</h3><p className="text-xs text-[#8a9993]">Choose a target for this language</p></div></div>
-              <label htmlFor="daily-xp-goal-select" className="mt-5 block text-sm font-semibold text-[#526a65]">Daily target</label>
-              <select id="daily-xp-goal-select" value={summary.daily_goal_xp} disabled={savingGoal} onChange={(event) => void changeGoal(Number(event.target.value))} className="mt-2 w-full rounded-xl border border-[#d7dfd9] bg-white px-4 py-3 text-sm font-semibold text-[#20383a] outline-none focus:border-[#176B73] focus:ring-2 focus:ring-[#176B73]/15 disabled:opacity-50">
+          <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
+            <section id="daily-xp-goal" className="border-2 border-[#1E1B4B] bg-white p-6">
+              <div className="flex items-center gap-3 border-b border-[#D4CCF7] pb-4"><Target size={22} className="text-[#834DFB]" /><div><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Daily XP goal</h3><p className="text-xs text-[#4C477A]">Choose a target for this language</p></div></div>
+              <label htmlFor="daily-xp-goal-select" className="mt-5 block text-sm font-bold text-[#1E1B4B]">Daily target</label>
+              <select id="daily-xp-goal-select" value={summary.daily_goal_xp} disabled={savingGoal} onChange={(event) => void changeGoal(Number(event.target.value))} className="mt-2 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-sm font-bold text-[#1E1B4B] outline-none focus:border-[#834DFB] disabled:opacity-50">
                 {Array.from({ length: 20 }, (_, index) => (index + 1) * 10).map((goal) => <option key={goal} value={goal}>{goal} XP per day</option>)}
               </select>
-              <p className="mt-4 text-xs leading-5 text-[#8a9993]">Your goal is saved separately for each learning language. The default is 30 XP per day.</p>
+              <p className="mt-4 text-xs leading-5 text-[#4C477A]">Your goal is saved separately for each learning language. The default is 30 XP per day.</p>
             </section>
-            <section className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
-              <div className="flex items-center gap-3"><Trophy size={22} className="text-[#176B73]" /><div><h3 className="font-bold">Achievements</h3><p className="text-xs text-[#8a9993]">{summary.achievements.filter((item) => item.unlocked).length} of {summary.achievements.length} unlocked</p></div></div>
+            <section className="border-2 border-[#1E1B4B] bg-white p-6">
+              <div className="flex items-center gap-3 border-b border-[#D4CCF7] pb-4"><Trophy size={22} className="text-[#834DFB]" /><div><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Achievements</h3><p className="text-xs text-[#4C477A]">{summary.achievements.filter((item) => item.unlocked).length} of {summary.achievements.length} unlocked</p></div></div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {summary.achievements.map((achievement) => <article key={achievement.code} className={'rounded-2xl border p-4 ' + (achievement.unlocked ? 'border-[#cfe2d6] bg-[#f4faf5]' : 'border-[#e7ebe5] bg-[#fafbf9] opacity-75')}>
-                  <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-bold">{achievement.title}</h4><span className="text-xs font-semibold text-[#176B73]">{achievement.unlocked ? 'Unlocked' : 'Locked'}</span></div>
-                  <p className="mt-1 text-xs leading-5 text-[#71817b]">{achievement.description}</p>
+                {summary.achievements.map((achievement) => <article key={achievement.code} className={'border-2 p-4 ' + (achievement.unlocked ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#D4CCF7] bg-[#F9F8FF] text-[#4C477A] opacity-80')}>
+                  <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-extrabold">{achievement.title}</h4><span className={`px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider ${achievement.unlocked ? 'bg-[#1E1B4B] text-[#F0E100]' : 'border border-[#D4CCF7] bg-white text-[#4C477A]'}`}>{achievement.unlocked ? 'Unlocked' : 'Locked'}</span></div>
+                  <p className="mt-1.5 text-xs leading-5">{achievement.description}</p>
                 </article>)}
               </div>
             </section>
