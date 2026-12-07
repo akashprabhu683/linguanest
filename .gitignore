@@ -11,3 +11,6 @@ coverage/
 .vscode/
 .idea/
 *.tsbuildinfo
+
+# Supabase local temporary files
+supabase/.temp/
