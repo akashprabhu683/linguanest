@@ -433,7 +433,7 @@ export default function App() {
                   <button onClick={() => { setWorkspace('admin'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'admin' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Admin content</button>
                   <button onClick={() => { setWorkspace('learner'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'learner' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#ECE8FF] text-[#1E1B4B]' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Learner view</button>
                 </>}
-                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning rewards', '#gamification-hub'], currentCourseCode === 'en' ? ['Learning paths', '#learning-paths'] : ['Curriculum map', '#curriculum-map'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-sm transition ${isActive ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}>{isActive && <span className="mr-2 inline-block size-2 bg-[#F0E100] align-middle" />}{label}</a> }) : null}
+                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning rewards', '#gamification-hub'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-sm transition ${isActive ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}>{isActive && <span className="mr-2 inline-block size-2 bg-[#F0E100] align-middle" />}{label}</a> }) : null}
                 <button onClick={() => { setActivePage('account'); setWorkspace('learner'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 border px-3 py-2.5 text-left text-sm transition ${activePage === 'account' ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}><UserCircle size={18} /> Account settings</button>
                 {activePage === 'account' && <button onClick={() => { setActivePage('learning'); setMobileMenuOpen(false) }} className="border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-[#4C477A] hover:bg-[#F5F3FF]">Back to learning</button>}
               </nav>
@@ -454,7 +454,7 @@ export default function App() {
                 <div className="grid size-14 place-items-center border-2 border-[#F0E100] bg-[#834DFB] text-white"><GraduationCap size={30} /></div>
               </div>
               <div id="language-picker" tabIndex={-1} className="mt-8 flex flex-wrap items-center gap-3">
-                <a href={currentCourseCode === 'en' ? '#learning-paths' : '#curriculum-map'} className="ln-primary-action inline-flex items-center gap-2 px-5 py-2.5 text-sm font-extrabold uppercase tracking-wider">Continue learning <ArrowRight size={16} weight="bold" /></a>
+                <a href="#learning-paths" className="ln-primary-action inline-flex items-center gap-2 px-5 py-2.5 text-sm font-extrabold uppercase tracking-wider">Continue learning <ArrowRight size={16} weight="bold" /></a>
                 <span className="border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white"><span className="mr-2">🇬🇧</span>English · Default</span>
                 {activeLanguage ? <span className="border border-[#1E1B4B] bg-[#F0E100] px-4 py-2 text-sm font-extrabold text-[#1E1B4B]"><span className="mr-2">{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name} · Active</span> : <span className="border border-white/25 bg-white/10 px-4 py-2 text-sm text-[#D4CCF7]">Choose one additional language</span>}
                 <button onClick={() => setShowLanguagePicker((value) => !value)} className="border-2 border-white/40 px-4 py-2 text-sm font-bold text-white transition hover:border-[#F0E100] hover:text-[#F0E100]">{activeLanguage ? 'Change language' : 'Choose language'}</button>
@@ -472,11 +472,8 @@ export default function App() {
             <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8"><GamificationHub languageCode={currentCourseCode} /></div>
 
             <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8">
-              {currentCourseCode === 'en' ? (
-                <LearningHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
-              ) : (
-                <CurriculumHub languageCode={currentCourseCode} />
-              )}
+              <CurriculumHub languageCode={currentCourseCode} autoplayPronunciation={preferences.autoplay_pronunciation} />
+              <LearningHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
               <VocabularyHub languageCode={currentCourseCode} preferredLevel={preferences.preferred_level} autoplayPronunciation={preferences.autoplay_pronunciation} />
             </div>
 
