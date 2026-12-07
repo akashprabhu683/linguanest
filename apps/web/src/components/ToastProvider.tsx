@@ -40,15 +40,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {notice && (
         <div key={notice.id} className="fixed bottom-5 right-5 z-[100] w-[min(92vw,390px)]" role="alert" aria-live="assertive">
-          <div className="rounded-2xl border border-red-200 bg-white p-4 shadow-[0_18px_60px_-18px_rgba(40,20,20,0.35)]">
+          <div className="border-2 border-[#DC2626] bg-white p-4 shadow-[6px_6px_0_0_#1E1B4B]">
             <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-red-50 text-red-700" aria-hidden="true">!</span>
+              <span className="grid size-8 shrink-0 place-items-center border border-[#DC2626] bg-[#FEF2F2] text-sm font-extrabold text-[#991B1B]" aria-hidden="true">!</span>
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-[#20383a]">Something needs your attention</p>
-                <p className="mt-1 text-sm leading-5 text-[#52616b]">{notice.message}</p>
-                {notice.targetId && <button onClick={goToTarget} className="mt-3 text-sm font-bold text-[#176B73] underline underline-offset-4">Go to {notice.targetLabel ?? 'the problem'}</button>}
+                <p className="font-bold text-[#1E1B4B]">Something needs your attention</p>
+                <p className="mt-1 text-sm leading-5 text-[#4C477A]">{notice.message}</p>
+                {notice.targetId && <button onClick={goToTarget} className="mt-3 text-sm font-bold text-[#834DFB] underline underline-offset-4 hover:text-[#6D28D9]">Go to {notice.targetLabel ?? 'the problem'}</button>}
               </div>
-              <button onClick={() => setNotice(null)} aria-label="Dismiss error" className="rounded-full px-2 py-1 text-lg leading-none text-[#75817f] hover:bg-[#f2f5ef]">×</button>
+              <button onClick={() => setNotice(null)} aria-label="Dismiss error" className="px-2 py-1 text-lg leading-none text-[#4C477A] hover:bg-[#F5F3FF]">×</button>
             </div>
           </div>
         </div>

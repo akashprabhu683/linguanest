@@ -1,44 +1,180 @@
 @import "tailwindcss";
 
+/*
+ * LinguaNest Global Design System
+ * ---------------------------------------------------------------------------
+ * Typography:
+ * Bropella Display Font Integration:
+ * No Bropella font file is bundled in the repository. To activate Bropella,
+ * place `Bropella.woff2` in `apps/web/public/fonts/` and uncomment:
+ *
+ * @font-face {
+ *   font-family: "Bropella";
+ *   src: url("/fonts/Bropella.woff2") format("woff2");
+ *   font-weight: 400 800;
+ *   font-style: normal;
+ *   font-display: swap;
+ * }
+ *
+ * Until supplied, `--ln-font-display` uses Fraunces (a high-contrast
+ * editorial display serif) paired with Plus Jakarta Sans for UI & lessons.
+ */
+
 :root {
-  font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #20383a;
-  background: #faf8f2;
+  color-scheme: light;
+
+  /* Core Palette */
+  --ln-electric-violet: #834DFB;
+  --ln-hover-violet: #6D28D9;
+  --ln-blue-chalk: #F5F3FF;
+  --ln-turbo-yellow: #F0E100;
+  --ln-midnight-indigo: #1E1B4B;
+  --ln-pure-white: #FFFFFF;
+
+  /* Semantic Surfaces & Borders */
+  --ln-canvas: var(--ln-blue-chalk);
+  --ln-surface: var(--ln-pure-white);
+  --ln-surface-subtle: #ECE8FF;
+  --ln-surface-muted: #F9F8FF;
+  --ln-border: #D4CCF7;
+  --ln-border-strong: #1E1B4B;
+
+  /* Semantic Text */
+  --ln-ink: var(--ln-midnight-indigo);
+  --ln-ink-muted: #4C477A;
+  --ln-ink-subtle: #666194;
+  --ln-on-violet: #FFFFFF;
+  --ln-on-yellow: #1E1B4B;
+
+  /* Semantic Actions & Feedback */
+  --ln-primary: var(--ln-electric-violet);
+  --ln-primary-hover: var(--ln-hover-violet);
+  --ln-highlight: var(--ln-turbo-yellow);
+  --ln-success-bg: #EDE9FE;
+  --ln-success-border: #834DFB;
+  --ln-success-ink: #1E1B4B;
+  --ln-error-bg: #FEF2F2;
+  --ln-error-border: #DC2626;
+  --ln-error-ink: #991B1B;
+
+  /* Typography */
+  --ln-font-display: "Bropella", "Fraunces", Georgia, "Times New Roman", serif;
+  --ln-font-sans: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ln-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Geometric Shape Language */
+  --ln-radius-none: 0px;
+  --ln-radius-sharp: 2px;
+  --ln-radius-control: 4px;
+
+  font-family: var(--ln-font-sans);
+  color: var(--ln-ink);
+  background: var(--ln-canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; min-width: 320px; min-height: 100vh; }
-a { text-decoration: none; }
-
-
-:root {
-  color-scheme: light;
-  --ln-canvas: #F7F5ED;
-  --ln-surface: #FFFFFF;
-  --ln-brand: #176B73;
-  --ln-brand-strong: #125860;
-  --ln-accent: #FF6B4A;
-  --ln-accent-hover: #F45A3A;
-  --ln-accent-ink: #173B3D;
+* {
+  box-sizing: border-box;
 }
-body { background: var(--ln-canvas); color: #20383A; }
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--ln-canvas);
+  color: var(--ln-ink);
+  font-family: var(--ln-font-sans);
+}
+
+a {
+  text-decoration: none;
+}
+
+.font-display {
+  font-family: var(--ln-font-display);
+  letter-spacing: -0.02em;
+}
+
+.font-mono {
+  font-family: var(--ln-font-mono);
+}
+
+/* Primary Action Button */
 .ln-primary-action {
-  background-color: var(--ln-accent) !important;
-  border-color: var(--ln-accent) !important;
-  color: var(--ln-accent-ink) !important;
-  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+  background-color: var(--ln-primary);
+  border: 2px solid var(--ln-primary);
+  color: var(--ln-on-violet);
+  border-radius: var(--ln-radius-sharp);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
+
 .ln-primary-action:hover:not(:disabled) {
-  background-color: var(--ln-accent-hover) !important;
-  border-color: var(--ln-accent-hover) !important;
+  background-color: var(--ln-primary-hover);
+  border-color: var(--ln-primary-hover);
 }
-.ln-primary-action:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--ln-accent) 42%, transparent);
-  outline-offset: 3px;
+
+.ln-primary-action:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--ln-electric-violet);
+  outline-offset: 2px;
 }
-::selection { background: color-mix(in srgb, var(--ln-accent) 24%, white); color: #173B3D; }
+
+/* Turbo Yellow Highlight Badge (never white text on yellow) */
+.ln-yellow-badge {
+  background-color: var(--ln-turbo-yellow);
+  color: var(--ln-midnight-indigo);
+  border: 1px solid var(--ln-midnight-indigo);
+}
+
+::selection {
+  background: var(--ln-turbo-yellow);
+  color: var(--ln-midnight-indigo);
+}
+
+/* Marquee Animation */
+@keyframes ln-marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ln-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ln-marquee-scroll 38s linear infinite;
+}
+
+.ln-marquee-wrapper:hover .ln-marquee-track,
+.ln-marquee-wrapper:focus-within .ln-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ln-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
