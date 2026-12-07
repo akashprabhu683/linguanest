@@ -172,3 +172,52 @@ Phase 13 local typecheck/build and learner/admin browser acceptance passed for s
 Matching and sentence-arrangement exercise types are now supported by the learner lesson flow and admin lesson editor. Matching exercises store a protected JSON object mapping each prompt item to its meaning. Sentence-arrangement exercises store a protected JSON array containing the intended token order. The learner submits structured JSON to the existing authenticated answer-evaluation RPC; answer keys remain in the private schema. Admin authoring validates pair mappings and token arrays before saving.
 
 The migration `20261128210000_matching_and_sentence_order_exercises.sql` expands the exercise-type constraint and updates the answer-evaluation function while preserving existing progress and attempts. Local typecheck/build and learner/admin browser acceptance are pending.
+
+
+---
+
+## Current implementation snapshot — 7 December 2026
+
+The phase descriptions and acceptance notes above preserve the historical delivery record. The current hosted database has since been expanded substantially beyond the original beginner and elementary content.
+
+### Current target-language curriculum
+
+For each of French, German, Spanish, Japanese, Korean, Tamil, Hindi, Simplified Chinese, and Modern Standard Arabic:
+
+- 95 published lessons.
+- Six available curriculum stages: Foundations, Words & Vocabulary, Grammar & Sentences, Reading & Writing, Communication, and Fluency & Mastery.
+- 21 available curriculum modules.
+- Every published lesson is linked to exactly one curriculum module.
+- Every published lesson has at least three exercises.
+
+Aggregate target-language totals:
+
+| Metric | Verified count |
+|---|---:|
+| Published lessons | 855 |
+| Exercises | 4,044 |
+| Protected answer keys | 4,044 |
+| Available modules | 189 |
+| Available language-stage combinations | 54 |
+| Published lessons without a module mapping | 0 |
+| Published lessons with fewer than three exercises | 0 |
+
+The English course remains served through `LearningHub`, separately from the nine-language six-stage `CurriculumHub`. The current English snapshot contains 29 published lessons (23 Beginner and 6 Elementary), 87 exercises, and 12 published vocabulary entries.
+
+### Exercise data-integrity work
+
+A later audit repaired 129 malformed structured answer keys: 63 matching mappings and 66 sentence-order arrays. Additional repairs normalized legacy matching pairs, flattened sentence-order options, repaired Hindi sequence chunks, repaired a German listening distractor, and added a third exercise to 20 legacy lessons.
+
+The administrator save RPC now validates matching-object and sentence-order-array shapes, option correspondence, and pair/chunk counts before accepting structured exercise content.
+
+The recorded final target-language audit found zero missing answer keys, invalid structured JSON, invalid matching structures, invalid sentence-order structures, answer/option mismatches, blank prompts/answers/explanations, unsupported exercise types, duplicate MCQ/listening choices, or lessons with fewer than three exercises.
+
+### Reliability work
+
+The learner application now includes request-version or cancellation protection for course-dependent curriculum, vocabulary, analytics, and gamification loads. Failed refreshes preserve known progress where appropriate. Profile and preference saves, workspace loading, and authentication session restoration handle rejected requests and clear loading/saving states.
+
+All 13 recorded pull requests have been merged into `main`. The latest recorded main-branch GitHub Actions run completed successfully.
+
+### Verification boundaries
+
+The database/content audits are not a substitute for complete authenticated browser testing. A comprehensive learner acceptance pass across all nine languages, six stages, and five exercise types remains pending. Native-speaker linguistic review is also pending. The CI workflow currently checks typechecking and production builds; it does not yet run a dedicated unit, integration, or end-to-end browser test suite. Production website deployment has not been performed as part of this work.
