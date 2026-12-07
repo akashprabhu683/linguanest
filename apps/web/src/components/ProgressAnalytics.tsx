@@ -108,7 +108,7 @@ export function ProgressAnalytics({ languageCode }: { languageCode: string }) {
   return (
     <section id="progress-analytics" tabIndex={-1} className="mt-8 space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#398078]">Progress analytics</p>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#176B73]">Progress analytics</p>
         <h2 className="mt-1 text-2xl font-bold">Your learning progress</h2>
         <p className="mt-1 text-sm text-[#7a8983]">A language-specific view of your lessons, quiz results and practice activity.</p>
       </div>
@@ -120,34 +120,34 @@ export function ProgressAnalytics({ languageCode }: { languageCode: string }) {
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">Lessons completed</p><BookOpenText size={21} className="text-[#398078]" /></div>
+              <div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">Lessons completed</p><BookOpenText size={21} className="text-[#176B73]" /></div>
               <p className="mt-4 text-2xl font-bold">{analytics.summary.completed_lessons}<span className="ml-1 text-base font-medium text-[#8a9993]">/ {analytics.summary.total_lessons}</span></p>
               <p className="mt-1 text-xs text-[#8a9993]">{percent(analytics.summary.completion_percent)} of published lessons</p>
             </article>
             <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">Quiz accuracy</p><Target size={21} className="text-[#398078]" /></div>
+              <div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">Quiz accuracy</p><Target size={21} className="text-[#176B73]" /></div>
               <p className="mt-4 text-2xl font-bold">{percent(analytics.summary.accuracy_percent)}</p>
               <p className="mt-1 text-xs text-[#8a9993]">{analytics.summary.correct_attempts} correct out of {analytics.summary.total_attempts} attempts</p>
             </article>
             <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">Practice attempts</p><ChartLineUp size={21} className="text-[#398078]" /></div>
+              <div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">Practice attempts</p><ChartLineUp size={21} className="text-[#176B73]" /></div>
               <p className="mt-4 text-2xl font-bold">{analytics.summary.total_attempts}</p>
               <p className="mt-1 text-xs text-[#8a9993]">Recorded exercise submissions</p>
             </article>
             <article className="rounded-2xl border border-[#e5ebe4] bg-white p-5">
-              <div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">Vocabulary known</p><CheckCircle size={21} className="text-[#398078]" /></div>
+              <div className="flex items-center justify-between"><p className="text-sm font-semibold text-[#667873]">Vocabulary known</p><CheckCircle size={21} className="text-[#176B73]" /></div>
               <p className="mt-4 text-2xl font-bold">{analytics.summary.vocabulary_known}<span className="ml-1 text-base font-medium text-[#8a9993]">/ {analytics.summary.vocabulary_reviewed}</span></p>
               <p className="mt-1 text-xs text-[#8a9993]">{analytics.summary.vocabulary_review_count} total review actions</p>
             </article>
           </div>
           <div className="grid gap-5 xl:grid-cols-2">
             <section className="rounded-3xl border border-[#e5ebe4] bg-white p-6">
-              <div className="flex items-center justify-between gap-3"><div><h3 className="font-bold">Category performance</h3><p className="mt-1 text-xs text-[#8a9993]">Accuracy from submitted exercises</p></div><ChartLineUp size={22} className="text-[#398078]" /></div>
+              <div className="flex items-center justify-between gap-3"><div><h3 className="font-bold">Category performance</h3><p className="mt-1 text-xs text-[#8a9993]">Accuracy from submitted exercises</p></div><ChartLineUp size={22} className="text-[#176B73]" /></div>
               <div className="mt-5 space-y-5">
                 {analytics.category_performance.map((category) => (
                   <div key={category.category_code}>
                     <div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{category.category_name}</span><span className="text-xs text-[#71817b]">{category.total_attempts ? percent(category.accuracy_percent) + ' · ' + category.total_attempts + ' attempts' : 'No attempts yet'}</span></div>
-                    <div className="h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#398078] transition-all" style={{ width: String(category.accuracy_percent ?? 0) + '%' }} /></div>
+                    <div className="h-2 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#176B73] transition-all" style={{ width: String(category.accuracy_percent ?? 0) + '%' }} /></div>
                   </div>
                 ))}
               </div>
@@ -158,7 +158,7 @@ export function ProgressAnalytics({ languageCode }: { languageCode: string }) {
                 {analytics.daily_activity.map((day) => (
                   <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
                     <span className="text-xs font-semibold text-[#526a65]">{day.activity_count || ''}</span>
-                    <div className="flex h-24 w-full items-end justify-center rounded-t-lg bg-[#f2f5ef]"><div className="w-full max-w-8 rounded-t-md bg-[#398078]" style={{ height: String(day.activity_count ? Math.max(8, day.activity_count / dailyMaximum * 100) : 3) + '%' }} /></div>
+                    <div className="flex h-24 w-full items-end justify-center rounded-t-lg bg-[#f2f5ef]"><div className="w-full max-w-8 rounded-t-md bg-[#176B73]" style={{ height: String(day.activity_count ? Math.max(8, day.activity_count / dailyMaximum * 100) : 3) + '%' }} /></div>
                     <span className="text-[11px] text-[#83908b]">{shortDate(day.date)}</span>
                   </div>
                 ))}
@@ -172,7 +172,7 @@ export function ProgressAnalytics({ languageCode }: { languageCode: string }) {
               {analytics.weekly_activity.map((week) => (
                 <div key={week.week_start} className="grid grid-cols-[90px_minmax(0,1fr)_48px] items-center gap-3 text-sm">
                   <span className="text-xs text-[#71817b]">{shortWeek(week.week_start)}</span>
-                  <div className="h-3 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#398078]" style={{ width: String(week.activity_count ? week.activity_count / weeklyMaximum * 100 : 0) + '%' }} /></div>
+                  <div className="h-3 overflow-hidden rounded-full bg-[#edf1ec]"><div className="h-full rounded-full bg-[#176B73]" style={{ width: String(week.activity_count ? week.activity_count / weeklyMaximum * 100 : 0) + '%' }} /></div>
                   <span className="text-right text-xs font-semibold text-[#526a65]">{week.activity_count}</span>
                 </div>
               ))}

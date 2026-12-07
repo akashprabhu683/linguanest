@@ -244,7 +244,7 @@ export function AdminDashboard() {
 
   return (
     <section className="mt-8 space-y-6">
-      <div className="rounded-3xl bg-[#143f43] p-7 text-white sm:p-9">
+      <div className="rounded-3xl bg-[#176B73] p-7 text-white sm:p-9">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b6ded0]">Administrator workspace</p><h1 className="mt-2 text-3xl font-bold">Content management</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#d5e9df]">Create and maintain lessons for all ten learning languages. Private answer keys are managed securely by the database.</p></div>
           <BookOpenText size={34} className="text-[#c6ebdc]" />
@@ -252,19 +252,19 @@ export function AdminDashboard() {
         <div className="mt-6 flex flex-wrap gap-3">
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm">{lessons.length} lessons</span>
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm">{lessons.filter((lesson) => lesson.is_published).length} published</span>
-          {activeSection === 'lessons' && <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="inline-flex items-center gap-2 rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#143f43] hover:bg-white"><Plus size={17} /> New lesson</button>}
+          {activeSection === 'lessons' && <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="inline-flex items-center gap-2 rounded-full bg-[#d4eee2] px-4 py-2 text-sm font-bold text-[#176B73] hover:bg-white"><Plus size={17} /> New lesson</button>}
         </div>
       </div>
 
       
-      <div className="flex gap-2 rounded-2xl border border-[#e5ebe4] bg-white p-2"><button onClick={() => setActiveSection('lessons')} className={`rounded-xl px-4 py-2 text-sm font-semibold ${activeSection === 'lessons' ? 'bg-[#143f43] text-white' : 'text-[#526a65] hover:bg-[#f2f5ef]'}`}>Lessons</button><button onClick={() => setActiveSection('vocabulary')} className={`rounded-xl px-4 py-2 text-sm font-semibold ${activeSection === 'vocabulary' ? 'bg-[#143f43] text-white' : 'text-[#526a65] hover:bg-[#f2f5ef]'}`}>Vocabulary</button></div>
+      <div className="flex gap-2 rounded-2xl border border-[#e5ebe4] bg-white p-2"><button onClick={() => setActiveSection('lessons')} className={`rounded-xl px-4 py-2 text-sm font-semibold ${activeSection === 'lessons' ? 'bg-[#176B73] text-white' : 'text-[#526a65] hover:bg-[#f2f5ef]'}`}>Lessons</button><button onClick={() => setActiveSection('vocabulary')} className={`rounded-xl px-4 py-2 text-sm font-semibold ${activeSection === 'vocabulary' ? 'bg-[#176B73] text-white' : 'text-[#526a65] hover:bg-[#f2f5ef]'}`}>Vocabulary</button></div>
       <div className={activeSection === 'lessons' ? 'space-y-6' : 'hidden'}>
-      {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#28645c]">{message}</p>}
+      {message && <p role="status" className="rounded-xl bg-[#eaf5ed] px-4 py-3 text-sm text-[#176B73]">{message}</p>}
 
       {draft ? (
         <div className="space-y-6 rounded-3xl border border-[#e5ebe4] bg-white p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-xs font-bold uppercase tracking-wider text-[#398078]">{draft.id ? 'Edit lesson' : 'Create lesson'}</p><h2 className="mt-1 text-2xl font-bold">{draft.title || 'New lesson'}</h2></div>
+            <div><p className="text-xs font-bold uppercase tracking-wider text-[#176B73]">{draft.id ? 'Edit lesson' : 'Create lesson'}</p><h2 className="mt-1 text-2xl font-bold">{draft.title || 'New lesson'}</h2></div>
             <button onClick={() => setDraft(null)} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] px-4 py-2 text-sm font-semibold"><ArrowLeft size={16} /> Back to lessons</button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -302,14 +302,14 @@ export function AdminDashboard() {
             {draft.exercises.length === 0 && <p className="rounded-xl bg-[#f7f8f5] p-4 text-sm text-[#75817f]">Add at least one exercise before publishing this lesson.</p>}
           </div>
 
-          <label className="flex items-center gap-3 rounded-xl bg-[#f7f8f5] p-4 text-sm font-semibold"><input type="checkbox" checked={draft.is_published} onChange={(e) => updateDraft('is_published', e.target.checked)} className="size-4 accent-[#28645c]" /> Publish this lesson for learners</label>
-          <div className="flex flex-wrap gap-3"><button disabled={saving} onClick={() => void saveLesson()} className="inline-flex items-center gap-2 rounded-full bg-[#143f43] px-6 py-3 font-bold text-white disabled:opacity-50"><FloppyDisk size={17} /> {saving ? 'Saving…' : 'Save lesson'}</button><button disabled={saving} onClick={() => setDraft(null)} className="rounded-full border border-[#d7dfd9] px-6 py-3 font-semibold">Cancel</button></div>
+          <label className="flex items-center gap-3 rounded-xl bg-[#f7f8f5] p-4 text-sm font-semibold"><input type="checkbox" checked={draft.is_published} onChange={(e) => updateDraft('is_published', e.target.checked)} className="size-4 accent-[#176B73]" /> Publish this lesson for learners</label>
+          <div className="flex flex-wrap gap-3"><button disabled={saving} onClick={() => void saveLesson()} className="inline-flex items-center gap-2 rounded-full bg-[#176B73] px-6 py-3 font-bold text-white disabled:opacity-50"><FloppyDisk size={17} /> {saving ? 'Saving…' : 'Save lesson'}</button><button disabled={saving} onClick={() => setDraft(null)} className="rounded-full border border-[#d7dfd9] px-6 py-3 font-semibold">Cancel</button></div>
         </div>
       ) : (
         <div id="lesson-list" tabIndex={-1} className="rounded-3xl border border-[#e5ebe4] bg-white p-5 sm:p-7">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Lessons</h2><p className="text-sm text-[#75817f]">Select a lesson to edit its content and exercises.</p></div><button onClick={() => void loadContent()} className="inline-flex items-center gap-2 rounded-full border border-[#d7dfd9] px-4 py-2 text-sm font-semibold"><ArrowsClockwise size={16} /> Refresh</button></div>
           <div className="mb-5 grid gap-3 sm:grid-cols-2"><label className="text-sm font-semibold">Filter by language<select value={filterLanguage} onChange={(e) => setFilterLanguage(e.target.value)} className="mt-1 w-full rounded-xl border border-[#dce3dc] bg-white p-3"><option value="all">All languages</option>{languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label><label className="text-sm font-semibold">Filter by level<select value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)} className="mt-1 w-full rounded-xl border border-[#dce3dc] bg-white p-3"><option value="all">All levels</option>{['beginner','elementary','intermediate','advanced'].map((level) => <option key={level}>{level}</option>)}</select></label></div>
-          {loading ? <p className="py-8 text-center text-sm text-[#75817f]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#75817f]">No lessons match these filters.</p> : <div className="divide-y divide-[#edf0eb]">{visibleLessons.map((lesson) => <button key={lesson.id} onClick={() => { const next = structuredClone(lesson); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="flex w-full flex-wrap items-center justify-between gap-3 py-4 text-left hover:bg-[#fbfcf9]"><span><span className="block font-semibold">{lesson.title}</span><span className="mt-1 block text-xs text-[#75817f]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</span></span><span className={`rounded-full px-3 py-1 text-xs font-semibold ${lesson.is_published ? 'bg-[#eaf5ed] text-[#28645c]' : 'bg-[#f2f5ef] text-[#74847d]'}`}>{lesson.is_published ? 'Published' : 'Draft'} · Edit</span></button>)}</div>}
+          {loading ? <p className="py-8 text-center text-sm text-[#75817f]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#75817f]">No lessons match these filters.</p> : <div className="divide-y divide-[#edf0eb]">{visibleLessons.map((lesson) => <button key={lesson.id} onClick={() => { const next = structuredClone(lesson); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="flex w-full flex-wrap items-center justify-between gap-3 py-4 text-left hover:bg-[#fbfcf9]"><span><span className="block font-semibold">{lesson.title}</span><span className="mt-1 block text-xs text-[#75817f]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</span></span><span className={`rounded-full px-3 py-1 text-xs font-semibold ${lesson.is_published ? 'bg-[#eaf5ed] text-[#176B73]' : 'bg-[#f2f5ef] text-[#74847d]'}`}>{lesson.is_published ? 'Published' : 'Draft'} · Edit</span></button>)}</div>}
         </div>
       )}
       </div>

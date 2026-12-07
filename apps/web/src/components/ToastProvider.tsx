@@ -46,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[#20383a]">Something needs your attention</p>
                 <p className="mt-1 text-sm leading-5 text-[#52616b]">{notice.message}</p>
-                {notice.targetId && <button onClick={goToTarget} className="mt-3 text-sm font-bold text-[#28645c] underline underline-offset-4">Go to {notice.targetLabel ?? 'the problem'}</button>}
+                {notice.targetId && <button onClick={goToTarget} className="mt-3 text-sm font-bold text-[#176B73] underline underline-offset-4">Go to {notice.targetLabel ?? 'the problem'}</button>}
               </div>
               <button onClick={() => setNotice(null)} aria-label="Dismiss error" className="rounded-full px-2 py-1 text-lg leading-none text-[#75817f] hover:bg-[#f2f5ef]">×</button>
             </div>
