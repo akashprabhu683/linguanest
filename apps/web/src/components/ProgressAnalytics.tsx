@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpenText, ChartLineUp, CheckCircle, Target } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
@@ -57,42 +57,49 @@ export function ProgressAnalytics({ languageCode }: { languageCode: string }) {
   const { showError } = useToast()
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(Boolean(languageCode))
+  const loadRequestId = useRef(0)
 
-  useEffect(() => {
+  const loadAnalytics = useCallback(async (showSpinner = true) => {
+    const requestId = ++loadRequestId.current
     if (!languageCode || !supabase) {
       setAnalytics(null)
       setLoading(false)
       return
     }
-    let cancelled = false
-    setAnalytics(null)
-    setLoading(true)
-    async function loadAnalytics() {
-      try {
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-        const { data, error } = await supabase!.rpc('get_learning_analytics', {
-          p_language_code: languageCode,
-          p_timezone: timezone,
-        })
-        if (cancelled) return
-        if (error) {
-          setAnalytics(null)
-          showError('We couldn’t load your learning analytics. Refresh the page and try again.', 'progress-analytics', 'Progress analytics')
-        } else {
-          setAnalytics(data as unknown as AnalyticsData)
-        }
-      } catch {
-        if (!cancelled) {
-          setAnalytics(null)
-          showError('We couldn’t load your learning analytics. Refresh the page and try again.', 'progress-analytics', 'Progress analytics')
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
+    if (showSpinner) setLoading(true)
+    try {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+      const { data, error } = await supabase.rpc('get_learning_analytics', {
+        p_language_code: languageCode,
+        p_timezone: timezone,
+      })
+      if (requestId !== loadRequestId.current) return
+      if (error) {
+        setAnalytics(null)
+        showError('We couldn’t load your learning analytics. Refresh the page and try again.', 'progress-analytics', 'Progress analytics')
+      } else {
+        setAnalytics(data as unknown as AnalyticsData)
       }
+    } catch {
+      if (requestId === loadRequestId.current) {
+        setAnalytics(null)
+        showError('We couldn’t load your learning analytics. Refresh the page and try again.', 'progress-analytics', 'Progress analytics')
+      }
+    } finally {
+      if (requestId === loadRequestId.current) setLoading(false)
     }
-    void loadAnalytics()
-    return () => { cancelled = true }
   }, [languageCode, showError])
+
+  useEffect(() => {
+    setAnalytics(null)
+    void loadAnalytics(true)
+    const onActivity = () => { void loadAnalytics(false) }
+    window.addEventListener('linguanest:activity-updated', onActivity)
+    return () => {
+      loadRequestId.current += 1
+      window.removeEventListener('linguanest:activity-updated', onActivity)
+    }
+  }, [loadAnalytics])
 
   const dailyMaximum = useMemo(
     () => Math.max(1, ...(analytics?.daily_activity.map((day) => day.activity_count) ?? [])),

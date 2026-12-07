@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, BookOpenText, CheckCircle, Clock, Headphones,
   Play, SpeakerHigh, Target,
@@ -106,6 +106,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
   const [selectedLevel, setSelectedLevel] = useState(preferredLevel)
+  const lessonRequestId = useRef(0)
 
   useEffect(() => { setSelectedLevel(preferredLevel) }, [preferredLevel])
 
@@ -166,32 +167,37 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
 
   async function openLesson(lesson: Lesson) {
     if (!supabase) return
+    const requestId = ++lessonRequestId.current
     setBusy(true)
     setFeedback(null)
     setSpeechMessage('')
     setAnswer('')
     setMatchingAnswers({})
     setOrderedWords([])
-    setSelectedLesson(lesson)
     try {
       const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
+      if (requestId !== lessonRequestId.current) return
       if (startError) {
         showError(friendlyLearningError(startError, 'We couldn’t open this lesson. Please try again.'), 'learning-paths', 'Learning paths')
         return
       }
       const { data, error: exerciseError } = await supabase.from('lesson_exercises')
         .select('id,exercise_type,prompt,options,hint,position').eq('lesson_id', lesson.id).order('position')
+      if (requestId !== lessonRequestId.current) return
       if (exerciseError) showError(friendlyLearningError(exerciseError, 'We couldn’t load this lesson’s activity. Please try again.'), 'lesson-content-area', 'Lesson activities')
       else {
+        setSelectedLesson(lesson)
         setExercises((data ?? []) as Exercise[])
         setExerciseIndex(0)
         setShowHint(false)
       }
     } catch (error) {
-      console.error('Opening lesson failed:', error)
-      showError(friendlyLearningError(error, 'We couldn’t open this lesson. Check your connection and try again.'), 'learning-paths', 'Learning paths')
+      if (requestId === lessonRequestId.current) {
+        console.error('Opening lesson failed:', error)
+        showError(friendlyLearningError(error, 'We couldn’t open this lesson. Check your connection and try again.'), 'learning-paths', 'Learning paths')
+      }
     } finally {
-      setBusy(false)
+      if (requestId === lessonRequestId.current) setBusy(false)
     }
   }
 
@@ -271,8 +277,14 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     const nextCategoryLesson = nextCategory
       ? visibleLessons.find(lesson => lesson.category_code === nextCategory.code && progress[lesson.id]?.status !== 'completed')
       : undefined
-    const nextLevel = selectedLevel === 'beginner' ? 'elementary' : selectedLevel === 'elementary' ? 'intermediate' : 'advanced'
-    const hasNextLevel = lessons.some(lesson => lesson.level === nextLevel)
+    const nextLevel = selectedLevel === 'beginner'
+      ? 'elementary'
+      : selectedLevel === 'elementary'
+        ? 'intermediate'
+        : selectedLevel === 'intermediate'
+          ? 'advanced'
+          : null
+    const hasNextLevel = Boolean(nextLevel && lessons.some(lesson => lesson.level === nextLevel))
     return (
       <section id="lesson-content-area" tabIndex={-1} className="mt-10 border-2 border-[#1E1B4B] bg-white p-6 sm:p-8">
         <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage('') }} className="inline-flex items-center gap-2 text-sm font-bold text-[#834DFB] hover:underline">
@@ -532,7 +544,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                 <button type="button" onClick={() => void openLesson(nextLesson)} disabled={busy} className="ln-primary-action inline-flex items-center gap-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider disabled:opacity-50">Next lesson <ArrowRight size={16} /></button>
               ) : nextCategoryLesson ? (
                 <button type="button" onClick={() => void openLesson(nextCategoryLesson)} disabled={busy} className="ln-primary-action inline-flex items-center gap-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider disabled:opacity-50">Category complete · Next: {nextCategory?.name} <ArrowRight size={16} /></button>
-              ) : hasNextLevel ? (
+              ) : hasNextLevel && nextLevel ? (
                 <button type="button" onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setSelectedLevel(nextLevel) }} className="ln-primary-action inline-flex items-center gap-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider capitalize">Continue to {nextLevel} <ArrowRight size={16} /></button>
               ) : (
                 <p className="border border-[#1E1B4B] bg-white px-4 py-3 text-sm font-bold text-[#1E1B4B]">You’ve completed all lessons currently available at this level. More learning stages will extend your course.</p>

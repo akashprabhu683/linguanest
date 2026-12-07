@@ -32,7 +32,7 @@ const stageNotes: Record<string, string> = {
   'fluency-mastery': 'Develop confident, accurate and flexible communication.',
 }
 
-export function CurriculumHub({ languageCode }: { languageCode: string }) {
+export function CurriculumHub({ languageCode, autoplayPronunciation = false }: { languageCode: string; autoplayPronunciation?: boolean }) {
   const { showError } = useToast()
   const [stages, setStages] = useState<Stage[]>([])
   const [languageStages, setLanguageStages] = useState<Record<string, LanguageStage>>({})
@@ -52,8 +52,12 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
   const loadRequestId = useRef(0)
+  const lessonRequestId = useRef(0)
 
   const exercise = exercises[exerciseIndex] ?? null
+  const stringOptions = exercise
+    ? exercise.options.filter((item): item is string => typeof item === 'string')
+    : []
   const lessonsForModule = activeModule ? moduleLessons[activeModule.id] ?? [] : []
   // Support both the current structured format and legacy "left::right" option rows.
   const matchingGroups = exercise?.exercise_type === 'matching'
@@ -169,6 +173,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
 
   async function openLesson(lesson: CurriculumLesson) {
     if (!supabase) return
+    const requestId = ++lessonRequestId.current
     setBusy(true)
     setAnswer('')
     setMatchingAnswer({})
@@ -179,17 +184,21 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
     setSpeechMessage('')
     try {
       const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
+      if (requestId !== lessonRequestId.current) return
       if (startError) throw startError
       const { data, error } = await supabase.from('lesson_exercises')
         .select('id,exercise_type,prompt,options,hint,position').eq('lesson_id', lesson.id).order('position')
+      if (requestId !== lessonRequestId.current) return
       if (error) throw error
       setActiveLesson(lesson)
       setExercises((data ?? []) as Exercise[])
     } catch (error) {
-      console.error('Foundation lesson could not be opened:', error)
-      showError('This lesson could not be opened. Refresh and try again.', 'curriculum-map', 'Curriculum')
+      if (requestId === lessonRequestId.current) {
+        console.error('Foundation lesson could not be opened:', error)
+        showError('This lesson could not be opened. Refresh and try again.', 'curriculum-map', 'Curriculum')
+      }
     } finally {
-      setBusy(false)
+      if (requestId === lessonRequestId.current) setBusy(false)
     }
   }
 
@@ -200,7 +209,7 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
     if (exercise.exercise_type === 'matching') submittedAnswer = matchingAnswer
     const hasAnswer = exercise.exercise_type === 'matching'
       ? matchingLeftItems.length > 0 && matchingLeftItems.every(item => Boolean(matchingAnswer[item]))
-      : exercise.exercise_type === 'sentence_order' ? orderedAnswer.length === exercise.options.length : Boolean(answer.trim())
+      : exercise.exercise_type === 'sentence_order' ? orderedAnswer.length === stringOptions.length : Boolean(answer.trim())
     if (!hasAnswer) return
     setBusy(true)
     try {
@@ -277,6 +286,14 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
     setSpeechMessage(result.ok ? '' : result.message)
   }
 
+  useEffect(() => {
+    if (autoplayPronunciation && exercise?.exercise_type === 'listening' && activeLesson) {
+      void play(exercise.prompt.match(/[“"]([^”"]+)[”"]/u)?.[1])
+    }
+    // Speak once when a listening exercise becomes active.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exercise?.id, activeLesson?.id, autoplayPronunciation])
+
   const currentLessonIndex = activeLesson ? lessonsForModule.findIndex(lesson => lesson.id === activeLesson.id) : -1
   const nextLesson = activeLesson
     ? [...lessonsForModule.slice(currentLessonIndex + 1), ...lessonsForModule.slice(0, Math.max(0, currentLessonIndex))]
@@ -294,24 +311,35 @@ export function CurriculumHub({ languageCode }: { languageCode: string }) {
       <div className="mt-6 space-y-4">
         {(activeLesson.content.sections ?? []).map((section, index) => <article key={section.heading + index} className="border border-[#D4CCF7] bg-[#F5F3FF] p-5">
           <h3 className="font-bold text-[#1E1B4B]">{section.heading}</h3>
-          <p className="mt-2 text-sm leading-7 text-[#4C477A]">{section.body}</p>
-          {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example, exampleIndex) => { const target = typeof example === 'string' ? example : example.target; const translation = typeof example === 'string' ? '' : example.translation; return <div key={`${target}-${exampleIndex}`} className="flex flex-wrap items-center justify-between gap-3 border border-[#D4CCF7] bg-white p-3"><div className="flex items-center gap-2"><span className="text-lg font-extrabold text-[#1E1B4B]">{target}</span><button type="button" onClick={() => void play(target)} aria-label={`Hear ${target}`} className="p-2 text-[#834DFB] hover:bg-[#F5F3FF]"><SpeakerHigh size={17}/></button></div>{translation && <span className="text-sm font-medium text-[#4C477A]">{translation}</span>}</div> })}</div> : null}
+          <p dir="auto" className="mt-2 text-sm leading-7 text-[#4C477A]">{section.body}</p>
+          {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example, exampleIndex) => { const target = typeof example === 'string' ? example : example.target; const translation = typeof example === 'string' ? '' : example.translation; return <div key={`${target}-${exampleIndex}`} className="flex flex-wrap items-center justify-between gap-3 border border-[#D4CCF7] bg-white p-3"><div className="flex items-center gap-2"><span dir="auto" className="text-lg font-extrabold text-[#1E1B4B]">{target}</span><button type="button" onClick={() => void play(target)} aria-label={`Hear ${target}`} className="p-2 text-[#834DFB] hover:bg-[#F5F3FF]"><SpeakerHigh size={17}/></button></div>{translation && <span className="text-sm font-medium text-[#4C477A]">{translation}</span>}</div> })}</div> : null}
         </article>)}
       </div>
       {speechMessage && <p role="status" className="mt-4 border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#991B1B]">{speechMessage}</p>}
       {exercise && !feedback?.lesson_completed && <section className="mt-7 border-2 border-[#1E1B4B] bg-[#F9F8FF] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]"><Target size={16}/> Practice</span><span className="font-mono text-xs font-bold text-[#1E1B4B]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
+        <div className="mt-4" aria-label={`Question ${exerciseIndex + 1} of ${exercises.length}`}>
+          <div className="flex items-center gap-1.5">
+            {exercises.map((item, index) => {
+              const cleared = index < exerciseIndex
+              const current = index === exerciseIndex
+              const correctNow = current && Boolean(feedback?.is_correct)
+              return <span key={item.id} title={`Question ${index + 1}${cleared || correctNow ? ' completed' : current ? ' current' : ' upcoming'}`} className={`h-2.5 min-w-2.5 flex-1 transition-all duration-300 ${cleared || correctNow ? 'bg-[#834DFB]' : current ? 'border border-[#1E1B4B] bg-[#F0E100]' : 'bg-[#D4CCF7]'}`} />
+            })}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[11px] font-bold text-[#4C477A]"><span>{exerciseIndex} completed</span><span>{exercises.length - exerciseIndex - (feedback?.is_correct ? 1 : 0)} remaining</span></div>
+        </div>
         <h3 className="mt-4 text-lg font-extrabold text-[#1E1B4B]">{exercise.prompt}</h3>
         {exercise.hint && <div className="mt-3"><button type="button" onClick={() => setShowHint(value => !value)} className="text-sm font-bold text-[#834DFB] underline">{showHint ? 'Hide hint' : 'Show hint'}</button>{showHint && <p className="mt-2 border border-[#D4CCF7] bg-white p-3 text-sm text-[#4C477A]">{exercise.hint}</p>}</div>}
         {exercise.exercise_type === 'listening' && <button type="button" onClick={() => void play(exercise.prompt.match(/[“"]([^”"]+)[”"]/u)?.[1])} className="mt-4 inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-4 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]"><Play size={15}/> Play sound</button>}
-        {exercise.exercise_type === 'matching' && <div className="mt-4 space-y-3">{matchingLeftItems.map(item => <label key={item} className="grid gap-2 border border-[#D4CCF7] bg-white p-3 sm:grid-cols-2 sm:items-center"><span className="font-bold text-[#1E1B4B]">{item}</span><select value={matchingAnswer[item] ?? ''} disabled={Boolean(feedback?.is_correct) || busy} onChange={event => setMatchingAnswer(current => ({ ...current, [item]: event.target.value }))} className="border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-semibold text-[#1E1B4B]"><option value="">Choose a match</option>{matchingRightChoices.map(choice => <option key={choice} value={choice}>{choice}</option>)}</select></label>)}</div>}
-        {exercise.exercise_type === 'sentence_order' && Array.isArray(exercise.options) && <div className="mt-4 space-y-3"><div className="flex min-h-12 flex-wrap gap-2 border-2 border-dashed border-[#834DFB] bg-white p-3">{orderedAnswer.map((word, index) => <button key={`${word}-${index}`} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setOrderedAnswer(current => current.filter((_, itemIndex) => itemIndex !== index))} className="border border-[#1E1B4B] bg-[#F0E100] px-3 py-2 text-sm font-bold text-[#1E1B4B]">{word} ×</button>)}</div><div className="flex flex-wrap gap-2">{exercise.options.filter((word): word is string => typeof word === 'string' && (!orderedAnswer.includes(word) || exercise.options.filter(item => item === word).length > orderedAnswer.filter(item => item === word).length)).map((word, index) => <button key={`${word}-${index}`} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setOrderedAnswer(current => [...current, word])} className="border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]">{word}</button>)}</div><button type="button" onClick={() => setOrderedAnswer([])} disabled={!orderedAnswer.length || Boolean(feedback?.is_correct) || busy} className="text-xs font-bold text-[#834DFB] underline">Clear order</button></div>}
-        {(exercise.exercise_type === 'multiple_choice' || exercise.exercise_type === 'listening') && Array.isArray(exercise.options) && exercise.options.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2">{exercise.options.filter((option): option is string => typeof option === 'string').map(option => <button key={option} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setAnswer(option)} className={`border-2 px-4 py-3 text-left text-sm font-bold transition ${answer === option ? 'border-[#834DFB] bg-[#EDE9FE] text-[#1E1B4B]' : 'border-[#D4CCF7] bg-white text-[#1E1B4B] hover:border-[#834DFB]'}`}>{option}</button>)}</div>}
-        {exercise.exercise_type === 'fill_blank' && <input value={answer} onChange={event => setAnswer(event.target.value)} disabled={Boolean(feedback?.is_correct) || busy} placeholder="Type your answer" className="mt-4 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-[#1E1B4B]"/>}
-        <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void submitAnswer()} disabled={!(exercise.exercise_type === 'matching' ? matchingLeftItems.length > 0 && matchingLeftItems.every(item => Boolean(matchingAnswer[item])) : exercise.exercise_type === 'sentence_order' ? orderedAnswer.length === exercise.options.length : Boolean(answer.trim())) || busy || Boolean(feedback?.is_correct)} className="ln-primary-action px-5 py-3 text-sm font-extrabold uppercase tracking-wider disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'}</button>{feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex(value => value + 1); setAnswer(''); setMatchingAnswer({}); setOrderedAnswer([]); setFeedback(null); setShowHint(false) }} className="border-2 border-[#1E1B4B] bg-[#1E1B4B] px-5 py-3 text-sm font-extrabold uppercase tracking-wider text-white hover:bg-[#834DFB]">Next question <ArrowRight size={16} className="inline"/></button>}</div>
-        {feedback && !feedback.lesson_completed && <div className={`mt-4 border-2 p-4 text-sm leading-6 ${feedback.is_correct ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]'}`}><p className="font-extrabold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p><p className="mt-1">{feedback.explanation}</p>{!feedback.is_correct && feedback.correct_answer !== undefined && <p className="mt-2"><strong>Correct answer:</strong> {formatCorrectAnswer(feedback.correct_answer)}</p>}{!feedback.is_correct && exercise.hint && <p className="mt-2">Hint: {exercise.hint}</p>}</div>}
+        {exercise.exercise_type === 'matching' && <div className="mt-4 space-y-3">{matchingLeftItems.map(item => <label key={item} className="grid gap-2 border border-[#D4CCF7] bg-white p-3 sm:grid-cols-2 sm:items-center"><span dir="auto" className="font-bold text-[#1E1B4B]">{item}</span><select value={matchingAnswer[item] ?? ''} disabled={Boolean(feedback?.is_correct) || busy} onChange={event => setMatchingAnswer(current => ({ ...current, [item]: event.target.value }))} className="border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-semibold text-[#1E1B4B]"><option value="">Choose a match</option>{matchingRightChoices.map(choice => <option key={choice} value={choice}>{choice}</option>)}</select></label>)}</div>}
+        {exercise.exercise_type === 'sentence_order' && stringOptions.length > 0 && <div className="mt-4 space-y-3"><div className="flex min-h-12 flex-wrap gap-2 border-2 border-dashed border-[#834DFB] bg-white p-3">{orderedAnswer.map((word, index) => <button key={`${word}-${index}`} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setOrderedAnswer(current => current.filter((_, itemIndex) => itemIndex !== index))} className="border border-[#1E1B4B] bg-[#F0E100] px-3 py-2 text-sm font-bold text-[#1E1B4B]" dir="auto">{word} ×</button>)}</div><div className="flex flex-wrap gap-2">{stringOptions.filter((word) => !orderedAnswer.includes(word) || stringOptions.filter(item => item === word).length > orderedAnswer.filter(item => item === word).length).map((word, index) => <button key={`${word}-${index}`} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setOrderedAnswer(current => [...current, word])} className="border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]" dir="auto">{word}</button>)}</div><button type="button" onClick={() => setOrderedAnswer([])} disabled={!orderedAnswer.length || Boolean(feedback?.is_correct) || busy} className="text-xs font-bold text-[#834DFB] underline">Clear order</button></div>}
+        {(exercise.exercise_type === 'multiple_choice' || exercise.exercise_type === 'listening') && stringOptions.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2">{stringOptions.map(option => <button key={option} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setAnswer(option)} dir="auto" className={`border-2 px-4 py-3 text-left text-sm font-bold transition ${answer === option ? 'border-[#834DFB] bg-[#EDE9FE] text-[#1E1B4B]' : 'border-[#D4CCF7] bg-white text-[#1E1B4B] hover:border-[#834DFB]'}`}>{option}</button>)}</div>}
+        {exercise.exercise_type === 'fill_blank' && <input value={answer} onChange={event => setAnswer(event.target.value)} disabled={Boolean(feedback?.is_correct) || busy} placeholder="Type your answer" dir="auto" className="mt-4 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-[#1E1B4B]"/>}
+        <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void submitAnswer()} disabled={!(exercise.exercise_type === 'matching' ? matchingLeftItems.length > 0 && matchingLeftItems.every(item => Boolean(matchingAnswer[item])) : exercise.exercise_type === 'sentence_order' ? stringOptions.length > 0 && orderedAnswer.length === stringOptions.length : Boolean(answer.trim())) || busy || Boolean(feedback?.is_correct)} className="ln-primary-action px-5 py-3 text-sm font-extrabold uppercase tracking-wider disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'}</button>{feedback && <span className={`inline-flex items-center gap-2 text-sm font-extrabold ${feedback.is_correct ? 'text-[#834DFB]' : 'text-[#991B1B]'}`}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}{feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex(value => value + 1); setAnswer(''); setMatchingAnswer({}); setOrderedAnswer([]); setFeedback(null); setShowHint(false) }} className="border-2 border-[#1E1B4B] bg-[#1E1B4B] px-5 py-3 text-sm font-extrabold uppercase tracking-wider text-white hover:bg-[#834DFB]">Next question <ArrowRight size={16} className="inline"/></button>}</div>
+        {feedback && !feedback.lesson_completed && <div className={`mt-4 border-2 p-4 text-sm leading-6 ${feedback.is_correct ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]'}`}><p className="font-extrabold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p><p className="mt-1">{feedback.explanation}</p>{!feedback.is_correct && feedback.correct_answer !== undefined && <p className="mt-2 border border-[#DC2626]/30 bg-white px-3 py-2"><strong>Correct answer:</strong> <span dir="auto">{formatCorrectAnswer(feedback.correct_answer)}</span></p>}{!feedback.is_correct && exercise.hint && <p className="mt-2"><strong>Hint:</strong> {exercise.hint}</p>}{!feedback.is_correct && <p className="mt-2 font-medium">Review the explanation, change your answer, and check again. Mistakes are part of learning.</p>}{feedback.is_correct && <p className="mt-2 font-medium">You’ve got it. Continue to the next question.</p>}</div>}
       </section>}
-      {feedback?.lesson_completed && <section className="mt-7 border-2 border-[#1E1B4B] bg-[#F0E100] p-6 text-[#1E1B4B]" aria-live="polite"><p className="text-xs font-extrabold uppercase tracking-wider">Lesson results</p><h3 className="font-display mt-2 text-2xl font-semibold">Congratulations — you did it!</h3><p className="mt-2 text-sm font-medium leading-6">You answered {feedback.completed_exercises} of {feedback.total_exercises} questions correctly. Your progress has been saved.</p><div className="mt-5 flex flex-wrap gap-3">{nextLesson ? <button type="button" onClick={() => void openLesson(nextLesson)} className="ln-primary-action px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Next lesson <ArrowRight size={16} className="inline"/></button> : <button type="button" onClick={() => { setActiveLesson(null); setActiveModule(null); setFeedback(null); void loadCurriculum() }} className="ln-primary-action px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Back to curriculum <ArrowRight size={16} className="inline"/></button>}</div></section>}
+      {feedback?.lesson_completed && <section className="mt-7 border-2 border-[#1E1B4B] bg-[#F0E100] p-6 text-[#1E1B4B]" aria-live="polite"><p className="text-xs font-extrabold uppercase tracking-wider">Lesson results</p><h3 className="font-display mt-2 text-2xl font-semibold">Congratulations — you did it!</h3><p className="mt-2 text-sm font-medium leading-6">You answered {feedback.completed_exercises} of {feedback.total_exercises} questions correctly. Your progress has been saved.</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><div className="border-2 border-[#1E1B4B] bg-white p-4"><p className="text-xs font-extrabold uppercase tracking-wider text-[#4C477A]">Correct answers</p><p className="mt-1 font-mono text-2xl font-bold text-[#1E1B4B]">{feedback.completed_exercises}/{feedback.total_exercises}</p></div><div className="border-2 border-[#1E1B4B] bg-white p-4"><p className="text-xs font-extrabold uppercase tracking-wider text-[#4C477A]">Lesson accuracy</p><p className="mt-1 font-mono text-2xl font-bold text-[#1E1B4B]">{feedback.total_exercises ? Math.round(feedback.completed_exercises / feedback.total_exercises * 100) : 100}%</p></div><div className="border-2 border-[#1E1B4B] bg-white p-4"><p className="text-xs font-extrabold uppercase tracking-wider text-[#4C477A]">Progress</p><p className="mt-1 text-2xl font-extrabold text-[#834DFB]">Saved</p></div></div><div className="mt-5 flex flex-wrap gap-3">{nextLesson ? <button type="button" onClick={() => void openLesson(nextLesson)} className="ln-primary-action px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Next lesson <ArrowRight size={16} className="inline"/></button> : <button type="button" onClick={() => { setActiveLesson(null); setActiveModule(null); setFeedback(null); void loadCurriculum() }} className="ln-primary-action px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Back to curriculum <ArrowRight size={16} className="inline"/></button>}</div></section>}
       {!exercise && <p className="mt-6 text-sm text-[#4C477A]">Practice activities for this lesson are being prepared.</p>}
     </section>
   )
