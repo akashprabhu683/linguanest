@@ -82,6 +82,7 @@ export default function App() {
   const [workspace, setWorkspace] = useState<'learner' | 'admin'>('learner')
   const [activePage, setActivePage] = useState<'learning' | 'account'>('learning')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [landingMenuOpen, setLandingMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('overview')
   const [clockNow, setClockNow] = useState(Date.now())
   const userId = session?.user.id
@@ -347,17 +348,34 @@ export default function App() {
             <button type="button" onClick={() => { setShowAuth(false); setForgotPassword(false); setMessage('') }} className="rounded-full border border-[#d7dfd9] bg-white px-4 py-2 text-sm font-bold text-[#176B73] hover:bg-[#f2f5ef]">Back to home</button>
           ) : (
             <div className="flex items-center gap-2 sm:gap-3">
-              <nav className="hidden items-center gap-5 text-sm font-semibold text-[#52665f] lg:flex">
+              <nav aria-label="Main navigation" className="hidden items-center gap-5 text-sm font-semibold text-[#52665f] lg:flex">
                 <a href="#languages" className="hover:text-[#176B73]">Languages</a>
                 <a href="#how-it-works" className="hover:text-[#176B73]">How it works</a>
                 <a href="#learning-path" className="hover:text-[#176B73]">Learning path</a>
                 <a href="#practice" className="hover:text-[#176B73]">Features</a>
               </nav>
-              <button type="button" onClick={() => { setMode('signin'); setShowAuth(true) }} className="rounded-full px-3 py-2 text-sm font-bold text-[#176B73] hover:bg-[#edf4ed] sm:px-4">Sign in</button>
+              <button type="button" onClick={() => { setMode('signin'); setShowAuth(true); setLandingMenuOpen(false) }} className="rounded-full px-3 py-2 text-sm font-bold text-[#176B73] hover:bg-[#edf4ed] sm:px-4">Sign in</button>
+              <button type="button" onClick={() => setLandingMenuOpen(value => !value)} aria-label={landingMenuOpen ? 'Close site navigation' : 'Open site navigation'} aria-expanded={landingMenuOpen} aria-controls="landing-mobile-navigation" className="grid size-10 place-items-center rounded-xl border border-[#d7dfd9] bg-white text-[#176B73] lg:hidden">{landingMenuOpen ? <X size={20} /> : <List size={20} />}</button>
               <button type="button" onClick={() => { setMode('signup'); setShowAuth(true) }} className="ln-primary-action rounded-full px-4 py-2.5 text-sm font-extrabold shadow-sm sm:px-5">Get started</button>
             </div>
           ))}
         </div>
+        {!session && !showAuth && landingMenuOpen && (
+          <nav id="landing-mobile-navigation" aria-label="Mobile navigation" className="border-t border-[#e7ebe5] bg-[#fbfcf9] px-5 py-3 shadow-lg lg:hidden">
+            <div className="mx-auto grid max-w-7xl gap-1">
+              {[
+                ['Languages', '#languages'],
+                ['How it works', '#how-it-works'],
+                ['Learning path', '#learning-path'],
+                ['Features', '#practice'],
+                ['Why LinguaNest', '#why-linguanest'],
+              ].map(([label, href]) => (
+                <a key={href} href={href} onClick={() => setLandingMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold text-[#405d54] transition hover:bg-[#edf4ed] hover:text-[#176B73]">{label}</a>
+              ))}
+              <button type="button" onClick={() => { setMode('signup'); setShowAuth(true); setLandingMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="ln-primary-action mt-2 rounded-full px-5 py-3 text-sm font-extrabold">Get started <ArrowRight size={16} className="ml-1 inline" /></button>
+            </div>
+          </nav>
+        )}
       </header>
 
       {passwordRecovery ? (
