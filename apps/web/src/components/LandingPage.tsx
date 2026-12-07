@@ -21,6 +21,8 @@ import { speakText } from '../lib/speech'
 type LandingPageProps = {
   onGetStarted: () => void
   onSignIn: () => void
+  isAuthenticated?: boolean
+  onDashboard?: () => void
 }
 
 const languages = [
@@ -90,7 +92,7 @@ const approachRows = [
   },
 ]
 
-export function LandingPage({ onGetStarted, onSignIn }: LandingPageProps) {
+export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, onDashboard }: LandingPageProps) {
   const [activeStep, setActiveStep] = useState(0)
   const [activeTab, setActiveTab] = useState<PracticeTabId>('mc')
   const [showAllLanguages, setShowAllLanguages] = useState(false)
@@ -865,7 +867,7 @@ export function LandingPage({ onGetStarted, onSignIn }: LandingPageProps) {
       </section>
 
       {/* FINAL CTA */}
-      <section className="bg-[#F5F3FF] px-5 py-20 sm:px-8 lg:py-24">
+      <section className="bg-[#F5F3FF] px-5 pb-20 pt-20 sm:px-8 lg:pb-24 lg:pt-24">
         <div className="mx-auto max-w-7xl border-2 border-[#1E1B4B] bg-[#1E1B4B] px-6 py-14 text-center text-white shadow-[10px_10px_0_0_#834DFB] sm:px-12 sm:py-16">
           <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#F0E100]">Your next chapter starts here</p>
           <h2 className="font-display mx-auto mt-4 max-w-2xl text-3xl font-semibold text-white sm:text-5xl">
@@ -904,6 +906,146 @@ export function LandingPage({ onGetStarted, onSignIn }: LandingPageProps) {
           </div>
         </div>
       </section>
+
+      {/* EXTENDED FOOTER */}
+      <footer className="border-t-4 border-[#834DFB] bg-[#1E1B4B] text-white">
+        <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr] lg:gap-8">
+            {/* A. Brand column */}
+            <div className="sm:col-span-2 lg:col-span-1">
+              <a href="#top" className="inline-flex items-center gap-3 font-extrabold tracking-tight text-white">
+                <span className="grid size-10 place-items-center border-2 border-[#F0E100] bg-[#834DFB] text-white">
+                  <BookOpenText size={20} weight="bold" />
+                </span>
+                <span className="font-display text-2xl font-semibold">LinguaNest</span>
+              </a>
+              <p className="mt-4 max-w-sm text-sm leading-6 text-[#D4CCF7]">
+                A structured language-learning platform built around progressive stages, practical exercises and lasting communication skills.
+              </p>
+              <p className="mt-4 inline-block border border-[#F0E100] bg-[#F0E100]/10 px-3 py-1 text-xs font-extrabold uppercase tracking-[0.16em] text-[#F0E100]">
+                Learn. Practise. Communicate.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2" aria-label="Supported languages">
+                {languages.map((lang) => (
+                  <span
+                    key={`footer-${lang.code}`}
+                    title={lang.name}
+                    className="inline-flex items-center gap-1 border border-white/20 bg-white/5 px-2 py-1 text-xs font-medium text-[#D4CCF7]"
+                  >
+                    <span aria-hidden="true">{lang.flag}</span>
+                    <span className="sr-only">{lang.name}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* B. Explore column */}
+            <div>
+              <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#F0E100]">Explore</h2>
+              <ul className="mt-4 space-y-3 text-sm font-medium text-[#D4CCF7]">
+                <li>
+                  <a href="#languages" className="transition hover:text-white focus-visible:text-white">Languages</a>
+                </li>
+                <li>
+                  <a href="#how-it-works" className="transition hover:text-white focus-visible:text-white">How it works</a>
+                </li>
+                <li>
+                  <a href="#learning-path" className="transition hover:text-white focus-visible:text-white">Learning path</a>
+                </li>
+                <li>
+                  <a href="#practice" className="transition hover:text-white focus-visible:text-white">Practice</a>
+                </li>
+                <li>
+                  <a href="#why-linguanest" className="transition hover:text-white focus-visible:text-white">The LinguaNest approach</a>
+                </li>
+              </ul>
+            </div>
+
+            {/* C. Learning column (non-clickable skill areas — no dedicated public routes yet) */}
+            <div>
+              <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#F0E100]">Learning</h2>
+              <ul className="mt-4 space-y-3 text-sm font-medium text-[#D4CCF7]">
+                {['Vocabulary', 'Grammar', 'Listening', 'Reading', 'Writing'].map((skill) => (
+                  <li key={skill} className="flex items-center justify-between gap-2">
+                    <span>{skill}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-[11px] leading-5 text-[#A59EE0]">
+                Available inside your learner workspace across guided stages.
+              </p>
+            </div>
+
+            {/* D. Account column */}
+            <div>
+              <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#F0E100]">Account</h2>
+              <ul className="mt-4 space-y-3 text-sm font-medium text-[#D4CCF7]">
+                <li>
+                  <button
+                    type="button"
+                    onClick={onGetStarted}
+                    className="text-left font-semibold text-white underline decoration-[#834DFB] underline-offset-4 transition hover:text-[#F0E100]"
+                  >
+                    Create account
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={onSignIn}
+                    className="text-left transition hover:text-white"
+                  >
+                    Sign in
+                  </button>
+                </li>
+                {isAuthenticated && onDashboard && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={onDashboard}
+                      className="text-left font-semibold text-[#F0E100] transition hover:underline"
+                    >
+                      Dashboard
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            {/* E. Information column (only verified destinations; no fabricated URLs/emails) */}
+            <div>
+              <h2 className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#F0E100]">Information</h2>
+              <ul className="mt-4 space-y-3 text-sm font-medium text-[#D4CCF7]">
+                <li>
+                  <a href="#why-linguanest" className="transition hover:text-white focus-visible:text-white">
+                    About our approach
+                  </a>
+                </li>
+                <li className="flex items-center justify-between gap-2 text-[#A59EE0]">
+                  <span>Contact</span>
+                  <span className="border border-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">Planned</span>
+                </li>
+                <li className="flex items-center justify-between gap-2 text-[#A59EE0]">
+                  <span>Privacy Policy</span>
+                  <span className="border border-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">Planned</span>
+                </li>
+                <li className="flex items-center justify-between gap-2 text-[#A59EE0]">
+                  <span>Terms of Service</span>
+                  <span className="border border-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">Planned</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* F. Footer bottom bar */}
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-8 text-xs text-[#D4CCF7]">
+            <p>© {new Date().getFullYear()} LinguaNest. All rights reserved.</p>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#A59EE0]">
+              Built for focused language learning
+            </p>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

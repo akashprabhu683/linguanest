@@ -488,7 +488,9 @@ export default function App() {
           </section>
         </div>
       )}
-      <footer className="border-t-2 border-[#1E1B4B] bg-white px-6 py-8 text-center text-sm font-medium text-[#4C477A]">© {new Date().getFullYear()} LinguaNest · Learn. Practice. Communicate.</footer>
+      {(session || showAuth || passwordRecovery) && (
+        <footer className="border-t-2 border-[#1E1B4B] bg-white px-6 py-8 text-center text-sm font-medium text-[#4C477A]">© {new Date().getFullYear()} LinguaNest · Learn. Practice. Communicate.</footer>
+      )}
     </main>
   )
 }
