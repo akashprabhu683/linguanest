@@ -449,7 +449,7 @@ export default function App() {
                   {message && <p role="status" className="border border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-semibold text-[#1E1B4B]">{message}</p>}
                   <button disabled={busy} className="ln-primary-action flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
                 </form>
-                <p className="mt-6 text-center text-sm text-[#4C477A]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
+                <p className="mt-6 text-center text-sm text-[#4C477A]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => openAuth(mode === 'signup' ? 'signin' : 'signup')}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
               </>
             )}
           </section>
