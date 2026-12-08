@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CustomSelect } from './CustomSelect'
 import {
   ArrowRightIcon as ArrowRight,
   BookOpenTextIcon as BookOpenText,
@@ -733,20 +734,16 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                         <SpeakerHigh size={17} />
                       </button>
                     </div>
-                    <select
-                      aria-label={`Meaning for ${left}`}
+                    <CustomSelect
+                      ariaLabel={`Meaning for ${left}`}
                       value={demoMatches[left] ?? ''}
-                      onChange={(e) => {
-                        setDemoMatches((curr) => ({ ...curr, [left]: e.target.value }))
+                      onChange={(value) => {
+                        setDemoMatches((curr) => ({ ...curr, [left]: value }))
                         setDemoMatchChecked(false)
                       }}
-                      className="border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-semibold text-[#1E1B4B]"
-                    >
-                      <option value="">Choose a meaning</option>
-                      <option value="hello">hello</option>
-                      <option value="thank you">thank you</option>
-                      <option value="goodbye">goodbye</option>
-                    </select>
+                      options={[{value:'',label:'Choose a meaning'},{value:'hello',label:'hello'},{value:'thank you',label:'thank you'},{value:'goodbye',label:'goodbye'}]}
+                      compact
+                    />
                   </div>
                 ))}
               </div>

@@ -1,3 +1,4 @@
+import { CustomSelect } from './CustomSelect'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, BookOpenTextIcon as BookOpenText, CheckCircleIcon as CheckCircle, ClockIcon as Clock, HeadphonesIcon as Headphones,
@@ -360,23 +361,14 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                         <SpeakerHigh size={17} />
                       </button>
                     </div>
-                    <select
+                    <CustomSelect
                       value={matchingAnswers[left] ?? ''}
                       disabled={Boolean(feedback?.is_correct) || busy}
-                      onChange={(event) =>
-                        setMatchingAnswers((current) => ({
-                          ...current,
-                          [left]: event.target.value,
-                        }))
-                      }
-                      className="border-2 border-[#1E1B4B] bg-white p-2 text-sm font-semibold text-[#1E1B4B]"
-                      aria-label={`Meaning for ${left}`}
-                    >
-                      <option value="">Choose a meaning</option>
-                      {matchingRightChoices.map((meaning) => (
-                        <option key={meaning} value={meaning}>{meaning}</option>
-                      ))}
-                    </select>
+                      onChange={(value) => setMatchingAnswers((current) => ({ ...current, [left]: value }))}
+                      options={[{ value: '', label: 'Choose a meaning' }, ...matchingRightChoices.map((meaning) => ({ value: meaning, label: meaning }))]}
+                      ariaLabel={`Meaning for ${left}`}
+                      compact
+                    />
                   </div>
                 ))}
               </div>
@@ -565,7 +557,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     <section id="learning-paths" tabIndex={-1} className="mt-10 scroll-mt-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Explore and learn</p><h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Learning paths</h2><p className="mt-2 text-sm text-[#4C477A]">Choose a learning area and work through its lessons.</p></div>
-        <div className="flex flex-wrap items-center gap-3"><label className="text-xs font-bold text-[#1E1B4B]">Learning level<select value={selectedLevel} onChange={(event) => setSelectedLevel(event.target.value)} className="ml-2 border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-semibold capitalize text-[#1E1B4B]">{['beginner','elementary','intermediate','advanced'].map((value) => <option key={value} value={value}>{value}</option>)}</select></label><span className="border-2 border-[#1E1B4B] bg-white px-4 py-2 font-mono text-xs font-bold text-[#1E1B4B]">{totalCompleted} of {visibleLessons.length} completed</span></div>
+        <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-xs font-bold text-[#1E1B4B]">Learning level<CustomSelect value={selectedLevel} onChange={setSelectedLevel} compact options={['beginner','elementary','intermediate','advanced'].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} ariaLabel="Learning level" /></label><span className="border-2 border-[#1E1B4B] bg-white px-4 py-2 font-mono text-xs font-bold text-[#1E1B4B]">{totalCompleted} of {visibleLessons.length} completed</span></div>
       </div>
       
       {visibleLessons.length === 0 ? (
