@@ -418,3 +418,23 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .ln-select-menu { animation: none; }
 }
+
+
+/* Learner sidebar stability: keep the fixed navigation aligned to the
+   centered dashboard container and isolate its scrolling from the page. */
+.ln-learner-sidebar {
+  left: 1rem;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ln-sidebar-panel,
+.ln-sidebar-nav {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .ln-learner-sidebar {
+    left: max(1rem, calc((100vw - 1600px) / 2 + 2rem));
+  }
+}
