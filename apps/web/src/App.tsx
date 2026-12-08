@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
 import { LandingPage } from './components/LandingPage'
+import { LanguageTransition } from './components/LanguageTransition'
 import { LearningHub } from './components/LearningHub'
 import { CurriculumHub } from './components/CurriculumHub'
 import { VocabularyHub } from './components/VocabularyHub'
@@ -60,8 +61,8 @@ export default function App() {
   const { showError } = useToast()
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [mode, setMode] = useState<'signin' | 'signup'>('signup')
-  const [showAuth, setShowAuth] = useState(false)
+  const [mode, setMode] = useState<'signin' | 'signup'>(() => new URLSearchParams(window.location.search).get('auth') === 'signin' ? 'signin' : 'signup')
+  const [showAuth, setShowAuth] = useState(() => new URLSearchParams(window.location.search).get('auth') === 'signin')
   const [forgotPassword, setForgotPassword] = useState(false)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [newPassword, setNewPassword] = useState('')
@@ -83,6 +84,8 @@ export default function App() {
   const [activePage, setActivePage] = useState<'learning' | 'account'>('learning')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [landingMenuOpen, setLandingMenuOpen] = useState(false)
+  const [languageTransition, setLanguageTransition] = useState<'short' | null>(null)
+  const [introFinished, setIntroFinished] = useState(false)
   const [activeSection, setActiveSection] = useState('overview')
   const [clockNow, setClockNow] = useState(Date.now())
   const userId = session?.user.id
@@ -123,6 +126,10 @@ export default function App() {
       subscription.unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    if (authReady && session) setIntroFinished(true)
+  }, [authReady, session])
 
   useEffect(() => {
     if (!session || activePage !== 'learning' || workspace !== 'learner') return
@@ -219,6 +226,30 @@ export default function App() {
   const currentCourseCode = selectedCourseCode === 'en' || selectedCourseCode === activeLanguage?.code ? selectedCourseCode : 'en'
   const currentCourseName = currentCourseCode === 'en' ? 'English' : activeLanguage?.name ?? 'English'
 
+
+  function openAuth(nextMode: 'signin' | 'signup') {
+    setMode(nextMode)
+    setShowAuth(true)
+    setForgotPassword(false)
+    setMessage('')
+    setLandingMenuOpen(false)
+    setLanguageTransition('short')
+    const url = new URL(window.location.href)
+    url.searchParams.set('auth', nextMode)
+    window.history.replaceState({}, '', url)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function closeAuth() {
+    setShowAuth(false)
+    setForgotPassword(false)
+    setMessage('')
+    setLanguageTransition('short')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('auth')
+    window.history.replaceState({}, '', url)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -345,7 +376,7 @@ export default function App() {
           </a>
           {session && <div id="account-actions" tabIndex={-1} className="flex items-center gap-2 sm:gap-3"><div className="hidden border border-[#D4CCF7] bg-[#F5F3FF] px-3 py-1.5 text-right sm:block"><p className="text-[10px] font-extrabold uppercase tracking-wider text-[#834DFB]">Session active</p><p className="font-mono text-xs font-bold tabular-nums text-[#1E1B4B]">{expiryLabel}</p></div><span className="hidden max-w-36 truncate text-sm font-semibold text-[#4C477A] md:inline">{profileName || session.user.email}</span><button onClick={() => setMobileMenuOpen(value => !value)} aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileMenuOpen} className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden">{mobileMenuOpen ? <X size={20} /> : <List size={20} />}</button><button onClick={() => void signOut()} disabled={busy} className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF] disabled:opacity-50 sm:px-4"><SignOut size={17} /> <span className="hidden sm:inline">Sign out</span></button></div>}
           {!session && !passwordRecovery && (showAuth ? (
-            <button type="button" onClick={() => { setShowAuth(false); setForgotPassword(false); setMessage('') }} className="border-2 border-[#1E1B4B] bg-white px-4 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]">Back to home</button>
+            <button type="button" onClick={closeAuth} className="border-2 border-[#1E1B4B] bg-white px-4 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]">Back to home</button>
           ) : (
             <div className="flex items-center gap-2 sm:gap-3">
               <nav aria-label="Main navigation" className="hidden items-center gap-6 text-sm font-bold text-[#4C477A] lg:flex">
@@ -354,9 +385,9 @@ export default function App() {
                 <a href="#learning-path" className="hover:text-[#834DFB]">Learning path</a>
                 <a href="#practice" className="hover:text-[#834DFB]">Practice</a>
               </nav>
-              <button type="button" onClick={() => { setMode('signin'); setShowAuth(true); setLandingMenuOpen(false) }} className="px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:px-4">Sign in</button>
+              <button type="button" onClick={() => openAuth('signin')} className="px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:px-4">Sign in</button>
               <button type="button" onClick={() => setLandingMenuOpen(value => !value)} aria-label={landingMenuOpen ? 'Close site navigation' : 'Open site navigation'} aria-expanded={landingMenuOpen} aria-controls="landing-mobile-navigation" className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden">{landingMenuOpen ? <X size={20} /> : <List size={20} />}</button>
-              <button type="button" onClick={() => { setMode('signup'); setShowAuth(true) }} className="ln-primary-action px-4 py-2.5 text-sm font-extrabold uppercase tracking-wider sm:px-5">Get started</button>
+              <button type="button" onClick={() => openAuth('signup')} className="ln-primary-action px-4 py-2.5 text-sm font-extrabold uppercase tracking-wider sm:px-5">Get started</button>
             </div>
           ))}
         </div>
@@ -372,7 +403,7 @@ export default function App() {
               ].map(([label, href]) => (
                 <a key={href} href={href} onClick={() => setLandingMenuOpen(false)} className="border border-transparent px-4 py-3 text-sm font-bold text-[#1E1B4B] transition hover:border-[#D4CCF7] hover:bg-[#F5F3FF] hover:text-[#834DFB]">{label}</a>
               ))}
-              <button type="button" onClick={() => { setMode('signup'); setShowAuth(true); setLandingMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }} className="ln-primary-action mt-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Get started <ArrowRight size={16} className="ml-1 inline" /></button>
+              <button type="button" onClick={() => openAuth('signup')} className="ln-primary-action mt-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Get started <ArrowRight size={16} className="ml-1 inline" /></button>
             </div>
           </nav>
         )}
@@ -390,7 +421,7 @@ export default function App() {
           </div>
         </section>
       ) : !session && !showAuth ? (
-        <LandingPage onGetStarted={() => { setMode('signup'); setShowAuth(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} onSignIn={() => { setMode('signin'); setShowAuth(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+        <LandingPage onGetStarted={() => openAuth('signup')} onSignIn={() => openAuth('signin')} />
       ) : !session ? (
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-10 md:grid-cols-[1fr_0.9fr] md:pt-16">
           <div>
@@ -418,7 +449,7 @@ export default function App() {
                   {message && <p role="status" className="border border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-semibold text-[#1E1B4B]">{message}</p>}
                   <button disabled={busy} className="ln-primary-action flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
                 </form>
-                <p className="mt-6 text-center text-sm text-[#4C477A]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMessage('') }}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
+                <p className="mt-6 text-center text-sm text-[#4C477A]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => openAuth(mode === 'signup' ? 'signin' : 'signup')}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
               </>
             )}
           </section>
@@ -487,6 +518,16 @@ export default function App() {
       )}
       {(session || showAuth || passwordRecovery) && (
         <footer className="border-t-2 border-[#1E1B4B] bg-white px-6 py-8 text-center text-sm font-medium text-[#4C477A]">© {new Date().getFullYear()} LinguaNest · Learn. Practice. Communicate.</footer>
+      )}
+      {(languageTransition === 'short' || (authReady && !session && !introFinished)) && (
+        <LanguageTransition
+          key={languageTransition ?? 'intro'}
+          variant={languageTransition ?? 'intro'}
+          onComplete={() => {
+            if (languageTransition === 'short') setLanguageTransition(null)
+            else setIntroFinished(true)
+          }}
+        />
       )}
     </main>
   )
