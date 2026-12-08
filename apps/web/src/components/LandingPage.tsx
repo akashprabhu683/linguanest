@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CustomSelect } from './CustomSelect'
 import {
   ArrowRightIcon as ArrowRight,
   BookOpenTextIcon as BookOpenText,
