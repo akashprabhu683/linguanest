@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { CustomSelect } from './CustomSelect'
 import { FloppyDiskIcon as FloppyDisk, LockKeyIcon as LockKey, UserCircleIcon as UserCircle } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
@@ -126,7 +127,7 @@ export function ProfileSettings({ session, displayName, preferences, onProfileUp
 
         <form onSubmit={(event) => void savePreferences(event)} className="border-2 border-[#1E1B4B] bg-white p-5 sm:p-6">
           <div className="mb-5 border-b border-[#D4CCF7] pb-4"><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Learning preferences</h3><p className="mt-1 text-xs text-[#4C477A]">These preferences are saved to your account.</p></div>
-          <label className="block text-sm font-bold text-[#1E1B4B]">Preferred learning level<select id="profile-preferences" value={level} onChange={(event) => { setLevel(event.target.value as LearnerPreferences['preferred_level']); setPreferencesMessage('') }} className="mt-2 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 font-normal text-[#1E1B4B]">{levels.map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label>
+          <label className="block text-sm font-bold text-[#1E1B4B]">Preferred learning level<div className="mt-2"><CustomSelect id="profile-preferences" ariaLabel="Preferred learning level" value={level} onChange={(value) => { setLevel(value as LearnerPreferences['preferred_level']); setPreferencesMessage('') }} options={levels.map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} /></div></label>
           <label className="mt-5 flex cursor-pointer items-start gap-3 border border-[#D4CCF7] bg-[#F5F3FF] p-4 text-sm"><input type="checkbox" checked={autoplay} onChange={(event) => { setAutoplay(event.target.checked); setPreferencesMessage('') }} className="mt-0.5 size-4 accent-[#834DFB]" /><span><span className="block font-bold text-[#1E1B4B]">Automatic pronunciation</span><span className="mt-1 block text-xs leading-5 text-[#4C477A]">Play supported pronunciation automatically when opening listening exercises and revealing vocabulary.</span></span></label>
           {preferencesMessage && <p role="status" className="mt-4 border border-[#834DFB] bg-[#EDE9FE] px-4 py-2.5 text-xs font-bold text-[#1E1B4B]">{preferencesMessage}</p>}
           <button disabled={savingPreferences || (level === preferences.preferred_level && autoplay === preferences.autoplay_pronunciation)} className="ln-primary-action mt-5 inline-flex items-center gap-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider disabled:opacity-50"><FloppyDisk size={17} /> {savingPreferences ? 'Saving…' : 'Save preferences'}</button>
