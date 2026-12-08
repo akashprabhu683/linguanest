@@ -456,10 +456,10 @@ export default function App() {
         </section>
       ) : (
         <div className="mx-auto max-w-[1600px] px-5 py-7 sm:px-8 lg:py-10">
-          <aside className={`fixed left-4 top-20 z-40 max-h-[calc(100vh-6rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto transition-all duration-200 ease-out lg:left-0 lg:top-[88px] lg:h-[calc(100vh-104px)] lg:max-h-none lg:w-[248px] lg:pl-4 lg:pr-3 ${mobileMenuOpen ? 'block translate-x-0 opacity-100' : 'hidden -translate-x-2 opacity-0 lg:block lg:translate-x-0 lg:opacity-100'}`}>
-            <div className="border-2 border-[#1E1B4B] bg-white p-3">
+          <aside className={`ln-learner-sidebar fixed left-4 top-20 z-40 max-h-[calc(100dvh-6rem)] w-[min(19rem,calc(100vw-2rem))] overscroll-contain overflow-y-auto transition-[transform,opacity] duration-200 ease-out lg:top-[88px] lg:h-[calc(100dvh-104px)] lg:max-h-none lg:w-[248px] lg:pr-3 ${mobileMenuOpen ? 'block translate-x-0 opacity-100' : 'hidden -translate-x-2 opacity-0 lg:block lg:translate-x-0 lg:opacity-100'}`}>
+            <div className="ln-sidebar-panel border-2 border-[#1E1B4B] bg-white p-3">
               <p className="mb-3 px-3 pt-2 text-xs font-extrabold uppercase tracking-[0.16em] text-[#4C477A]">Workspace</p>
-              <nav className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
+              <nav aria-label="Workspace navigation" className="ln-sidebar-nav grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
                 {isAdmin && <>
                   <button onClick={() => { setWorkspace('admin'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'admin' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Admin content</button>
                   <button onClick={() => { setWorkspace('learner'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'learner' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#ECE8FF] text-[#1E1B4B]' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Learner view</button>
