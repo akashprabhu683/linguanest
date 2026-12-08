@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react'
 
 export type SelectOption = {
@@ -68,7 +69,7 @@ export function CustomSelect({
     triggerRef.current?.focus()
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
     if (disabled) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
