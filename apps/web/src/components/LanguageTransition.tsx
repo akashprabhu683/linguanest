@@ -31,30 +31,30 @@ export function LanguageTransition({ variant, onComplete }: LanguageTransitionPr
   }, [onComplete])
 
   useEffect(() => {
-    let finishTimer: number | undefined
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let finishTimer: number | undefined
 
     if (reducedMotion) {
       finishTimer = window.setTimeout(() => onCompleteRef.current(), variant === 'intro' ? 180 : 80)
       return () => window.clearTimeout(finishTimer)
     }
 
-    const interval = window.setInterval(() => {
-      setIndex((current) => {
-        if (current < sequence.length - 1) return current + 1
+    const displayDuration = variant === 'intro' ? 360 : 220
+    const stepTimer = window.setTimeout(() => {
+      if (index < sequence.length - 1) {
+        setIndex((current) => current + 1)
+        return
+      }
 
-        window.clearInterval(interval)
-        setLeaving(true)
-        finishTimer = window.setTimeout(() => onCompleteRef.current(), 280)
-        return current
-      })
-    }, variant === 'intro' ? 360 : 220)
+      setLeaving(true)
+      finishTimer = window.setTimeout(() => onCompleteRef.current(), 280)
+    }, displayDuration)
 
     return () => {
-      window.clearInterval(interval)
+      window.clearTimeout(stepTimer)
       if (finishTimer !== undefined) window.clearTimeout(finishTimer)
     }
-  }, [sequence.length, variant])
+  }, [index, sequence.length, variant])
 
   const language = sequence[index]
 
