@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { FloppyDisk, LockKey, UserCircle } from '@phosphor-icons/react'
+import { FloppyDiskIcon as FloppyDisk, LockKeyIcon as LockKey, UserCircleIcon as UserCircle } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 

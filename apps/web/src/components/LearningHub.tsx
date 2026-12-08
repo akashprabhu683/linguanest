@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, BookOpenText, CheckCircle, Clock, Headphones,
-  Play, SpeakerHigh, Target,
+  ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, BookOpenTextIcon as BookOpenText, CheckCircleIcon as CheckCircle, ClockIcon as Clock, HeadphonesIcon as Headphones,
+  PlayIcon as Play, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'

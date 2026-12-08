@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FloppyDisk, Plus, Trash, ArrowsClockwise } from '@phosphor-icons/react'
+import { FloppyDiskIcon as FloppyDisk, PlusIcon as Plus, TrashIcon as Trash, ArrowsClockwiseIcon as ArrowsClockwise } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 

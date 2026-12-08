@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
-  ArrowRight, BookOpenText, CheckCircle, GlobeHemisphereWest, GraduationCap,
-  LockKey, SignOut, Sparkle, UserCircle, List, X,
+  ArrowRightIcon as ArrowRight, BookOpenTextIcon as BookOpenText, CheckCircleIcon as CheckCircle, GlobeHemisphereWestIcon as GlobeHemisphereWest, GraduationCapIcon as GraduationCap,
+  LockKeyIcon as LockKey, SignOutIcon as SignOut, SparkleIcon as Sparkle, UserCircleIcon as UserCircle, ListIcon as List, XIcon as X,
 } from '@phosphor-icons/react'
 import { supabase } from './lib/supabase'
 import { LandingPage } from './components/LandingPage'

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpenText, MagnifyingGlass, SpeakerHigh, CheckCircle, ArrowCounterClockwise } from '@phosphor-icons/react'
+import { BookOpenTextIcon as BookOpenText, MagnifyingGlassIcon as MagnifyingGlass, SpeakerHighIcon as SpeakerHigh, CheckCircleIcon as CheckCircle, ArrowCounterClockwiseIcon as ArrowCounterClockwise } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 import { speakText } from '../lib/speech'

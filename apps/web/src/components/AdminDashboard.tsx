@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowsClockwise, BookOpenText, FloppyDisk, Plus, Trash } from '@phosphor-icons/react'
+import { ArrowLeftIcon as ArrowLeft, ArrowsClockwiseIcon as ArrowsClockwise, BookOpenTextIcon as BookOpenText, FloppyDiskIcon as FloppyDisk, PlusIcon as Plus, TrashIcon as Trash } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 import { AdminVocabulary } from './AdminVocabulary'
