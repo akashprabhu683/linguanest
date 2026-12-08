@@ -403,3 +403,18 @@ textarea:focus-visible {
     transition: none;
   }
 }
+
+/* Branded select popover */
+.ln-select-menu {
+  transform-origin: top center;
+  animation: ln-select-menu-in 130ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+@keyframes ln-select-menu-in {
+  from { opacity: 0; transform: translateY(-5px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ln-select-menu { animation: none; }
+}
