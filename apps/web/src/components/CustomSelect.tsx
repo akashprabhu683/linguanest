@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react'
 
 export type SelectOption = {
@@ -68,7 +69,7 @@ export function CustomSelect({
     triggerRef.current?.focus()
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (disabled) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
@@ -122,7 +123,7 @@ export function CustomSelect({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel ? `${ariaLabel} options` : 'Options'}
-          className="absolute left-0 top-[calc(100%+7px)] z-[70] max-h-64 w-full min-w-max overflow-y-auto border-2 border-[#1E1B4B] bg-white p-1.5 shadow-[5px_5px_0_0_#1E1B4B] animate-in fade-in slide-in-from-top-1"
+          className="absolute left-0 top-[calc(100%+7px)] z-[70] max-h-64 w-full min-w-0 overflow-y-auto border-2 border-[#1E1B4B] bg-white p-1.5 shadow-[5px_5px_0_0_#1E1B4B] ln-select-menu"
         >
           {options.map((option, index) => {
             const isSelected = option.value === value
