@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpenText, ChartLineUp, CheckCircle, Target } from '@phosphor-icons/react'
+import { BookOpenTextIcon as BookOpenText, ChartLineUpIcon as ChartLineUp, CheckCircleIcon as CheckCircle, TargetIcon as Target } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 

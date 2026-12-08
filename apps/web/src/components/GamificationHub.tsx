@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Flame, GraduationCap, Lightning, Target, Trophy } from '@phosphor-icons/react'
+import { FlameIcon as Flame, GraduationCapIcon as GraduationCap, LightningIcon as Lightning, TargetIcon as Target, TrophyIcon as Trophy } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 
