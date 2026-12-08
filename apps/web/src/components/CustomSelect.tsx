@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
 import { CaretDownIcon, CheckIcon } from '@phosphor-icons/react'
 
 export type SelectOption = {
@@ -45,7 +44,7 @@ export function CustomSelect({
     function handlePointerDown(event: PointerEvent) {
       if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setOpen(false)
     }
-    function handleEscape(event: KeyboardEvent) {
+    function handleEscape(event: globalThis.KeyboardEvent) {
       if (event.key === 'Escape') {
         setOpen(false)
         triggerRef.current?.focus()
