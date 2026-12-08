@@ -134,29 +134,41 @@ export default function App() {
   useEffect(() => {
     if (!session || activePage !== 'learning' || workspace !== 'learner') return
     const sectionIds = ['overview', 'progress-analytics', 'gamification-hub', 'curriculum-map', 'learning-paths', 'vocabulary-area', 'my-languages']
-    const sections = sectionIds.map(id => document.getElementById(id)).filter((element): element is HTMLElement => Boolean(element))
-    if (!sections.length) return
+    let frame = 0
 
-    // Use section position rather than intersection ratio. Tall sections can remain
-    // active while scrolling, and the final section activates at the bottom of the page.
+    // Resolve section nodes on every pass: curriculum and lesson sections can be
+    // replaced after async loading, so cached DOM references can become detached.
     const updateActiveSection = () => {
-      const activationLine = Math.max(150, window.innerHeight * 0.28)
-      let current = sections[0]
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top <= activationLine) current = section
-        else break
-      }
-      const atPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 12
-      if (atPageEnd) current = sections[sections.length - 1]
-      setActiveSection(current.id)
+      if (frame) window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        const sections = sectionIds
+          .map(id => document.getElementById(id))
+          .filter((element): element is HTMLElement => Boolean(element))
+          .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+        if (!sections.length) return
+
+        const activationLine = Math.max(150, window.innerHeight * 0.28)
+        let current = sections[0]
+        for (const section of sections) {
+          if (section.getBoundingClientRect().top <= activationLine) current = section
+        }
+
+        const atPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 12
+        if (atPageEnd) current = sections[sections.length - 1]
+        setActiveSection(previous => previous === current.id ? previous : current.id)
+      })
     }
 
     updateActiveSection()
     window.addEventListener('scroll', updateActiveSection, { passive: true })
     window.addEventListener('resize', updateActiveSection)
+    window.addEventListener('hashchange', updateActiveSection)
     return () => {
+      if (frame) window.cancelAnimationFrame(frame)
       window.removeEventListener('scroll', updateActiveSection)
       window.removeEventListener('resize', updateActiveSection)
+      window.removeEventListener('hashchange', updateActiveSection)
     }
   }, [session, activePage, workspace, selectedCourseCode, active?.language_code])
 
@@ -464,7 +476,7 @@ export default function App() {
                   <button onClick={() => { setWorkspace('admin'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'admin' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Admin content</button>
                   <button onClick={() => { setWorkspace('learner'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'learner' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#ECE8FF] text-[#1E1B4B]' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Learner view</button>
                 </>}
-                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning rewards', '#gamification-hub'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-sm transition ${isActive ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}>{isActive && <span className="mr-2 inline-block size-2 bg-[#F0E100] align-middle" />}{label}</a> }) : null}
+                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning rewards', '#gamification-hub'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`ln-sidebar-link ${isActive ? 'is-active' : ''}`}><span className="ln-sidebar-link-indicator" aria-hidden="true" />{label}</a> }) : null}
                 <button onClick={() => { setActivePage('account'); setWorkspace('learner'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 border px-3 py-2.5 text-left text-sm transition ${activePage === 'account' ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}><UserCircle size={18} /> Account settings</button>
                 {activePage === 'account' && <button onClick={() => { setActivePage('learning'); setMobileMenuOpen(false) }} className="border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-[#4C477A] hover:bg-[#F5F3FF]">Back to learning</button>}
               </nav>
