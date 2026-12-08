@@ -361,23 +361,14 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                         <SpeakerHigh size={17} />
                       </button>
                     </div>
-                    <select
+                    <CustomSelect
                       value={matchingAnswers[left] ?? ''}
                       disabled={Boolean(feedback?.is_correct) || busy}
-                      onChange={(event) =>
-                        setMatchingAnswers((current) => ({
-                          ...current,
-                          [left]: event.target.value,
-                        }))
-                      }
-                      className="border-2 border-[#1E1B4B] bg-white p-2 text-sm font-semibold text-[#1E1B4B]"
-                      aria-label={`Meaning for ${left}`}
-                    >
-                      <option value="">Choose a meaning</option>
-                      {matchingRightChoices.map((meaning) => (
-                        <option key={meaning} value={meaning}>{meaning}</option>
-                      ))}
-                    </select>
+                      onChange={(value) => setMatchingAnswers((current) => ({ ...current, [left]: value }))}
+                      options={[{ value: '', label: 'Choose a meaning' }, ...matchingRightChoices.map((meaning) => ({ value: meaning, label: meaning }))]}
+                      ariaLabel={`Meaning for ${left}`}
+                      compact
+                    />
                   </div>
                 ))}
               </div>
