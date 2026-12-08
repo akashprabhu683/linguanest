@@ -521,6 +521,7 @@ export default function App() {
       )}
       {(languageTransition === 'short' || (authReady && !session && !introFinished)) && (
         <LanguageTransition
+          key={languageTransition ?? 'intro'}
           variant={languageTransition ?? 'intro'}
           onComplete={() => {
             if (languageTransition === 'short') setLanguageTransition(null)
