@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CustomSelect } from './CustomSelect'
 import { FlameIcon as Flame, GraduationCapIcon as GraduationCap, LightningIcon as Lightning, TargetIcon as Target, TrophyIcon as Trophy } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
@@ -185,9 +186,9 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
             <section id="daily-xp-goal" className="border-2 border-[#1E1B4B] bg-white p-6">
               <div className="flex items-center gap-3 border-b border-[#D4CCF7] pb-4"><Target size={22} className="text-[#834DFB]" /><div><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Daily XP goal</h3><p className="text-xs text-[#4C477A]">Choose a target for this language</p></div></div>
               <label htmlFor="daily-xp-goal-select" className="mt-5 block text-sm font-bold text-[#1E1B4B]">Daily target</label>
-              <select id="daily-xp-goal-select" value={summary.daily_goal_xp} disabled={savingGoal} onChange={(event) => void changeGoal(Number(event.target.value))} className="mt-2 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-sm font-bold text-[#1E1B4B] outline-none focus:border-[#834DFB] disabled:opacity-50">
-                {Array.from({ length: 20 }, (_, index) => (index + 1) * 10).map((goal) => <option key={goal} value={goal}>{goal} XP per day</option>)}
-              </select>
+              <div className="mt-2">
+                <CustomSelect id="daily-xp-goal-select" ariaLabel="Daily XP target" value={String(summary.daily_goal_xp)} disabled={savingGoal} onChange={(value) => void changeGoal(Number(value))} options={Array.from({ length: 20 }, (_, index) => (index + 1) * 10).map((goal) => ({ value: String(goal), label: String(goal) + ' XP per day' }))} />
+              </div>
               <p className="mt-4 text-xs leading-5 text-[#4C477A]">Your goal is saved separately for each learning language. The default is 30 XP per day.</p>
             </section>
             <section className="border-2 border-[#1E1B4B] bg-white p-6">
