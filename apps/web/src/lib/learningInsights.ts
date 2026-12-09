@@ -444,7 +444,8 @@ export function buildActivityCalendar(params: {
   for (let index = 0; index < attempts.length; index += 1) {
     const attempt = attempts[index]
     const exercise = exercisesById[attempt.exercise_id]
-    const lesson = exercise ? lessonsById[exercise.lesson_id] : undefined
+    if (!exercise) continue
+    const lesson = lessonsById[exercise.lesson_id]
     if (!lesson || lesson.language_code !== languageCode) continue
     addEvent({
       id: `attempt-${attempt.exercise_id}-${index}`,
