@@ -76,7 +76,7 @@ export function LessonCompletionPanel({
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {summary.conceptsLearned.length > 0 && (
             <div className="border-2 border-[#1E1B4B] bg-white p-4">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#6D28D9]">Concepts mastered</p>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#6D28D9]">Questions answered correctly</p>
               <ul className="mt-2 space-y-1 text-xs font-medium text-[#1E1B4B]">
                 {summary.conceptsLearned.map((item, i) => <li key={i} className="truncate">• {item}</li>)}
               </ul>
@@ -84,7 +84,7 @@ export function LessonCompletionPanel({
           )}
           {summary.areasToReview.length > 0 && (
             <div className="border-2 border-[#1E1B4B] bg-white p-4">
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#991B1B]">Areas to review</p>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#991B1B]">Questions to review</p>
               <ul className="mt-2 space-y-1 text-xs font-medium text-[#4C477A]">
                 {summary.areasToReview.map((item, i) => <li key={i} className="truncate">• {item}</li>)}
               </ul>

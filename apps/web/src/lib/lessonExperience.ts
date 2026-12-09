@@ -101,8 +101,9 @@ export function selectNextLesson<T extends { id: string; isLocked?: boolean }>(p
   lessons: T[]
   currentLessonId: string
   isCompleted: (lessonId: string) => boolean
+  isUnlocked?: (lesson: T) => boolean
 }): T | null {
-  const { lessons, currentLessonId, isCompleted } = params
+  const { lessons, currentLessonId, isCompleted, isUnlocked } = params
   const currentIndex = lessons.findIndex((l) => l.id === currentLessonId)
   if (currentIndex < 0) return null
 
@@ -111,5 +112,9 @@ export function selectNextLesson<T extends { id: string; isLocked?: boolean }>(p
     ...lessons.slice(0, currentIndex),
   ]
 
-  return orderedCandidates.find((lesson) => !lesson.isLocked && !isCompleted(lesson.id)) ?? null
+  return (
+    orderedCandidates.find(
+      (lesson) => !lesson.isLocked && (isUnlocked ? isUnlocked(lesson) : true) && !isCompleted(lesson.id),
+    ) ?? null
+  )
 }

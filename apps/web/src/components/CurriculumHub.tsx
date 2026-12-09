@@ -328,6 +328,9 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
         lessons: lessonsForModule,
         currentLessonId: activeLesson.id,
         isCompleted: (id) => progress[id]?.status === 'completed',
+        isUnlocked: () =>
+          activeModule?.status === 'available' &&
+          languageStages[activeModule.stage_code]?.status === 'available',
       })
     : null
 
