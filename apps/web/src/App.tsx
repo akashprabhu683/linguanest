@@ -17,6 +17,7 @@ import { ProgressAnalytics } from './components/ProgressAnalytics'
 import { GamificationHub } from './components/GamificationHub'
 import { AdminDashboard } from './components/AdminDashboard'
 import { ProfileSettings, type LearnerPreferences } from './components/ProfileSettings'
+import { LearnerFeedbackCenter } from './components/LearnerFeedbackCenter'
 import { useToast } from './components/ToastProvider'
 
 type Language = { code: string; name: string; native_name: string }
@@ -135,7 +136,7 @@ export default function App() {
 
   useEffect(() => {
     if (!session || activePage !== 'learning' || workspace !== 'learner') return
-    const sectionIds = ['overview', 'progress-analytics', 'learning-insights', 'gamification-hub', 'review-center', 'curriculum-map', 'learning-paths', 'vocabulary-area', 'my-languages']
+    const sectionIds = ['overview', 'progress-analytics', 'learning-insights', 'gamification-hub', 'review-center', 'curriculum-map', 'learning-paths', 'vocabulary-area', 'my-languages', 'my-issue-reports']
     let frame = 0
 
     // Resolve section nodes on every pass: curriculum and lesson sections can be
@@ -513,7 +514,7 @@ export default function App() {
                   <button onClick={() => { setWorkspace('admin'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'admin' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Admin content</button>
                   <button onClick={() => { setWorkspace('learner'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'learner' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#ECE8FF] text-[#1E1B4B]' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Learner view</button>
                 </>}
-                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning insights', '#learning-insights'], ['Learning rewards', '#gamification-hub'], ['Review center', '#review-center'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`ln-sidebar-link ${isActive ? 'is-active' : ''}`}><span className="ln-sidebar-link-indicator" aria-hidden="true" />{label}</a> }) : null}
+                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning insights', '#learning-insights'], ['Learning rewards', '#gamification-hub'], ['Review center', '#review-center'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['My reports', '#my-issue-reports']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`ln-sidebar-link ${isActive ? 'is-active' : ''}`}><span className="ln-sidebar-link-indicator" aria-hidden="true" />{label}</a> }) : null}
                 <button onClick={() => { setActivePage('account'); setWorkspace('learner'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 border px-3 py-2.5 text-left text-sm transition ${activePage === 'account' ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}><UserCircle size={18} /> Account settings</button>
                 {activePage === 'account' && <button onClick={() => { setActivePage('learning'); setMobileMenuOpen(false) }} className="border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-[#4C477A] hover:bg-[#F5F3FF]">Back to learning</button>}
               </nav>
@@ -554,6 +555,8 @@ export default function App() {
             <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8"><GamificationHub languageCode={currentCourseCode} /></div>
 
             <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8"><ReviewCenter languageCode={currentCourseCode} autoplayPronunciation={preferences.autoplay_pronunciation} /></div>
+
+            <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8"><LearnerFeedbackCenter /></div>
 
             <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8">
               <CurriculumHub languageCode={currentCourseCode} autoplayPronunciation={preferences.autoplay_pronunciation} />
