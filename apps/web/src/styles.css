@@ -236,9 +236,9 @@ textarea:focus-visible {
   width: min(112vw, 1120px);
   height: auto;
   transform: translate(-50%, -50%);
-  color: #A78BFA;
-  opacity: .18;
-  filter: blur(1.2px);
+  opacity: .16;
+  filter: brightness(0) saturate(100%) invert(77%) sepia(18%) saturate(1124%) hue-rotate(213deg) brightness(101%) contrast(96%) blur(1px);
+  pointer-events: none;
 }
 
 .ln-transition-word {
