@@ -43,18 +43,18 @@ export function validateLessonContentStructure(params: {
     if (type === 'table') {
       const columns = Array.isArray(section.columns) ? section.columns : []
       const rows = Array.isArray(section.rows) ? section.rows : []
-      if (columns.length < 2 || columns.some((cell) => !cell.trim())) {
+      if (columns.length < 2 || columns.some((cell) => typeof cell !== 'string' || !cell.trim())) {
         add('table-columns', location, 'Add at least two non-empty column headings.')
       }
       if (rows.length === 0) add('table-rows', location, 'Add at least one table row.')
       rows.forEach((row, rowIndex) => {
-        if (row.length !== columns.length || row.some((cell) => !cell.trim())) {
+        if (!Array.isArray(row) || row.length !== columns.length || row.some((cell) => typeof cell !== 'string' || !cell.trim())) {
           add('table-row-shape', location, `Row ${rowIndex + 1} must have one non-empty cell for every column.`)
         }
       })
     } else if (type === 'steps') {
       const items = Array.isArray(section.items) ? section.items : []
-      if (items.length === 0 || items.some((item) => !(typeof item === 'string' ? item : item.title)?.trim())) {
+      if (items.length === 0 || items.some((item) => typeof item === 'string' ? !item.trim() : !item || typeof item.title !== 'string' || !item.title.trim())) {
         add('steps-items', location, 'Add at least one non-empty step.')
       }
     } else {
