@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test'
 
 const supabaseUrl = process.env.E2E_SUPABASE_URL ?? ''
+const publishableKey = process.env.E2E_SUPABASE_PUBLISHABLE_KEY ?? ''
 const learnerEmail = process.env.E2E_LEARNER_EMAIL ?? ''
 const learnerPassword = process.env.E2E_LEARNER_PASSWORD ?? ''
 const mutationOptIn = process.env.E2E_ALLOW_TEST_MUTATIONS === 'true'
 const productionProjectRef = 'kerjjriefofofqtlkfcx'
 
 const hasSafeLearnerEnvironment =
-  Boolean(supabaseUrl && learnerEmail && learnerPassword) &&
+  Boolean(supabaseUrl && publishableKey && learnerEmail && learnerPassword) &&
   mutationOptIn &&
   !supabaseUrl.includes(productionProjectRef)
 
