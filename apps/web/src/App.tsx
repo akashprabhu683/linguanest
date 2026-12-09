@@ -77,6 +77,8 @@ export default function App() {
   const [age, setAge] = useState('')
   const [mobileNumber, setMobileNumber] = useState('')
   const [profileName, setProfileName] = useState('')
+  const [profileAge, setProfileAge] = useState<number | null>(null)
+  const [profileMobile, setProfileMobile] = useState('')
   const [preferences, setPreferences] = useState<LearnerPreferences>({ preferred_level: 'beginner', autoplay_pronunciation: false })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -247,6 +249,8 @@ export default function App() {
       setLanguages([])
       setActive(null)
       setProfileName('')
+      setProfileAge(null)
+      setProfileMobile('')
       setPreferences({ preferred_level: 'beginner', autoplay_pronunciation: false })
       setIsAdmin(false)
       setWorkspace('learner')
@@ -272,6 +276,8 @@ export default function App() {
       if (profileResult.error) showError(friendlyAppError(profileResult.error, 'We couldn’t load your profile. Refresh and try again.'))
       else {
         setProfileName(profileResult.data?.display_name?.trim() || '')
+        setProfileAge(profileResult.data?.age ?? null)
+        setProfileMobile(profileResult.data?.mobile_number ?? '')
         setPreferences({
           preferred_level: profileResult.data?.preferred_level ?? 'beginner',
           autoplay_pronunciation: profileResult.data?.autoplay_pronunciation ?? false,
@@ -533,7 +539,7 @@ export default function App() {
             <div className="mt-8 flex flex-wrap gap-3 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]"><span className="border border-[#1E1B4B] bg-white px-4 py-2">Guided lessons</span><span className="border border-[#1E1B4B] bg-white px-4 py-2">Useful vocabulary</span><span className="border border-[#1E1B4B] bg-white px-4 py-2">Progress tracking</span></div>
           </div>
           <section className="border-2 border-[#1E1B4B] bg-white p-7 shadow-[8px_8px_0_0_#1E1B4B] sm:p-9">
-            <div className="mb-7 flex items-center gap-3 border-b border-[#D4CCF7] pb-5"><span className="grid size-12 place-items-center border-2 border-[#1E1B4B] bg-[#834DFB] text-white"><LockKey size={24} /></span><div><h2 className="font-display text-2xl font-semibold text-[#1E1B4B]">{mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2><p className="mt-1 text-sm text-[#4C477A]">{mode === 'signup' ? 'Start your language-learning journey' : 'Sign in to continue learning'}</p></div></div>
+            <div className="mb-7 flex items-center gap-3 border-b border-[#D4CCF7] pb-5"><span className="grid size-12 place-items-center border-2 border-[#1E1B4B] bg-[#834DFB] text-white"><LockKey size={24} /></span><div><h2 className="font-display text-2xl font-semibold text-[#1E1B4B]">{authAudience === 'admin' ? 'Administrator sign in' : mode === 'signup' ? 'Student registration' : 'Student sign in'}</h2><p className="mt-1 text-sm text-[#4C477A]">{authAudience === 'admin' ? 'Restricted access for the authorized administrator account.' : mode === 'signup' ? 'Create your student learning account.' : 'Sign in to continue learning.'}</p></div></div>
             {forgotPassword ? (
               <form id="auth-form" tabIndex={-1} onSubmit={(event) => void requestPasswordReset(event)} className="space-y-4">
                 <label className="block text-sm font-bold text-[#1E1B4B]">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="you@example.com" /></label>
@@ -579,7 +585,7 @@ export default function App() {
           </aside>
 
           <section className="min-w-0 lg:ml-[260px]">
-            {activePage === 'account' ? <ProfileSettings session={session} displayName={profileName} preferences={preferences} onProfileUpdated={setProfileName} onPreferencesUpdated={setPreferences} /> : isAdmin ? <AdminDashboard /> : <>
+            {activePage === 'account' ? <ProfileSettings session={session} displayName={profileName} age={profileAge} mobileNumber={profileMobile} preferences={preferences} onProfileUpdated={setProfileName} onPersonalDetailsUpdated={(nextAge, nextMobile) => { setProfileAge(nextAge); setProfileMobile(nextMobile) }} onPreferencesUpdated={setPreferences} /> : isAdmin ? <AdminDashboard /> : <>
             <section id="overview" className="border-2 border-[#1E1B4B] bg-[#1E1B4B] p-7 text-white shadow-[8px_8px_0_0_#834DFB] sm:p-10">
               <div className="flex flex-wrap items-start justify-between gap-5">
                 <div>
