@@ -12,6 +12,7 @@ const offlineScripts = [
   'scripts/qa/verify_lesson_experience_2.mjs',
   'scripts/qa/verify_adaptive_review.mjs',
   'scripts/qa/verify_learning_insights.mjs',
+  'scripts/qa/verify_activity_calendar.mjs',
   'scripts/qa/verify_curriculum_quality.mjs',
   'scripts/qa/verify_curriculum_improvement.mjs',
   'scripts/qa/verify_lesson_publishing_readiness.mjs',
