@@ -86,6 +86,7 @@ html {
 
 body {
   margin: 0;
+  overflow-x: clip;
   min-width: 320px;
   min-height: 100vh;
   background: var(--ln-canvas);
@@ -507,4 +508,13 @@ textarea:focus-visible {
 .ln-learner-sidebar a,
 .ln-learner-sidebar button {
   cursor: pointer;
+}
+
+
+/* Keep the public shell inside narrow mobile viewports without hiding
+   horizontal overflow inside individual learning controls. */
+#root {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
