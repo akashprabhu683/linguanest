@@ -10,6 +10,7 @@ import { LessonPreview } from './LessonPreview'
 import type { TeachingSection } from './LessonContentRenderer'
 import { auditLessonQuality } from '../lib/curriculumQuality'
 import type { LessonAuditResult } from '../lib/curriculumQuality'
+import { validateLessonContentStructure } from '../lib/lessonContentValidation'
 
 type Language = { code: string; name: string; native_name: string }
 type Category = { code: string; name: string }
@@ -307,6 +308,10 @@ export function AdminDashboard() {
                 options: exercise.options,
                 hasAnswerKey: Boolean(exercise.expected_answer.trim()),
               }))}
+              validation={validateLessonContentStructure({
+                sections: (Array.isArray(draft.content.sections) ? draft.content.sections : []) as TeachingSection[],
+                exercises: draft.exercises,
+              })}
             />
           )}
           <section id="lesson-content" className="space-y-3" aria-invalid={!!fieldErrors.content}>
