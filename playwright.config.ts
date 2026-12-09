@@ -11,6 +11,8 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL,
+    // Keep browser acceptance deterministic and avoid waiting through decorative transitions.
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -23,5 +25,11 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,
+    // A syntactically valid, isolated Supabase configuration lets the public
+    // UI render. Tests never submit credentials or contact the auth service.
+    env: {
+      VITE_SUPABASE_URL: 'https://linguanest-playwright.invalid',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'playwright-public-test-key',
+    },
   },
 })
