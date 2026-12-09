@@ -1,7 +1,8 @@
 import { CustomSelect } from './CustomSelect'
 import { LessonContentRenderer, type TeachingSection } from './LessonContentRenderer'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, KeyboardIcon, LockKeyIcon as LockKey, PlayIcon as Play, TargetIcon as Target } from '@phosphor-icons/react'
+import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, KeyboardIcon, LockKeyIcon as LockKey, MagnifyingGlassIcon as MagnifyingGlass, XIcon as X, PlayIcon as Play, TargetIcon as Target } from '@phosphor-icons/react'
+import { filterCurriculumLessons, curriculumSearchMatches } from '../lib/curriculumSearch'
 import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
 import { useToast } from './ToastProvider'
@@ -57,6 +58,7 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
   const [showHint, setShowHint] = useState(false)
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
+  const [lessonSearch, setLessonSearch] = useState('')
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [lessonStartedAt, setLessonStartedAt] = useState<number | null>(null)
   const [attemptCount, setAttemptCount] = useState(0)
@@ -405,21 +407,44 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
     </section>
   )
 
+  const normalizedSearch = lessonSearch.trim()
+  const visibleStageResults = stages.map(stage => {
+    const languageStage = languageStages[stage.stage_code]
+    const stageModules = modules.filter(module => module.stage_code === stage.stage_code)
+    const stageMatches = curriculumSearchMatches(normalizedSearch, [
+      stage.title, stage.description, languageStage?.display_title ?? '', languageStage?.description ?? '',
+    ])
+    const filteredModules = stageModules.map(module => {
+      const allLessons = moduleLessons[module.id] ?? []
+      const moduleMatches = stageMatches || curriculumSearchMatches(normalizedSearch, [module.title, module.description])
+      return { module, lessons: moduleMatches ? allLessons : filterCurriculumLessons(allLessons, normalizedSearch) }
+    }).filter(item => item.lessons.length > 0)
+    return { stage, languageStage, stageModules, filteredModules }
+  }).filter(result => !normalizedSearch || result.filteredModules.length > 0)
+  const searchResultCount = visibleStageResults.reduce((total, result) =>
+    total + result.filteredModules.reduce((moduleTotal, item) => moduleTotal + item.lessons.length, 0), 0)
+
   return <section id="curriculum-map" className="mt-10 scroll-mt-28">
     <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Your long-term learning route</p><h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Curriculum map</h2><p className="mt-2 text-sm text-[#4C477A]">A complete path from your first letters to confident communication.</p></div><span className="border-2 border-[#1E1B4B] bg-white px-4 py-2 font-mono text-xs font-bold text-[#1E1B4B]">{languageCode.toUpperCase()} course</span></div>
-    <div className="mt-5 grid gap-5 lg:grid-cols-2">
-      {stages.map(stage => {
-        const languageStage = languageStages[stage.stage_code]
+    <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <label className="flex min-w-0 flex-1 items-center gap-3 border-2 border-[#1E1B4B] bg-white px-4 py-3">
+        <MagnifyingGlass size={19} className="shrink-0 text-[#834DFB]" />
+        <input value={lessonSearch} onChange={event => setLessonSearch(event.target.value)} placeholder="Find a lesson or module…" aria-label="Search curriculum lessons and modules" className="min-w-0 flex-1 bg-transparent text-sm text-[#1E1B4B] outline-none placeholder:text-[#777293]" />
+        {lessonSearch && <button type="button" onClick={() => setLessonSearch('')} aria-label="Clear curriculum search" className="grid size-7 shrink-0 place-items-center text-[#834DFB] hover:bg-[#F5F3FF]"><X size={16}/></button>}
+      </label>
+      {normalizedSearch && <p role="status" aria-live="polite" className="text-xs font-bold text-[#4C477A]">{searchResultCount} matching {searchResultCount === 1 ? 'lesson' : 'lessons'}</p>}
+    </div>
+    {normalizedSearch && searchResultCount === 0 ? <div className="mt-5 border-2 border-dashed border-[#D4CCF7] bg-white px-5 py-10 text-center"><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">No lessons found</h3><p className="mt-2 text-sm text-[#4C477A]">Try another lesson title, module name, or keyword.</p><button type="button" onClick={() => setLessonSearch('')} className="mt-4 border-2 border-[#1E1B4B] bg-[#F0E100] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]">Clear search</button></div> : <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      {visibleStageResults.map(({ stage, languageStage, stageModules, filteredModules }) => {
         const available = languageStage?.status === 'available'
-        const stageModules = modules.filter(module => module.stage_code === stage.stage_code)
         const stageLessons = stageModules.flatMap(module => moduleLessons[module.id] ?? [])
         const done = stageLessons.filter(lesson => progress[lesson.id]?.status === 'completed').length
         return <article key={stage.stage_code} className={`border-2 p-5 ${available ? 'border-[#1E1B4B] bg-white' : 'border-[#D4CCF7] bg-[#F9F8FF]'}`}>
           <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Stage {stage.sort_order} · {stage.proficiency_band}</p><h3 className="font-display mt-2 text-lg font-semibold text-[#1E1B4B]">{languageStage?.display_title ?? stage.title}</h3><p className="mt-2 text-sm leading-6 text-[#4C477A]">{languageStage?.description ?? stage.description}</p></div>{available ? <CheckCircle size={24} weight="fill" className="shrink-0 text-[#834DFB]"/> : <LockKey size={22} className="shrink-0 text-[#666194]"/>}</div>
           <p className="mt-3 text-xs text-[#4C477A]">{stageNotes[stage.stage_code] ?? ''}</p>
-          {available ? <div className="mt-4 border-t border-[#D4CCF7] pt-3"><div className="flex items-center justify-between text-xs font-bold text-[#1E1B4B]"><span>{stageModules.length} modules</span><span className="font-mono">{done}/{stageLessons.length} lessons complete</span></div>{stageModules.length ? stageModules.map(module => <div key={module.id} className="mt-3 border border-[#D4CCF7] bg-[#F5F3FF] p-3"><div className="flex items-center justify-between gap-2"><div><p className="font-bold text-[#1E1B4B]">{module.title}</p><p className="mt-1 text-xs text-[#4C477A]">{module.description}</p></div><span className="font-mono text-xs font-bold text-[#834DFB]">{(moduleLessons[module.id] ?? []).filter(lesson => progress[lesson.id]?.status === 'completed').length}/{(moduleLessons[module.id] ?? []).length}</span></div>{(moduleLessons[module.id] ?? []).map(lesson => <button key={lesson.id} type="button" onClick={() => { setActiveModule(module); void openLesson(lesson) }} disabled={busy} className="mt-2 flex w-full items-center justify-between gap-3 border border-[#D4CCF7] bg-white px-3 py-2 text-left text-sm font-semibold text-[#1E1B4B] hover:border-[#834DFB] hover:bg-[#ECE8FF]"><span>{lesson.title}</span>{progress[lesson.id]?.status === 'completed' ? <CheckCircle size={17} weight="fill" className="text-[#834DFB]"/> : <ArrowRight size={16}/>}</button>)}</div>) : <p className="mt-3 text-sm text-[#4C477A]">Lessons are being prepared for this stage.</p>}</div> : <p className="mt-4 inline-flex items-center gap-2 border border-[#D4CCF7] bg-white px-3 py-1.5 text-xs font-bold text-[#4C477A]">{languageStage?.status === 'in_development' ? 'In development' : 'Coming later'}</p>}
+          {available ? <div className="mt-4 border-t border-[#D4CCF7] pt-3"><div className="flex items-center justify-between text-xs font-bold text-[#1E1B4B]"><span>{stageModules.length} modules</span><span className="font-mono">{done}/{stageLessons.length} lessons complete</span></div>{filteredModules.length ? filteredModules.map(({ module, lessons: matchingLessons }) => <div key={module.id} className="mt-3 border border-[#D4CCF7] bg-[#F5F3FF] p-3"><div className="flex items-center justify-between gap-2"><div><p className="font-bold text-[#1E1B4B]">{module.title}</p><p className="mt-1 text-xs text-[#4C477A]">{module.description}</p></div><span className="font-mono text-xs font-bold text-[#834DFB]">{(moduleLessons[module.id] ?? []).filter(lesson => progress[lesson.id]?.status === 'completed').length}/{(moduleLessons[module.id] ?? []).length}</span></div>{matchingLessons.map(lesson => <button key={lesson.id} type="button" onClick={() => { setActiveModule(module); void openLesson(lesson) }} disabled={busy} className="mt-2 flex w-full items-center justify-between gap-3 border border-[#D4CCF7] bg-white px-3 py-2 text-left text-sm font-semibold text-[#1E1B4B] hover:border-[#834DFB] hover:bg-[#ECE8FF]"><span>{lesson.title}</span>{progress[lesson.id]?.status === 'completed' ? <CheckCircle size={17} weight="fill" className="text-[#834DFB]"/> : <ArrowRight size={16}/>}</button>)}</div>) : <p className="mt-3 text-sm text-[#4C477A]">No lessons in this stage match your search.</p>}</div> : <p className="mt-4 inline-flex items-center gap-2 border border-[#D4CCF7] bg-white px-3 py-1.5 text-xs font-bold text-[#4C477A]">{languageStage?.status === 'in_development' ? 'In development' : 'Coming later'}</p>}
         </article>
       })}
-    </div>
+    </div>}
   </section>
 }
