@@ -496,8 +496,8 @@ export default function App() {
                 <a href="#learning-path" className="hover:text-[#834DFB]">Learning path</a>
                 <a href="#practice" className="hover:text-[#834DFB]">Practice</a>
               </nav>
-              <button type="button" onClick={() => openAuth('signin', 'student')} className="hidden px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:inline-flex sm:px-4">Student sign in</button>
-              <button type="button" onClick={() => openAuth('signin', 'admin')} className="hidden px-3 py-2 text-sm font-bold text-[#4C477A] hover:text-[#834DFB] sm:inline-flex">Admin</button>
+              <button type="button" onClick={() => openAuth('signin', 'student')} className="px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:px-4">Student sign in</button>
+              <button type="button" onClick={() => openAuth('signin', 'admin')} className="px-3 py-2 text-sm font-bold text-[#4C477A] hover:text-[#834DFB]">Admin</button>
               <button type="button" onClick={() => setLandingMenuOpen(value => !value)} aria-label={landingMenuOpen ? 'Close site navigation' : 'Open site navigation'} aria-expanded={landingMenuOpen} aria-controls="landing-mobile-navigation" className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden">{landingMenuOpen ? <X size={20} /> : <List size={20} />}</button>
               <button type="button" onClick={() => openAuth('signup', 'student')} className="ln-primary-action shrink-0 px-3 py-2.5 text-xs font-extrabold uppercase tracking-wider sm:px-5 sm:text-sm"><span className="sm:hidden">Register</span><span className="hidden sm:inline">Student registration</span></button>
             </div>
@@ -546,7 +546,6 @@ export default function App() {
           </div>
           <section className="border-2 border-[#1E1B4B] bg-white p-7 shadow-[8px_8px_0_0_#1E1B4B] sm:p-9">
             <div className="mb-7 flex items-center gap-3 border-b border-[#D4CCF7] pb-5"><span className="grid size-12 place-items-center border-2 border-[#1E1B4B] bg-[#834DFB] text-white"><LockKey size={24} /></span><div><h2 className="font-display text-2xl font-semibold text-[#1E1B4B]">{authAudience === 'admin' ? 'Administrator sign in' : mode === 'signup' ? 'Student registration' : 'Student sign in'}</h2><p className="mt-1 text-sm text-[#4C477A]">{authAudience === 'admin' ? 'Restricted access for the authorized administrator account.' : mode === 'signup' ? 'Create your student learning account.' : 'Sign in to continue learning.'}</p></div></div>
-            {!supabase && <p role="status" className="mb-5 border border-[#D4CCF7] bg-[#F5F3FF] px-4 py-3 text-xs leading-5 text-[#4C477A]">Preview mode: connect the Supabase URL and publishable key to enable account creation and sign-in.</p>}
             {forgotPassword ? (
               <form id="auth-form" tabIndex={-1} onSubmit={(event) => void requestPasswordReset(event)} className="space-y-4">
                 <label className="block text-sm font-bold text-[#1E1B4B]">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="you@example.com" /></label>
