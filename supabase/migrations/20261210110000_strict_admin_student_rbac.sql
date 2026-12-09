@@ -21,7 +21,7 @@ alter table public.profiles
   add constraint profiles_age_range
     check (age is null or age between 5 and 120),
   add constraint profiles_mobile_e164
-    check (mobile_number is null or mobile_number ~ '^\\+[1-9][0-9]{7,14}$');
+    check (mobile_number is null or mobile_number ~ '^[+][1-9][0-9]{7,14}$');
 
 -- Reconcile existing rows against the database-owned allowlist before enforcing
 -- exactly one role per account. Keep one row per user, then make its role authoritative.
@@ -78,7 +78,7 @@ begin
   end if;
 
   v_mobile := nullif(btrim(new.raw_user_meta_data ->> 'mobile_number'), '');
-  if v_mobile !~ '^\\+[1-9][0-9]{7,14}$' then
+  if v_mobile !~ '^[+][1-9][0-9]{7,14}$' then
     v_mobile := null;
   end if;
 
