@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 export type TeachingExample = string | { target: string; translation: string }
 export type TeachingSection = {
   type?: 'text' | 'rule' | 'vocabulary' | 'table' | 'steps' | 'callout' | 'mistake'
