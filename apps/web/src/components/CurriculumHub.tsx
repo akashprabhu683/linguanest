@@ -1,7 +1,7 @@
 import { CustomSelect } from './CustomSelect'
 import { LessonContentRenderer, type TeachingSection } from './LessonContentRenderer'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, LockKeyIcon as LockKey, PlayIcon as Play, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target } from '@phosphor-icons/react'
+import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, LockKeyIcon as LockKey, PlayIcon as Play, TargetIcon as Target } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
 import { useToast } from './ToastProvider'
