@@ -78,3 +78,43 @@ comment on table private.admin_email_allowlist is
   'Private allowlist of email addresses permitted to receive the LinguaNest admin role. Never expose to browser roles.';
 comment on column public.profiles.age is 'Learner/admin age supplied during account registration or profile setup.';
 comment on column public.profiles.mobile_number is 'Contact mobile number in E.164 format.';
+
+-- Keep the allowlist authoritative if an administrator changes their Auth email.
+create or replace function private.sync_admin_role_with_email()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_is_allowlisted boolean;
+begin
+  select exists (
+    select 1 from private.admin_email_allowlist a
+    where a.email = lower(btrim(coalesce(new.email, '')))
+  ) into v_is_allowlisted;
+
+  if v_is_allowlisted then
+    delete from public.user_roles where user_id = new.id and role = 'learner';
+    insert into public.user_roles (user_id, role)
+    values (new.id, 'admin')
+    on conflict (user_id, role) do nothing;
+  else
+    delete from public.user_roles where user_id = new.id and role = 'admin';
+    insert into public.user_roles (user_id, role)
+    values (new.id, 'learner')
+    on conflict (user_id, role) do nothing;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function private.sync_admin_role_with_email() from public, anon, authenticated;
+
+drop trigger if exists on_auth_user_email_changed on auth.users;
+create trigger on_auth_user_email_changed
+  after update of email on auth.users
+  for each row
+  when (old.email is distinct from new.email)
+  execute function private.sync_admin_role_with_email();
