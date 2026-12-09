@@ -496,7 +496,6 @@ export default function App() {
               activeLanguage={activeLanguage}
               currentCourseCode={currentCourseCode}
               currentCourseName={currentCourseName}
-              selectedCourseCode={selectedCourseCode}
               onSelectCourse={setSelectedCourseCode}
               showLanguagePicker={showLanguagePicker}
               onToggleLanguagePicker={() => setShowLanguagePicker(value => !value)}
