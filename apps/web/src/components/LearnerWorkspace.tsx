@@ -1,0 +1,219 @@
+import { useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import {
+  ArrowRightIcon as ArrowRight,
+  BookOpenTextIcon as BookOpenText,
+  ChartLineUpIcon as ChartLineUp,
+  CheckCircleIcon as CheckCircle,
+  CompassIcon as Compass,
+  GlobeHemisphereWestIcon as Globe,
+  GraduationCapIcon as GraduationCap,
+  ListIcon as List,
+  SparkleIcon as Sparkle,
+  TargetIcon as Target,
+  TrophyIcon as Trophy,
+  UserCircleIcon as UserCircle,
+} from '@phosphor-icons/react'
+import { LearningHub } from './LearningHub'
+import { LearningInsights } from './LearningInsights'
+import { ReviewCenter } from './ReviewCenter'
+import { CurriculumHub } from './CurriculumHub'
+import { VocabularyHub } from './VocabularyHub'
+import { ProgressAnalytics } from './ProgressAnalytics'
+import { GamificationHub } from './GamificationHub'
+import { ProfileSettings, type LearnerPreferences } from './ProfileSettings'
+import { LearnerFeedbackCenter } from './LearnerFeedbackCenter'
+
+type Language = { code: string; name: string; native_name: string }
+type PageKey = 'dashboard' | 'learning-paths' | 'curriculum' | 'tests' | 'vocabulary' | 'review' | 'analytics' | 'insights' | 'rewards' | 'reports' | 'languages' | 'account'
+
+type Props = {
+  session: Session
+  profileName: string
+  profileAge: number | null
+  profileMobile: string
+  preferences: LearnerPreferences
+  onProfileUpdated: (name: string) => void
+  onPersonalDetailsUpdated: (age: number, mobile: string) => void
+  onPreferencesUpdated: (preferences: LearnerPreferences) => void
+  languages: Language[]
+  activeLanguage: Language | null
+  currentCourseCode: string
+  currentCourseName: string
+  selectedCourseCode: string
+  onSelectCourse: (code: string) => void
+  showLanguagePicker: boolean
+  onToggleLanguagePicker: () => void
+  loadingLanguages: boolean
+  busy: boolean
+  onChooseLanguage: (code: string) => Promise<void>
+  navOpen: boolean
+  onNavOpenChange: (open: boolean) => void
+  expiryLabel: string
+  message: string
+}
+
+const flags: Record<string, string> = {
+  en: '🇬🇧', fr: '🇫🇷', de: '🇩🇪', es: '🇪🇸', ja: '🇯🇵',
+  ko: '🇰🇷', ta: '🇮🇳', hi: '🇮🇳', zh: '🇨🇳', ar: '🇸🇦',
+}
+
+const pages: { id: PageKey; title: string; description: string; group: string }[] = [
+  { id: 'learning-paths', title: 'Learning paths', description: 'Choose a learning area and work through lessons in a guided sequence.', group: 'Learn' },
+  { id: 'curriculum', title: 'Curriculum', description: 'Explore the complete course structure from foundations to fluency.', group: 'Learn' },
+  { id: 'tests', title: 'Tests & quizzes', description: 'Practise what you have learned through lesson exercises and knowledge checks.', group: 'Practise' },
+  { id: 'vocabulary', title: 'Vocabulary', description: 'Build useful vocabulary and track the words you know.', group: 'Practise' },
+  { id: 'review', title: 'Review centre', description: 'Revisit words and exercises selected from your learning history.', group: 'Practise' },
+  { id: 'analytics', title: 'Analytics', description: 'Review completion, accuracy and activity for your selected language.', group: 'Progress' },
+  { id: 'insights', title: 'Insights', description: 'Understand learning habits, strengths and suggested next steps.', group: 'Progress' },
+  { id: 'rewards', title: 'Rewards', description: 'Track your XP, daily goals, streaks, challenges and achievements.', group: 'Progress' },
+  { id: 'reports', title: 'Feedback & reports', description: 'Submit lesson issues and follow their status and team responses.', group: 'Account' },
+  { id: 'languages', title: 'My languages', description: 'Manage your active learning language and switch courses.', group: 'Account' },
+  { id: 'account', title: 'Account settings', description: 'Update your personal information, preferences and password.', group: 'Account' },
+]
+
+const tileIcons: Record<PageKey, typeof BookOpenText> = {
+  dashboard: GraduationCap,
+  'learning-paths': Compass,
+  curriculum: BookOpenText,
+  tests: Target,
+  vocabulary: BookOpenText,
+  review: CheckCircle,
+  analytics: ChartLineUp,
+  insights: Sparkle,
+  rewards: Trophy,
+  reports: Target,
+  languages: Globe,
+  account: UserCircle,
+}
+
+export function LearnerWorkspace(props: Props) {
+  const [page, setPage] = useState<PageKey>('dashboard')
+  const currentPage = pages.find(item => item.id === page)
+  const activeCourse = page === 'dashboard' ? 'Your learning space' : currentPage?.title ?? 'Your learning space'
+
+  function navigate(next: PageKey) {
+    setPage(next)
+    props.onNavOpenChange(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function pageButton(item: typeof pages[number], compact = false) {
+    const Icon = tileIcons[item.id]
+    const selected = page === item.id
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => navigate(item.id)}
+        aria-current={selected ? 'page' : undefined}
+        className={compact
+          ? 'flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-xs font-extrabold transition ' + (selected ? 'border-[#834DFB] bg-[#F5F3FF] text-[#1E1B4B]' : 'border-transparent text-[#4C477A] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]')
+          : 'group flex min-h-36 flex-col items-start border-2 border-[#1E1B4B] bg-white p-5 text-left transition hover:-translate-y-0.5 hover:bg-[#F5F3FF] hover:shadow-[5px_5px_0_0_#834DFB]'}
+      >
+        {compact ? <><Icon size={17} />{item.title}</> : <><span className="grid size-11 place-items-center border-2 border-[#1E1B4B] bg-[#F5F3FF] text-[#834DFB] transition group-hover:bg-[#834DFB] group-hover:text-white"><Icon size={23} /></span><span className="mt-4 font-display text-lg font-semibold text-[#1E1B4B]">{item.title}</span><span className="mt-2 text-sm leading-6 text-[#4C477A]">{item.description}</span><span className="mt-auto inline-flex items-center gap-2 pt-4 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Open page <ArrowRight size={15} /></span></>}
+      </button>
+    )
+  }
+
+  return (
+    <div className="min-w-0">
+      <nav aria-label="Learner pages" className="hidden border-b-2 border-[#1E1B4B] bg-white lg:block">
+        <div className="flex flex-wrap items-center gap-x-1 px-2">
+          <button type="button" onClick={() => navigate('dashboard')} aria-current={page === 'dashboard' ? 'page' : undefined} className={'flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-xs font-extrabold transition ' + (page === 'dashboard' ? 'border-[#834DFB] bg-[#F5F3FF] text-[#1E1B4B]' : 'border-transparent text-[#4C477A] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]')}><GraduationCap size={17} />Dashboard</button>
+          {pages.map(item => pageButton(item, true))}
+        </div>
+      </nav>
+      {props.navOpen && (
+        <nav aria-label="Mobile learner pages" className="border-b-2 border-[#1E1B4B] bg-white p-3 lg:hidden">
+          <button type="button" onClick={() => navigate('dashboard')} className="mb-2 w-full border border-[#D4CCF7] px-3 py-3 text-left text-sm font-extrabold text-[#1E1B4B]">Dashboard</button>
+          <div className="grid grid-cols-2 gap-2">{pages.map(item => pageButton(item))}</div>
+        </nav>
+      )}
+
+      <div className="mx-auto max-w-7xl py-6 sm:py-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">LinguaNest learner workspace</p>
+            <h1 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B] sm:text-3xl">{activeCourse}</h1>
+            <p className="mt-1 text-sm text-[#4C477A]">{props.currentCourseName} course · Session expires in <span className="font-mono font-bold tabular-nums text-[#1E1B4B]">{props.expiryLabel}</span></p>
+          </div>
+          <div className="flex items-center gap-2">
+            {page !== 'dashboard' && <button type="button" onClick={() => navigate('dashboard')} className="border-2 border-[#1E1B4B] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F0E100]">Back to Dashboard</button>}
+            <button type="button" onClick={() => props.onNavOpenChange(!props.navOpen)} aria-label={props.navOpen ? 'Close page navigation' : 'Open page navigation'} aria-expanded={props.navOpen} className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden"><List size={19} /></button>
+          </div>
+        </div>
+
+        {page !== 'dashboard' && (
+          <div className="mb-6 flex flex-wrap items-center gap-2 text-xs font-bold text-[#6B668D]" aria-label="Breadcrumb">
+            <button type="button" onClick={() => navigate('dashboard')} className="text-[#834DFB] underline underline-offset-4">Dashboard</button>
+            <span aria-hidden="true">/</span><span className="text-[#1E1B4B]">{currentPage?.title}</span>
+          </div>
+        )}
+
+        <div className="mb-6 border-2 border-[#1E1B4B] bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-[10px] font-extrabold uppercase tracking-wider text-[#834DFB]">Selected learning course</p><p className="font-display mt-1 text-lg font-semibold text-[#1E1B4B]">{props.currentCourseName}</p></div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => props.onSelectCourse('en')} aria-pressed={props.currentCourseCode === 'en'} className={'border-2 px-3 py-2 text-xs font-bold ' + (props.currentCourseCode === 'en' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-[#D4CCF7] bg-white text-[#1E1B4B] hover:bg-[#F5F3FF]')}>🇬🇧 English</button>
+              {props.activeLanguage && <button type="button" onClick={() => props.onSelectCourse(props.activeLanguage!.code)} aria-pressed={props.currentCourseCode === props.activeLanguage.code} className={'border-2 px-3 py-2 text-xs font-bold ' + (props.currentCourseCode === props.activeLanguage.code ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-[#D4CCF7] bg-white text-[#1E1B4B] hover:bg-[#F5F3FF]')}>{flags[props.activeLanguage.code] ?? '🌐'} {props.activeLanguage.name}</button>}
+            </div>
+          </div>
+        </div>
+
+        {props.message && <p role="status" className="mb-6 border-2 border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-semibold text-[#1E1B4B]">{props.message}</p>}
+
+        {page === 'dashboard' && (
+          <div className="space-y-8">
+            <section className="border-2 border-[#1E1B4B] bg-[#1E1B4B] p-7 text-white shadow-[8px_8px_0_0_#834DFB] sm:p-10">
+              <div className="flex flex-wrap items-start justify-between gap-5">
+                <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#F0E100]">Your learning space</p><h2 className="font-display mt-3 text-3xl font-semibold text-white sm:text-4xl">Welcome back{props.profileName ? ', ' + props.profileName : ''}.</h2><p className="mt-3 max-w-2xl leading-7 text-[#D4CCF7]">Your learning tools now live on dedicated pages. Choose where you want to continue.</p></div>
+                <div className="grid size-14 place-items-center border-2 border-[#F0E100] bg-[#834DFB] text-white"><GraduationCap size={30} /></div>
+              </div>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => navigate('learning-paths')} className="inline-flex items-center gap-2 border-2 border-[#F0E100] bg-[#F0E100] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-white">Continue learning <ArrowRight size={16} /></button>
+                <span className="border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white">{flags[props.currentCourseCode] ?? '🌐'} {props.currentCourseName}</span>
+                <button type="button" onClick={() => navigate('languages')} className="border-2 border-white/40 px-4 py-2.5 text-xs font-bold text-white hover:border-[#F0E100] hover:text-[#F0E100]">Manage languages</button>
+              </div>
+            </section>
+            <section aria-labelledby="dashboard-pages-heading">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Your workspace</p><h2 id="dashboard-pages-heading" className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Choose a destination</h2></div><p className="text-xs font-semibold text-[#6B668D]">12 dedicated pages</p></div>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{pages.map(item => pageButton(item))}</div>
+            </section>
+            <section className="grid gap-4 md:grid-cols-2">
+              <button type="button" onClick={() => navigate('analytics')} className="border-2 border-[#1E1B4B] bg-[#F0E100] p-5 text-left hover:bg-white"><p className="text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]">Progress snapshot</p><p className="font-display mt-2 text-xl font-semibold text-[#1E1B4B]">View your learning analytics</p><span className="mt-3 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]">Open analytics <ArrowRight size={15} /></span></button>
+              <button type="button" onClick={() => navigate('account')} className="border-2 border-[#1E1B4B] bg-[#F5F3FF] p-5 text-left hover:bg-white"><p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Account</p><p className="font-display mt-2 text-xl font-semibold text-[#1E1B4B]">Update your details and password</p><span className="mt-3 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Account settings <ArrowRight size={15} /></span></button>
+            </section>
+          </div>
+        )}
+
+        {page === 'learning-paths' && <LearningHub languageCode={props.currentCourseCode} preferredLevel={props.preferences.preferred_level} autoplayPronunciation={props.preferences.autoplay_pronunciation} />}
+        {page === 'curriculum' && <CurriculumHub languageCode={props.currentCourseCode} autoplayPronunciation={props.preferences.autoplay_pronunciation} />}
+        {page === 'tests' && (
+          <section className="space-y-6">
+            <div className="border-2 border-[#1E1B4B] bg-white p-6 sm:p-8"><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Knowledge checks</p><h2 className="font-display mt-2 text-2xl font-semibold text-[#1E1B4B]">Tests are built into your lessons</h2><p className="mt-3 max-w-3xl text-sm leading-7 text-[#4C477A]">Each lesson includes interactive exercises that check understanding as you learn. You can answer multiple-choice, fill-in-the-blank, listening, matching and sentence-order questions. Your results and explanations are saved to your learning history.</p><div className="mt-5 flex flex-wrap gap-2">{['Multiple choice','Fill in the blank','Listening','Matching','Sentence order'].map(label => <span key={label} className="border border-[#D4CCF7] bg-[#F5F3FF] px-3 py-2 text-xs font-bold text-[#1E1B4B]">{label}</span>)}</div><div className="mt-6 flex flex-wrap gap-3"><button type="button" onClick={() => navigate('learning-paths')} className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-[#834DFB] px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#6D28D9]">Choose a lesson <ArrowRight size={16} /></button><button type="button" onClick={() => navigate('curriculum')} className="border-2 border-[#1E1B4B] bg-white px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F0E100]">Browse curriculum</button></div></div>
+            <div className="grid gap-4 md:grid-cols-2">{['Learn first, then practise','Immediate answer feedback','Explanations after each answer','Progress saved per language'].map((label,index) => <div key={label} className="border-2 border-[#1E1B4B] bg-white p-5"><p className="font-mono text-xs font-bold text-[#834DFB]">0{index+1}</p><p className="mt-2 font-display text-lg font-semibold text-[#1E1B4B]">{label}</p></div>)}</div>
+          </section>
+        )}
+        {page === 'vocabulary' && <VocabularyHub languageCode={props.currentCourseCode} preferredLevel={props.preferences.preferred_level} autoplayPronunciation={props.preferences.autoplay_pronunciation} />}
+        {page === 'review' && <ReviewCenter languageCode={props.currentCourseCode} autoplayPronunciation={props.preferences.autoplay_pronunciation} />}
+        {page === 'analytics' && <ProgressAnalytics languageCode={props.currentCourseCode} />}
+        {page === 'insights' && <LearningInsights languageCode={props.currentCourseCode} enrolledLanguages={props.activeLanguage ? [{ code: 'en', name: 'English' }, { code: props.activeLanguage.code, name: props.activeLanguage.name }] : [{ code: 'en', name: 'English' }]} />}
+        {page === 'rewards' && <GamificationHub languageCode={props.currentCourseCode} />}
+        {page === 'reports' && <LearnerFeedbackCenter />}
+
+        {page === 'languages' && (
+          <section className="space-y-6">
+            <div className="border-2 border-[#1E1B4B] bg-white p-6 sm:p-8"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Language management</p><h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">My languages</h2><p className="mt-2 text-sm leading-6 text-[#4C477A]">English is available by default. Choose one additional language to practise.</p></div><button type="button" onClick={props.onToggleLanguagePicker} className="border-2 border-[#1E1B4B] bg-[#F0E100] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]">{props.showLanguagePicker ? 'Close language picker' : props.activeLanguage ? 'Change language' : 'Choose language'}</button></div>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2"><article className="flex items-center gap-3 border-2 border-[#1E1B4B] bg-[#F5F3FF] p-4"><span className="text-2xl">🇬🇧</span><div><p className="font-bold text-[#1E1B4B]">English</p><p className="text-xs text-[#4C477A]">Default course</p></div><span className="ml-auto border border-[#1E1B4B] bg-white px-3 py-1 text-xs font-bold text-[#1E1B4B]">Available</span></article>{props.activeLanguage ? <article className="flex items-center gap-3 border-2 border-[#1E1B4B] bg-[#F5F3FF] p-4"><span className="text-2xl">{flags[props.activeLanguage.code] ?? '🌐'}</span><div><p className="font-bold text-[#1E1B4B]">{props.activeLanguage.name}</p><p className="text-xs text-[#4C477A]">{props.activeLanguage.native_name}</p></div><span className="ml-auto border border-[#1E1B4B] bg-[#F0E100] px-3 py-1 text-xs font-extrabold text-[#1E1B4B]">Selected</span></article> : <p className="border border-dashed border-[#D4CCF7] bg-[#F5F3FF] p-4 text-sm text-[#4C477A]">No additional language selected yet.</p>}</div>
+              {props.showLanguagePicker && <div className="mt-5 border-t-2 border-[#D4CCF7] pt-5"><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Available languages</h3>{props.loadingLanguages ? <p className="mt-3 text-sm text-[#4C477A]">Loading languages…</p> : <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{props.languages.map(language => { const selected = props.activeLanguage?.code === language.code; return <button key={language.code} type="button" onClick={() => void props.onChooseLanguage(language.code)} disabled={props.busy || selected} aria-pressed={selected} className={'border-2 p-4 text-left transition disabled:opacity-60 ' + (selected ? 'border-[#1E1B4B] bg-[#F0E100]' : 'border-[#D4CCF7] bg-white hover:border-[#834DFB] hover:bg-[#F5F3FF]')}><span className="text-2xl">{flags[language.code] ?? '🌐'}</span><p className="mt-2 font-extrabold text-[#1E1B4B]">{language.name}</p><p className="text-sm text-[#4C477A]">{language.native_name}</p><p className="mt-3 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">{selected ? 'Currently learning' : 'Switch language'} →</p></button>})}</div>}</div>}
+            </div>
+          </section>
+        )}
+
+        {page === 'account' && <ProfileSettings session={props.session} displayName={props.profileName} age={props.profileAge} mobileNumber={props.profileMobile} preferences={props.preferences} onProfileUpdated={props.onProfileUpdated} onPersonalDetailsUpdated={props.onPersonalDetailsUpdated} onPreferencesUpdated={props.onPreferencesUpdated} />}
+        <div className="mt-8 flex items-center justify-between gap-3 border-t-2 border-[#D4CCF7] pt-5"><p className="text-xs text-[#6B668D]">LinguaNest · Learn. Practise. Communicate.</p>{page !== 'dashboard' && <button type="button" onClick={() => navigate('dashboard')} className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB] underline underline-offset-4">Back to Dashboard</button>}</div>
+      </div>
+    </div>
+  )
+}
