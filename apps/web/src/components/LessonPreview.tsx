@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react'
 import { LessonContentRenderer, type TeachingSection } from './LessonContentRenderer'
 import { assessLessonReadiness } from '../lib/lessonPublishingReadiness'
-import { validateLessonContentStructure } from '../lib/lessonContentValidation'
+import type { LessonContentValidation } from '../lib/lessonContentValidation'
 
 type PreviewExercise = {
   exercise_type: 'multiple_choice' | 'fill_blank' | 'listening' | 'matching' | 'sentence_order'
   prompt: string
   options: string[]
   hasAnswerKey: boolean
-  expectedAnswer?: string
 }
 type Props = {
   title: string
@@ -17,6 +16,7 @@ type Props = {
   level: string
   sections: TeachingSection[]
   exercises: PreviewExercise[]
+  validation: LessonContentValidation
 }
 const exerciseLabels: Record<PreviewExercise['exercise_type'], string> = {
   multiple_choice: 'Multiple choice', fill_blank: 'Fill in the blank', listening: 'Listening',
@@ -48,22 +48,13 @@ function ExercisePreview({ exercise, index }: { exercise: PreviewExercise; index
     </article>
   )
 }
-export function LessonPreview({ title, summary, languageCode, level, sections, exercises }: Props) {
+export function LessonPreview({ title, summary, languageCode, level, sections, exercises, validation }: Props) {
   const readiness = useMemo(() => assessLessonReadiness({
     title,
     summary,
     teachingHeadings: sections.map((section) => section.heading ?? ''),
     exercises: exercises.map((exercise) => ({ prompt: exercise.prompt, expectedAnswerConfigured: exercise.hasAnswerKey })),
   }), [title, summary, sections, exercises])
-  const validation = useMemo(() => validateLessonContentStructure({
-    sections,
-    exercises: exercises.map((exercise) => ({
-      exercise_type: exercise.exercise_type,
-      prompt: exercise.prompt,
-      options: exercise.options,
-      expected_answer: exercise.expectedAnswer ?? '',
-    })),
-  }), [sections, exercises])
   const checks = readiness.checks
   const ready = readiness.ready && validation.valid
   return (
