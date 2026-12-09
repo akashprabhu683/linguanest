@@ -91,6 +91,7 @@ export default function App() {
   const [introFinished, setIntroFinished] = useState(false)
   const [activeSection, setActiveSection] = useState('overview')
   const [clockNow, setClockNow] = useState(Date.now())
+  const [headerVisible, setHeaderVisible] = useState(true)
   const userId = session?.user.id
   const expirySeconds = session?.expires_at ? Math.max(0, session.expires_at - Math.floor(clockNow / 1000)) : null
   const expiryLabel = expirySeconds === null ? 'Unavailable' : [Math.floor(expirySeconds / 3600), Math.floor((expirySeconds % 3600) / 60), expirySeconds % 60].map(value => String(value).padStart(2, '0')).join(':')
@@ -133,6 +134,27 @@ export default function App() {
   useEffect(() => {
     if (authReady && session) setIntroFinished(true)
   }, [authReady, session])
+
+  useEffect(() => {
+    let previousY = window.scrollY
+    let frame = 0
+    const handleScroll = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        const currentY = window.scrollY
+        const delta = currentY - previousY
+        if (currentY <= 12) setHeaderVisible(true)
+        else if (Math.abs(delta) >= 5) setHeaderVisible(delta < 0)
+        previousY = currentY
+      })
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', handleScroll)
+    }
+  }, [])
 
   useEffect(() => {
     if (!session || activePage !== 'learning' || workspace !== 'learner') return
@@ -418,7 +440,7 @@ export default function App() {
 
   return (
     <main className="min-h-screen bg-[#F5F3FF] text-[#1E1B4B]">
-      <header className="sticky top-0 z-30 border-b-2 border-[#1E1B4B] bg-white">
+      <header className={`sticky top-0 z-30 border-b-2 border-[#1E1B4B] bg-white transition-transform duration-300 ease-out ${headerVisible || mobileMenuOpen || landingMenuOpen ? 'translate-y-0' : '-translate-y-full'}`}>
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
           <a href="/" className="flex items-center gap-3 font-extrabold tracking-tight text-[#1E1B4B]">
             <span className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-[#834DFB] text-white"><BookOpenText size={20} weight="bold" /></span>
@@ -573,7 +595,7 @@ export default function App() {
         </div>
       )}
       {(session || showAuth || passwordRecovery) && (
-        <footer className="border-t-2 border-[#1E1B4B] bg-white px-6 py-8 text-center text-sm font-medium text-[#4C477A]">© {new Date().getFullYear()} LinguaNest · Learn. Practice. Communicate.</footer>
+        <footer className="ln-frosted-footer border-t border-white/30 px-6 py-8 text-center text-sm font-medium text-[#1E1B4B]">© {new Date().getFullYear()} LinguaNest · Learn. Practice. Communicate.</footer>
       )}
       {(languageTransition === 'short' || (authReady && !session && !introFinished)) && (
         <LanguageTransition
