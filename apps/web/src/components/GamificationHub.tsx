@@ -48,21 +48,19 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
       return
     }
     try {
-      const [summaryResult, challengeResult] = await Promise.all([
-        supabase.rpc('get_gamification_summary', { p_language_code: languageCode }),
-        supabase.rpc('get_daily_challenges', { p_language_code: languageCode }),
-      ])
+      const challengeResult = await supabase.rpc('get_daily_challenges', { p_language_code: languageCode })
+      const summaryResult = await supabase.rpc('get_gamification_summary', { p_language_code: languageCode })
       if (requestId !== loadRequestId.current) return
       if (summaryResult.error) {
         showError('We couldn’t load your rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
         setSummary(null)
       } else {
         const nextSummary = summaryResult.data as unknown as Summary
+        const previous = previousSnapshotRef.current
         const payload = challengeResult.error
-          ? { challenges: [] as DailyChallenge[], challenge_date: '' }
+          ? { challenges: previous?.challenges ?? [], challenge_date: challengeDate }
           : challengeResult.data as { challenges?: DailyChallenge[]; challenge_date?: string }
         const nextChallenges = payload?.challenges ?? []
-        const previous = previousSnapshotRef.current
 
         if (notify && previous && previous.summary.language_code === nextSummary.language_code) {
           const messages: string[] = []
