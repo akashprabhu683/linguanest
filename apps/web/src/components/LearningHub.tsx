@@ -204,7 +204,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   async function playPronunciation(target?: string) {
     if (!selectedLesson) return
     const phrase = target ?? selectedLesson.content.sections?.flatMap((section) => section.examples ?? [])
-      .map((example) => example.target).find(Boolean)
+      .map((example) => typeof example === 'string' ? example : example.target).find(Boolean)
     if (!phrase) {
       setSpeechMessage('No pronunciation example is available in this lesson.')
       return
