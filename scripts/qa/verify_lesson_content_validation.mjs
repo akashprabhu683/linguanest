@@ -56,4 +56,11 @@ const invalidSentenceOrder = validateLessonContentStructure({
 })
 assert.ok(invalidSentenceOrder.issues.some((issue) => issue.id === 'sentence-answer'))
 
-console.log('Lesson content structural validation: 7 scenarios passed.')
+const malformedStoredData = validateLessonContentStructure({
+  sections: [null, { type: 'table', heading: 'Broken', columns: [null, 'Two'], rows: [null] }],
+  exercises: [null],
+})
+assert.ok(malformedStoredData.issues.some((issue) => issue.id === 'section-shape'))
+assert.ok(malformedStoredData.issues.some((issue) => issue.id === 'exercise-shape'))
+
+console.log('Lesson content structural validation: 8 scenarios passed.')
