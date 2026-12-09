@@ -4,6 +4,7 @@ import { ArrowLeftIcon as ArrowLeft, ArrowsClockwiseIcon as ArrowsClockwise, Boo
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 import { AdminVocabulary } from './AdminVocabulary'
+import { CurriculumQualityDashboard } from './CurriculumQualityDashboard'
 import { AdminTeachingContentEditor } from './AdminTeachingContentEditor'
 import type { TeachingSection } from './LessonContentRenderer'
 
@@ -318,6 +319,20 @@ export function AdminDashboard() {
           <div className="mb-5 grid gap-3 sm:grid-cols-2"><label className="text-sm font-bold text-[#1E1B4B]">Filter by language<div className="mt-1"><CustomSelect value={filterLanguage} onChange={setFilterLanguage} options={[{value:'all',label:'All languages'},...languages.map(item=>({value:item.code,label:item.name}))]}/></div></label><label className="text-sm font-bold text-[#1E1B4B]">Filter by level<div className="mt-1"><CustomSelect value={filterLevel} onChange={setFilterLevel} options={[{value:'all',label:'All levels'},...['beginner','elementary','intermediate','advanced'].map(level=>({value:level,label:level[0].toUpperCase()+level.slice(1)}))]}/></div></label></div>
           {loading ? <p className="py-8 text-center text-sm text-[#4C477A]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#4C477A]">No lessons match these filters.</p> : <div className="overflow-x-auto border border-[#D4CCF7]"><table className="w-full text-left text-sm"><thead className="border-b-2 border-[#1E1B4B] bg-[#F5F3FF] text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]"><tr><th className="px-4 py-3">Lesson</th><th className="px-4 py-3">Language & level</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#D4CCF7]">{visibleLessons.map((lesson) => <tr key={lesson.id} className="hover:bg-[#F9F8FF]"><td className="px-4 py-3 font-bold text-[#1E1B4B]">{lesson.title}</td><td className="px-4 py-3 text-xs text-[#4C477A]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</td><td className="px-4 py-3"><span className={`inline-block border px-2.5 py-0.5 text-xs font-bold ${lesson.is_published ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#D4CCF7] bg-[#F5F3FF] text-[#4C477A]'}`}>{lesson.is_published ? 'Published' : 'Draft'}</span></td><td className="px-4 py-3 text-right"><button onClick={() => { const next = structuredClone(lesson); setDraft(next); setFieldErrors({}); setMessage('') }} className="border border-[#1E1B4B] bg-white px-3 py-1.5 text-xs font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]">Edit</button></td></tr>)}</tbody></table></div>}
         </div>
+      )}
+      {!draft && (
+        <CurriculumQualityDashboard
+          lessons={lessons}
+          loading={loading}
+          onEditLesson={(lessonId) => {
+            const found = lessons.find((l) => l.id === lessonId || l.title === lessonId)
+            if (found) {
+              setDraft(structuredClone(found))
+              setFieldErrors({})
+              setMessage('')
+            }
+          }}
+        />
       )}
       </div>
       {activeSection === 'vocabulary' && <AdminVocabulary />}
