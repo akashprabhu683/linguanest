@@ -471,20 +471,16 @@ export default function App() {
     setBusy(false)
   }
 
-  if (!supabase) {
-    return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] p-6"><section className="max-w-lg border-2 border-[#1E1B4B] bg-white p-8 shadow-[8px_8px_0_0_#1E1B4B]"><h1 className="font-display text-2xl font-semibold text-[#1E1B4B]">Connect LinguaNest to Supabase</h1><p className="mt-3 leading-7 text-[#4C477A]">Add the project URL and publishable key to <code>apps/web/.env.local</code>, then restart the Vite development server.</p><p className="mt-4 text-sm text-[#4C477A]">Required: VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.</p></section></main>
-  }
-
-  if (!authReady) return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] font-semibold text-[#4C477A]">Loading your learning space…</main>
+  if (!authReady && session) return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] font-semibold text-[#4C477A]">Loading your learning space…</main>
   if (session && roleVerifiedUserId !== session.user.id) return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] font-semibold text-[#4C477A]">Verifying account permissions…</main>
 
   return (
     <main className="min-h-screen bg-[#F5F3FF] text-[#1E1B4B]">
       <header className={`sticky top-0 z-30 border-b-2 border-[#1E1B4B] bg-white transition-transform duration-300 ease-out ${headerVisible || mobileMenuOpen || landingMenuOpen ? 'translate-y-0' : '-translate-y-full'}`}>
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-          <a href="/" className="flex items-center gap-3 font-extrabold tracking-tight text-[#1E1B4B]">
-            <span className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-[#834DFB] text-white"><BookOpenText size={20} weight="bold" /></span>
-            <span className="font-display text-xl font-semibold">LinguaNest</span>
+        <div className="mx-auto flex min-w-0 max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
+          <a href="/" className="flex min-w-0 shrink items-center gap-2 font-extrabold tracking-tight text-[#1E1B4B] sm:gap-3">
+            <span className="grid size-9 shrink-0 place-items-center border-2 border-[#1E1B4B] bg-[#834DFB] text-white sm:size-10"><BookOpenText size={20} weight="bold" /></span>
+            <span className="font-display truncate text-lg font-semibold sm:text-xl">LinguaNest</span>
           </a>
           {session && <div id="account-actions" tabIndex={-1} className="flex items-center gap-2 sm:gap-3"><div className="hidden border border-[#D4CCF7] bg-[#F5F3FF] px-3 py-1.5 text-right sm:block"><p className="text-[10px] font-extrabold uppercase tracking-wider text-[#834DFB]">Session active</p><p className="font-mono text-xs font-bold tabular-nums text-[#1E1B4B]">{expiryLabel}</p></div><span className="hidden max-w-36 truncate text-sm font-semibold text-[#4C477A] md:inline">{profileName || session.user.email}</span><button onClick={() => setMobileMenuOpen(value => !value)} aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileMenuOpen} className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden">{mobileMenuOpen ? <X size={20} /> : <List size={20} />}</button><button onClick={() => void signOut()} disabled={busy} className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF] disabled:opacity-50 sm:px-4"><SignOut size={17} /> <span className="hidden sm:inline">Sign out</span></button></div>}
           {!session && !passwordRecovery && (showAuth ? (
@@ -500,7 +496,7 @@ export default function App() {
               <button type="button" onClick={() => openAuth('signin', 'student')} className="px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:px-4">Student sign in</button>
               <button type="button" onClick={() => openAuth('signin', 'admin')} className="px-3 py-2 text-sm font-bold text-[#4C477A] hover:text-[#834DFB]">Admin</button>
               <button type="button" onClick={() => setLandingMenuOpen(value => !value)} aria-label={landingMenuOpen ? 'Close site navigation' : 'Open site navigation'} aria-expanded={landingMenuOpen} aria-controls="landing-mobile-navigation" className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden">{landingMenuOpen ? <X size={20} /> : <List size={20} />}</button>
-              <button type="button" onClick={() => openAuth('signup', 'student')} className="ln-primary-action px-4 py-2.5 text-sm font-extrabold uppercase tracking-wider sm:px-5">Student registration</button>
+              <button type="button" onClick={() => openAuth('signup', 'student')} className="ln-primary-action shrink-0 px-3 py-2.5 text-xs font-extrabold uppercase tracking-wider sm:px-5 sm:text-sm"><span className="sm:hidden">Register</span><span className="hidden sm:inline">Student registration</span></button>
             </div>
           ))}
         </div>
