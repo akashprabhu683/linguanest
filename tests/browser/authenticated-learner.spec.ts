@@ -38,6 +38,7 @@ test.describe('authenticated learner journey', () => {
       if (await frenchChoice.getAttribute('aria-pressed') !== 'true') {
         await frenchChoice.click()
       }
+      await expect(languageStatus).toBeVisible({ timeout: 20_000 })
     }
 
     // Switch the selected course to French if the course selector is present.
