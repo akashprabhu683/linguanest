@@ -58,7 +58,7 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
         const nextSummary = summaryResult.data as unknown as Summary
         const previous = previousSnapshotRef.current
         const payload = challengeResult.error
-          ? { challenges: previous?.challenges ?? [], challenge_date: challengeDate }
+          ? { challenges: previous?.challenges ?? [], challenge_date: '' }
           : challengeResult.data as { challenges?: DailyChallenge[]; challenge_date?: string }
         const nextChallenges = payload?.challenges ?? []
 
