@@ -303,7 +303,10 @@ export default function App() {
         setRoleVerifiedUserId(userId ?? null)
       }
       } catch {
-        if (!cancelled) showError('We couldn’t load your learning space. Check your connection and refresh the page.', 'language-picker', 'Learning space')
+        if (!cancelled) {
+          showError('We couldn’t load your learning space. Check your connection and sign in again.', 'language-picker', 'Learning space')
+          await supabase!.auth.signOut()
+        }
       } finally {
         if (!cancelled) setLoadingLearning(false)
       }
