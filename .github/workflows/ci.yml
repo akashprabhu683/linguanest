@@ -39,6 +39,12 @@ jobs:
     name: Browser acceptance tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+      E2E_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.E2E_SUPABASE_PUBLISHABLE_KEY }}
+      E2E_LEARNER_EMAIL: ${{ secrets.E2E_LEARNER_EMAIL }}
+      E2E_LEARNER_PASSWORD: ${{ secrets.E2E_LEARNER_PASSWORD }}
+      E2E_ALLOW_TEST_MUTATIONS: ${{ secrets.E2E_ALLOW_TEST_MUTATIONS }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
