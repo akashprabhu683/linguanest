@@ -239,7 +239,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Language discovery</p>
+              <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]"><span className="font-mono text-[#1E1B4B]/45">01 /</span>Language discovery</p>
               <h2 className="font-display mt-1.5 text-2xl font-semibold text-[#1E1B4B] sm:text-3xl">
                 Nine languages. One structured home.
               </h2>
@@ -312,7 +312,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
       {/* HOW LINGUANEST WORKS — INTERACTIVE SPLIT STEPPER */}
       <section id="how-it-works" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
         <div className="max-w-2xl">
-          <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">How LinguaNest works</p>
+          <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]"><span className="font-mono text-[#1E1B4B]/45">02 /</span>How LinguaNest works</p>
           <h2 className="font-display mt-3 text-3xl font-semibold text-[#1E1B4B] sm:text-4xl">
             A learning routine that makes sense.
           </h2>
@@ -487,7 +487,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
             <div className="lg:sticky lg:top-28">
-              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#F0E100]">A curriculum with direction</p>
+              <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#F0E100]"><span className="font-mono text-white/45">03 /</span>A curriculum with direction</p>
               <h2 className="font-display mt-3 text-3xl font-semibold text-white sm:text-4xl">
                 From first words to confident communication.
               </h2>
@@ -543,7 +543,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
       <section id="practice" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
         <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-end">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Interactive practice</p>
+            <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]"><span className="font-mono text-[#1E1B4B]/45">04 /</span>Interactive practice</p>
             <h2 className="font-display mt-3 text-3xl font-semibold text-[#1E1B4B] sm:text-4xl">
               More than reading and remembering.
             </h2>
@@ -842,7 +842,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
       <section id="why-linguanest" className="border-t-2 border-[#1E1B4B] bg-white py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">The LinguaNest approach</p>
+            <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]"><span className="font-mono text-[#1E1B4B]/45">05 /</span>The LinguaNest approach</p>
             <h2 className="font-display mt-3 text-3xl font-semibold text-[#1E1B4B] sm:text-4xl">
               A thoughtful way to build a lasting skill.
             </h2>
@@ -866,7 +866,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
       {/* FINAL CTA */}
       <section className="bg-[#F5F3FF] px-5 pb-20 pt-20 sm:px-8 lg:pb-24 lg:pt-24">
         <div className="mx-auto max-w-7xl border-2 border-[#1E1B4B] bg-[#1E1B4B] px-6 py-14 text-center text-white shadow-[10px_10px_0_0_#834DFB] sm:px-12 sm:py-16">
-          <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#F0E100]">Your next chapter starts here</p>
+          <p className="flex items-center justify-center gap-3 text-xs font-extrabold uppercase tracking-[0.2em] text-[#F0E100]"><span className="font-mono text-white/45">06 /</span>Your next chapter starts here</p>
           <h2 className="font-display mx-auto mt-4 max-w-2xl text-3xl font-semibold text-white sm:text-5xl">
             Make room for a new language.
           </h2>

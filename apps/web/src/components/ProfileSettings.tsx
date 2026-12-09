@@ -14,16 +14,21 @@ export type LearnerPreferences = {
 type ProfileSettingsProps = {
   session: Session
   displayName: string
+  age: number | null
+  mobileNumber: string
   preferences: LearnerPreferences
   onProfileUpdated: (name: string) => void
+  onPersonalDetailsUpdated: (age: number, mobileNumber: string) => void
   onPreferencesUpdated: (preferences: LearnerPreferences) => void
 }
 
 const levels: LearnerPreferences['preferred_level'][] = ['beginner', 'elementary', 'intermediate', 'advanced']
 
-export function ProfileSettings({ session, displayName, preferences, onProfileUpdated, onPreferencesUpdated }: ProfileSettingsProps) {
+export function ProfileSettings({ session, displayName, age, mobileNumber, preferences, onProfileUpdated, onPersonalDetailsUpdated, onPreferencesUpdated }: ProfileSettingsProps) {
   const { showError } = useToast()
   const [name, setName] = useState(displayName)
+  const [profileAge, setProfileAge] = useState(age === null ? '' : String(age))
+  const [profileMobile, setProfileMobile] = useState(mobileNumber)
   const [level, setLevel] = useState(preferences.preferred_level)
   const [autoplay, setAutoplay] = useState(preferences.autoplay_pronunciation)
   const [savingProfile, setSavingProfile] = useState(false)
@@ -36,6 +41,7 @@ export function ProfileSettings({ session, displayName, preferences, onProfileUp
   const [passwordMessage, setPasswordMessage] = useState('')
 
   useEffect(() => { setName(displayName) }, [displayName])
+  useEffect(() => { setProfileAge(age === null ? '' : String(age)); setProfileMobile(mobileNumber) }, [age, mobileNumber])
   useEffect(() => {
     setLevel(preferences.preferred_level)
     setAutoplay(preferences.autoplay_pronunciation)
@@ -49,14 +55,25 @@ export function ProfileSettings({ session, displayName, preferences, onProfileUp
       showError('Enter a display name between 1 and 80 characters.', 'profile-display-name', 'Display name')
       return
     }
+    const parsedAge = Number(profileAge)
+    const cleanedMobile = profileMobile.trim().replace(/[\s()-]/g, '')
+    if (!Number.isInteger(parsedAge) || parsedAge < 5 || parsedAge > 120) {
+      showError('Enter an age between 5 and 120.', 'profile-age', 'Age')
+      return
+    }
+    if (!/^\+[1-9][0-9]{7,14}$/.test(cleanedMobile)) {
+      showError('Enter a valid mobile number with country code, such as +919876543210.', 'profile-mobile', 'Mobile number')
+      return
+    }
     setSavingProfile(true)
     setProfileMessage('')
     try {
-      const { error } = await supabase.from('profiles').update({ display_name: cleaned }).eq('id', session.user.id)
+      const { error } = await supabase.from('profiles').update({ display_name: cleaned, age: parsedAge, mobile_number: cleanedMobile }).eq('id', session.user.id)
       if (error) showError('We could not save your display name. Please try again.', 'profile-display-name', 'Display name')
       else {
         onProfileUpdated(cleaned)
-        setProfileMessage('Your display name has been updated.')
+        onPersonalDetailsUpdated(parsedAge, cleanedMobile)
+        setProfileMessage('Your account details have been updated.')
       }
     } catch {
       showError('We could not save your display name. Check your connection and try again.', 'profile-display-name', 'Display name')
@@ -120,9 +137,13 @@ export function ProfileSettings({ session, displayName, preferences, onProfileUp
         <form onSubmit={(event) => void saveProfile(event)} className="border-2 border-[#1E1B4B] bg-white p-5 sm:p-6">
           <div className="mb-5 flex items-center gap-3 border-b border-[#D4CCF7] pb-4"><span className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-[#834DFB] text-white"><UserCircle size={22} /></span><div><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Personal information</h3><p className="text-xs text-[#4C477A]">Your account email is read-only.</p></div></div>
           <label className="block text-sm font-bold text-[#1E1B4B]">Email address<input value={session.user.email ?? ''} readOnly className="mt-2 w-full border-2 border-[#D4CCF7] bg-[#F5F3FF] px-4 py-3 font-normal text-[#4C477A]" /></label>
-          <label className="mt-4 block text-sm font-bold text-[#1E1B4B]">Display name<input id="profile-display-name" value={name} onChange={(event) => { setName(event.target.value); setProfileMessage('') }} maxLength={80} required className="mt-2 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 font-normal text-[#1E1B4B] outline-none focus:border-[#834DFB]" /></label>
+          <label className="mt-4 block text-sm font-bold text-[#1E1B4B]">Full name<input id="profile-display-name" value={name} onChange={(event) => { setName(event.target.value); setProfileMessage('') }} maxLength={80} required className="mt-2 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 font-normal text-[#1E1B4B] outline-none focus:border-[#834DFB]" /></label>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-bold text-[#1E1B4B]">Age<input id="profile-age" type="number" min={5} max={120} step={1} required value={profileAge} onChange={(event) => { setProfileAge(event.target.value); setProfileMessage('') }} className="mt-2 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 font-normal text-[#1E1B4B] outline-none focus:border-[#834DFB]" /></label>
+            <label className="block text-sm font-bold text-[#1E1B4B]">Mobile number<input id="profile-mobile" type="tel" required value={profileMobile} onChange={(event) => { setProfileMobile(event.target.value); setProfileMessage('') }} autoComplete="tel" placeholder="+919876543210" className="mt-2 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 font-normal text-[#1E1B4B] outline-none focus:border-[#834DFB]" /></label>
+          </div>
           {profileMessage && <p role="status" className="mt-4 border border-[#834DFB] bg-[#EDE9FE] px-4 py-2.5 text-xs font-bold text-[#1E1B4B]">{profileMessage}</p>}
-          <button disabled={savingProfile || name.trim() === displayName} className="ln-primary-action mt-5 inline-flex items-center gap-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider disabled:opacity-50"><FloppyDisk size={17} /> {savingProfile ? 'Saving…' : 'Save profile'}</button>
+          <button disabled={savingProfile || (name.trim() === displayName && String(age ?? '') === profileAge && mobileNumber === profileMobile)} className="ln-primary-action mt-5 inline-flex items-center gap-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider disabled:opacity-50"><FloppyDisk size={17} /> {savingProfile ? 'Saving…' : 'Save profile'}</button>
         </form>
 
         <form onSubmit={(event) => void savePreferences(event)} className="border-2 border-[#1E1B4B] bg-white p-5 sm:p-6">
