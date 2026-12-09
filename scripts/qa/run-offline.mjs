@@ -10,6 +10,7 @@ const offlineScripts = [
   'scripts/qa/verify_targeted_foundation_retest.mjs',
   'scripts/qa/verify_safety_and_auth_logic.mjs',
   'scripts/qa/verify_lesson_experience_2.mjs',
+  'scripts/qa/verify_adaptive_review.mjs',
 ]
 
 console.log(`Running ${offlineScripts.length} offline QA scripts...\n`)
