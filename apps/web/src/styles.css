@@ -508,3 +508,8 @@ textarea:focus-visible {
 .ln-learner-sidebar button {
   cursor: pointer;
 }
+
+
+/* Prevent the public app shell from expanding beyond narrow viewports. */
+#root { min-width: 0; max-width: 100%; overflow-x: clip; }
+body { overflow-x: clip; }
