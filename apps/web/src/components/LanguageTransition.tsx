@@ -68,11 +68,10 @@ export function LanguageTransition({ variant, onComplete }: LanguageTransitionPr
       <div className="ln-transition-atmosphere" aria-hidden="true">
         <img
           className="ln-transition-map"
-          src="https://upload.wikimedia.org/wikipedia/commons/3/3d/Simplified_World_Map_%28Vector%29.svg"
+          src="/vecteezy_national-map-world_37135749.png"
           alt=""
           aria-hidden="true"
           decoding="async"
-          fetchPriority="low"
         />
         <span className="ln-transition-word ln-transition-word-one">BONJOUR</span>
         <span className="ln-transition-word ln-transition-word-two">こんにちは</span>
