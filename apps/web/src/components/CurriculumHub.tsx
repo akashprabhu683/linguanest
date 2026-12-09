@@ -1,6 +1,6 @@
 import { CustomSelect } from './CustomSelect'
 import { LessonContentRenderer, type TeachingSection } from './LessonContentRenderer'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, KeyboardIcon, LockKeyIcon as LockKey, MagnifyingGlassIcon as MagnifyingGlass, XIcon as X, PlayIcon as Play, TargetIcon as Target } from '@phosphor-icons/react'
 import { filterCurriculumLessons, curriculumSearchMatches } from '../lib/curriculumSearch'
 import { supabase } from '../lib/supabase'
