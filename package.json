@@ -10,7 +10,8 @@
     "dev": "concurrently -n web,api -c cyan,green \"npm run dev --workspace @linguanest/web\" \"npm run dev --workspace @linguanest/api\"",
     "build": "npm run build --workspace @linguanest/web && npm run build --workspace @linguanest/api",
     "typecheck": "npm run typecheck --workspace @linguanest/web && npm run typecheck --workspace @linguanest/api",
-    "qa:offline": "node scripts/qa/run-offline.mjs"
+    "qa:offline": "node scripts/qa/run-offline.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
