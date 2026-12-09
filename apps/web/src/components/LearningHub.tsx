@@ -655,7 +655,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             </div>
           </div>}
           <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {searchableCategories.map((category, index) => {
+            {searchableCategories.map((category) => {
               const categoryLessons = searchResultsByCategory[category.code] ?? []
               const Icon = categoryIcons[categories.findIndex(item => item.code === category.code) % categoryIcons.length]
               return (
