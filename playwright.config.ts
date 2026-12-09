@@ -28,8 +28,8 @@ export default defineConfig({
     // A syntactically valid, isolated Supabase configuration lets the public
     // UI render. Tests never submit credentials or contact the auth service.
     env: {
-      VITE_SUPABASE_URL: 'https://linguanest-playwright.invalid',
-      VITE_SUPABASE_PUBLISHABLE_KEY: 'playwright-public-test-key',
+      VITE_SUPABASE_URL: process.env.E2E_SUPABASE_URL ?? 'https://linguanest-playwright.invalid',
+      VITE_SUPABASE_PUBLISHABLE_KEY: process.env.E2E_SUPABASE_PUBLISHABLE_KEY ?? 'playwright-public-test-key',
     },
   },
 })
