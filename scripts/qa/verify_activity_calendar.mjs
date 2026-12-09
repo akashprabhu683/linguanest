@@ -42,7 +42,7 @@ assert.ok(calendar.days.length >= 176 && calendar.days.length <= 182, 'Calendar 
 assert.equal(calendar.days[0].date, calendar.startDate)
 assert.equal(new Date(calendar.startDate + 'T12:00:00Z').getUTCDay(), 1, 'Calendar should start on Monday')
 assert.equal(calendar.activeDays, 2, 'Only two local dates contain French activity in the date range')
-assert.equal(calendar.totalActivities, 4, 'Only French attempts and completed lessons should count')
+assert.equal(calendar.totalActivities, 3, 'Only in-range French attempts and completed lessons should count')
 const localDec8 = calendar.days.find(day => day.date === '2026-12-08')
 const localDec9 = calendar.days.find(day => day.date === '2026-12-09')
 assert.equal(localDec8?.attempts, 1, 'UTC timestamp should be assigned to the correct local day')
