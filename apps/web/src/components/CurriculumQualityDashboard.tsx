@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { CurriculumImprovementQueue } from './CurriculumImprovementQueue'
+import { compareLessonAudits } from '../lib/curriculumImprovement'
 import {
   CheckCircleIcon as CheckCircle,
   MagnifyingGlassIcon as MagnifyingGlass,
@@ -14,6 +15,7 @@ import {
   computeCurriculumCoverage,
   generateAdminRecommendations,
   type AuditLessonInput,
+  type LessonAuditResult,
   type QualitySeverity,
 } from '../lib/curriculumQuality'
 
