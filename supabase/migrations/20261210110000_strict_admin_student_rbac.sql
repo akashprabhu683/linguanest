@@ -23,7 +23,40 @@ alter table public.profiles
   add constraint profiles_mobile_e164
     check (mobile_number is null or mobile_number ~ '^\\+[1-9][0-9]{7,14}$');
 
--- Prevent ambiguous multi-role accounts.
+-- Reconcile existing rows against the database-owned allowlist before enforcing
+-- exactly one role per account. Keep one row per user, then make its role authoritative.
+delete from public.user_roles older
+using public.user_roles newer
+where older.user_id = newer.user_id
+  and older.ctid < newer.ctid;
+
+update public.user_roles ur
+set role = case
+  when exists (
+    select 1
+    from auth.users u
+    join private.admin_email_allowlist a
+      on a.email = lower(btrim(coalesce(u.email, '')))
+    where u.id = ur.user_id
+  ) then 'admin'
+  else 'learner'
+end;
+
+insert into public.user_roles (user_id, role)
+select
+  u.id,
+  case
+    when exists (
+      select 1 from private.admin_email_allowlist a
+      where a.email = lower(btrim(coalesce(u.email, '')))
+    ) then 'admin'
+    else 'learner'
+  end
+from auth.users u
+where not exists (
+  select 1 from public.user_roles ur where ur.user_id = u.id
+);
+
 create unique index if not exists user_roles_one_role_per_user
   on public.user_roles (user_id);
 
@@ -98,12 +131,12 @@ begin
     delete from public.user_roles where user_id = new.id and role = 'learner';
     insert into public.user_roles (user_id, role)
     values (new.id, 'admin')
-    on conflict (user_id, role) do nothing;
+    on conflict (user_id) do update set role = excluded.role;
   else
     delete from public.user_roles where user_id = new.id and role = 'admin';
     insert into public.user_roles (user_id, role)
     values (new.id, 'learner')
-    on conflict (user_id, role) do nothing;
+    on conflict (user_id) do update set role = excluded.role;
   end if;
 
   return new;
