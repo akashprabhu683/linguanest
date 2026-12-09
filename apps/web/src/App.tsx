@@ -65,6 +65,7 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [mode, setMode] = useState<'signin' | 'signup'>(() => new URLSearchParams(window.location.search).get('auth') === 'signin' ? 'signin' : 'signup')
+  const [authAudience, setAuthAudience] = useState<'student' | 'admin'>(() => new URLSearchParams(window.location.search).get('audience') === 'admin' ? 'admin' : 'student')
   const [showAuth, setShowAuth] = useState(() => new URLSearchParams(window.location.search).get('auth') === 'signin')
   const [forgotPassword, setForgotPassword] = useState(false)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
@@ -73,6 +74,8 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [age, setAge] = useState('')
+  const [mobileNumber, setMobileNumber] = useState('')
   const [profileName, setProfileName] = useState('')
   const [preferences, setPreferences] = useState<LearnerPreferences>({ preferred_level: 'beginner', autoplay_pronunciation: false })
   const [busy, setBusy] = useState(false)
@@ -258,8 +261,8 @@ export default function App() {
         const [languageResult, enrolmentResult, profileResult, roleResult] = await Promise.all([
         supabase!.from('languages').select('code,name,native_name').eq('is_active', true).neq('code', 'en').order('sort_order'),
         supabase!.from('user_languages').select('id,language_code,is_active').eq('is_active', true).neq('language_code', 'en').maybeSingle(),
-        supabase!.from('profiles').select('display_name,preferred_level,autoplay_pronunciation').eq('id', userId).maybeSingle(),
-        supabase!.from('user_roles').select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle(),
+        supabase!.from('profiles').select('display_name,age,mobile_number,preferred_level,autoplay_pronunciation').eq('id', userId).maybeSingle(),
+        supabase!.from('user_roles').select('role').eq('user_id', userId),
       ])
       if (cancelled) return
       if (languageResult.error) showError(friendlyAppError(languageResult.error, 'We couldn’t load the available languages. Refresh and try again.'), 'language-picker', 'Language selection')
@@ -274,12 +277,20 @@ export default function App() {
           autoplay_pronunciation: profileResult.data?.autoplay_pronunciation ?? false,
         })
       }
-      if (roleResult.error) showError(friendlyAppError(roleResult.error, 'We couldn’t verify your account permissions. Refresh and try again.'))
-      else {
-        const admin = roleResult.data?.role === 'admin'
+      if (roleResult.error) {
+        showError(friendlyAppError(roleResult.error, 'We couldn’t verify your account permissions. Sign in again.'))
+        await supabase!.auth.signOut()
+      } else {
+        const roles = roleResult.data ?? []
+        const admin = roles.some((entry) => entry.role === 'admin')
+        const learner = roles.some((entry) => entry.role === 'learner')
+        if (roles.length !== 1 || (!admin && !learner)) {
+          showError('This account has no valid LinguaNest role. Contact the administrator.', 'auth-form', 'Account access')
+          await supabase!.auth.signOut()
+          return
+        }
         setIsAdmin(admin)
-        // Keep the learner workspace as the default after refresh or session restoration.
-        // Administrators can explicitly open the admin workspace from the workspace switcher.
+        setWorkspace(admin ? 'admin' : 'learner')
       }
       } catch {
         if (!cancelled) showError('We couldn’t load your learning space. Check your connection and refresh the page.', 'language-picker', 'Learning space')
@@ -299,8 +310,11 @@ export default function App() {
   const currentCourseName = currentCourseCode === 'en' ? 'English' : activeLanguage?.name ?? 'English'
 
 
-  function openAuth(nextMode: 'signin' | 'signup') {
+  function openAuth(nextMode: 'signin' | 'signup', audience: 'student' | 'admin' = 'student') {
     setMode(nextMode)
+    setAuthAudience(audience)
+    setAge('')
+    setMobileNumber('')
     setShowAuth(true)
     setForgotPassword(false)
     setMessage('')
@@ -308,6 +322,7 @@ export default function App() {
     setLanguageTransition('short')
     const url = new URL(window.location.href)
     url.searchParams.set('auth', nextMode)
+    url.searchParams.set('audience', audience)
     window.history.replaceState({}, '', url)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -319,6 +334,7 @@ export default function App() {
     setLanguageTransition('short')
     const url = new URL(window.location.href)
     url.searchParams.delete('auth')
+    url.searchParams.delete('audience')
     window.history.replaceState({}, '', url)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -330,17 +346,30 @@ export default function App() {
     setMessage('')
     try {
       if (mode === 'signup') {
+        if (authAudience !== 'student') throw new Error('Administrator accounts are provisioned privately. Public administrator registration is disabled.')
+        const normalizedMobile = mobileNumber.trim().replace(/[\\s()-]/g, '')
+        if (!/^\\+[1-9][0-9]{7,14}$/.test(normalizedMobile)) throw new Error('Enter a valid mobile number with country code, such as +919876543210.')
+        const parsedAge = Number(age)
+        if (!Number.isInteger(parsedAge) || parsedAge < 5 || parsedAge > 120) throw new Error('Enter an age between 5 and 120.')
         const { data, error: authError } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
           password,
-          options: { data: { display_name: displayName.trim() } },
+          options: { data: { display_name: displayName.trim(), age: parsedAge, mobile_number: normalizedMobile } },
         })
         if (authError) throw authError
-        if (!data.session) setMessage('Account created. Check your email for the confirmation link, then sign in.')
-        else setMessage('Your account is ready. Choose your learning language below.')
+        if (!data.session) setMessage('Student account created. Check your email for the confirmation link, then sign in.')
+        else setMessage('Your student account is ready. Choose your learning language below.')
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
         if (authError) throw authError
+        const { data: roleRows, error: roleError } = await supabase.from('user_roles').select('role').eq('user_id', data.user.id)
+        if (roleError) throw roleError
+        const roles = roleRows ?? []
+        const allowed = roles.length === 1 && roles[0].role === (authAudience === 'admin' ? 'admin' : 'learner')
+        if (!allowed) {
+          await supabase.auth.signOut()
+          throw new Error(authAudience === 'admin' ? 'This account is not authorized for administrator access.' : 'This is an administrator account. Use the administrator login instead.')
+        }
       }
     } catch (cause) {
       showError(friendlyAppError(cause, 'We couldn’t complete sign-in. Check your details and try again.'), 'auth-form', 'Sign-in form')
@@ -457,9 +486,10 @@ export default function App() {
                 <a href="#learning-path" className="hover:text-[#834DFB]">Learning path</a>
                 <a href="#practice" className="hover:text-[#834DFB]">Practice</a>
               </nav>
-              <button type="button" onClick={() => openAuth('signin')} className="px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:px-4">Sign in</button>
+              <button type="button" onClick={() => openAuth('signin', 'student')} className="px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:px-4">Student sign in</button>
+              <button type="button" onClick={() => openAuth('signin', 'admin')} className="px-3 py-2 text-sm font-bold text-[#4C477A] hover:text-[#834DFB]">Admin</button>
               <button type="button" onClick={() => setLandingMenuOpen(value => !value)} aria-label={landingMenuOpen ? 'Close site navigation' : 'Open site navigation'} aria-expanded={landingMenuOpen} aria-controls="landing-mobile-navigation" className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden">{landingMenuOpen ? <X size={20} /> : <List size={20} />}</button>
-              <button type="button" onClick={() => openAuth('signup')} className="ln-primary-action px-4 py-2.5 text-sm font-extrabold uppercase tracking-wider sm:px-5">Get started</button>
+              <button type="button" onClick={() => openAuth('signup', 'student')} className="ln-primary-action px-4 py-2.5 text-sm font-extrabold uppercase tracking-wider sm:px-5">Student registration</button>
             </div>
           ))}
         </div>
@@ -514,14 +544,20 @@ export default function App() {
             ) : (
               <>
                 <form id="auth-form" tabIndex={-1} onSubmit={(event) => void handleAuth(event)} className="space-y-4">
-                  {mode === 'signup' && <label className="block text-sm font-bold text-[#1E1B4B]">Display name<input required maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="Your name" /></label>}
+                  {mode === 'signup' && <>
+                    <label className="block text-sm font-bold text-[#1E1B4B]">Full name<input required maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="Your full name" /></label>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block text-sm font-bold text-[#1E1B4B]">Age<input required type="number" min={5} max={120} step={1} value={age} onChange={(event) => setAge(event.target.value)} className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="Your age" /></label>
+                      <label className="block text-sm font-bold text-[#1E1B4B]">Mobile number<input required type="tel" value={mobileNumber} onChange={(event) => setMobileNumber(event.target.value)} autoComplete="tel" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="+919876543210" /></label>
+                    </div>
+                  </>}
                   <label className="block text-sm font-bold text-[#1E1B4B]">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="you@example.com" /></label>
                   <label className="block text-sm font-bold text-[#1E1B4B]">Password<input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="At least 8 characters" /></label>
                   {mode === 'signin' && <button type="button" className="text-sm font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => { setForgotPassword(true); setMessage('') }}>Forgot password?</button>}
                   {message && <p role="status" className="border border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-semibold text-[#1E1B4B]">{message}</p>}
                   <button disabled={busy} className="ln-primary-action flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
                 </form>
-                <p className="mt-6 text-center text-sm text-[#4C477A]">{mode === 'signup' ? 'Already have an account?' : 'New to LinguaNest?'} <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => openAuth(mode === 'signup' ? 'signin' : 'signup')}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p>
+                {authAudience === 'student' ? <p className="mt-6 text-center text-sm text-[#4C477A]">{mode === 'signup' ? 'Already have a student account?' : 'New to LinguaNest?'} <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => openAuth(mode === 'signup' ? 'signin' : 'signup', 'student')}>{mode === 'signup' ? 'Student sign in' : 'Create a student account'}</button></p> : <p className="mt-6 text-center text-sm text-[#4C477A]">Administrator access is restricted to the authorized account. <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => openAuth('signin', 'student')}>Student sign in</button></p>}
               </>
             )}
           </section>
@@ -532,12 +568,9 @@ export default function App() {
             <div className="ln-sidebar-panel border-2 border-[#1E1B4B] bg-white p-3">
               <p className="mb-3 px-3 pt-2 text-xs font-extrabold uppercase tracking-[0.16em] text-[#4C477A]">Workspace</p>
               <nav aria-label="Workspace navigation" className="ln-sidebar-nav grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
-                {isAdmin && <>
-                  <button onClick={() => { setWorkspace('admin'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'admin' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Admin content</button>
-                  <button onClick={() => { setWorkspace('learner'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'learner' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#ECE8FF] text-[#1E1B4B]' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Learner view</button>
-                </>}
-                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning insights', '#learning-insights'], ['Learning rewards', '#gamification-hub'], ['Review center', '#review-center'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['My reports', '#my-issue-reports']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`ln-sidebar-link ${isActive ? 'is-active' : ''}`}><span className="ln-sidebar-link-indicator" aria-hidden="true" />{label}</a> }) : null}
-                <button onClick={() => { setActivePage('account'); setWorkspace('learner'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 border px-3 py-2.5 text-left text-sm transition ${activePage === 'account' ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}><UserCircle size={18} /> Account settings</button>
+                {isAdmin && <p className="border border-[#834DFB] bg-[#F5F3FF] px-3 py-2.5 text-sm font-extrabold text-[#1E1B4B]">Administrator workspace</p>}
+                {!isAdmin && activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning insights', '#learning-insights'], ['Learning rewards', '#gamification-hub'], ['Review center', '#review-center'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages'], ['My reports', '#my-issue-reports']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`ln-sidebar-link ${isActive ? 'is-active' : ''}`}><span className="ln-sidebar-link-indicator" aria-hidden="true" />{label}</a> }) : null}
+                <button onClick={() => { setActivePage('account'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 border px-3 py-2.5 text-left text-sm transition ${activePage === 'account' ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}><UserCircle size={18} /> Account settings</button>
                 {activePage === 'account' && <button onClick={() => { setActivePage('learning'); setMobileMenuOpen(false) }} className="border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-[#4C477A] hover:bg-[#F5F3FF]">Back to learning</button>}
               </nav>
               {activePage === 'learning' && workspace === 'learner' && <div className="mt-4 hidden border-t-2 border-[#1E1B4B] pt-4 lg:block"><p className="px-1 text-xs font-extrabold uppercase tracking-wider text-[#4C477A]">Your courses</p><button onClick={() => setSelectedCourseCode('en')} className={`mt-2 flex w-full items-center gap-2 border px-3 py-2 text-left text-sm font-bold ${currentCourseCode === 'en' ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-transparent text-[#4C477A] hover:bg-[#F5F3FF]'}`}><span>🇬🇧</span> English <span className="ml-auto text-[11px]">Default</span></button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} className={`mt-1.5 flex w-full items-center gap-2 border px-3 py-2 text-left text-sm font-bold ${currentCourseCode === activeLanguage.code ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-transparent text-[#4C477A] hover:bg-[#F5F3FF]'}`}><span>{languageFlags[activeLanguage.code] ?? '🌐'}</span>{activeLanguage.name}<span className="ml-auto text-[11px]">Active</span></button>}</div>}
@@ -546,7 +579,7 @@ export default function App() {
           </aside>
 
           <section className="min-w-0 lg:ml-[260px]">
-            {activePage === 'account' ? <ProfileSettings session={session} displayName={profileName} preferences={preferences} onProfileUpdated={setProfileName} onPreferencesUpdated={setPreferences} /> : isAdmin && workspace === 'admin' ? <AdminDashboard /> : <>
+            {activePage === 'account' ? <ProfileSettings session={session} displayName={profileName} preferences={preferences} onProfileUpdated={setProfileName} onPreferencesUpdated={setPreferences} /> : isAdmin ? <AdminDashboard /> : <>
             <section id="overview" className="border-2 border-[#1E1B4B] bg-[#1E1B4B] p-7 text-white shadow-[8px_8px_0_0_#834DFB] sm:p-10">
               <div className="flex flex-wrap items-start justify-between gap-5">
                 <div>
