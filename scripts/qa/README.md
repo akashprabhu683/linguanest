@@ -1,41 +1,46 @@
-# LinguaNest QA Verification Scripts
+# LinguaNest QA & Verification Scripts
 
-This directory contains automated acceptance and regression verification scripts from previous development phases. None of these scripts modify production database records or contain private/admin credentials.
+This directory contains automated offline, read-only integration, and isolated E2E verification scripts.
 
-## Prerequisites
+## Safety Policy
 
-- **Node.js** (v22+)
-- **Workspace dependencies** installed (`npm install` at the repository root)
-- Run all commands from the **repository root** (`linguanest/`).
+- **Production mutations are strictly prohibited.** Never run seed, reset, or mutating E2E tests against the production Supabase project (`kerjjriefofofqtlkfcx`).
+- `scripts/e2e/safety-guard.mjs` automatically blocks execution if `E2E_SUPABASE_URL` targets production or if `E2E_ALLOW_TEST_MUTATIONS !== 'true'`.
+- Keep `.env.test.local` gitignored and never commit secrets or service-role keys.
 
-## Scripts
+## Script Classification
 
-| Script | Purpose | Network / Supabase |
-| --- | --- | --- |
-| `verify_foundation_audit.mjs` | Audits all 9 languages in the Foundation curriculum SQL migration (`20261130070941_foundations_all_languages.sql`). | Offline (local files only) |
-| `verify_foundations_acceptance.mjs` | Verifies Foundation curriculum modules, exercises, and listening playback mappings against `CurriculumHub.tsx`. | Offline (local files only) |
-| `verify_matching_and_sentence_order.mjs` | Verifies legacy (`::`) matching, structured (`MatchingOptionGroup`) matching, and sentence-order exercise parsing and evaluation. | Offline (local simulation) |
-| `verify_phase13_acceptance.mjs` | Verifies Phase 13 vocabulary review and admin vocabulary management logic. | Offline (local simulation) |
-| `verify_phase14_acceptance.mjs` | Verifies Phase 14 expanded quiz system (matching & sentence-arrangement validation and UI logic). | Offline (local simulation) |
-| `verify_phase15_acceptance.mjs` | Verifies Phase 15 progress analytics engine and read-only anon RLS/RPC security checks. | Read-only anon Supabase client |
-| `verify_phase18a_acceptance.mjs` | Verifies Phase 18A French beginner content expansion and read-only anon Supabase security checks. | Read-only anon Supabase client |
-| `verify_phase18_remaining_acceptance.mjs` | Verifies Phase 18 beginner expansion across `es`, `ja`, `ko`, `ta`, `hi`, `zh`, `ar`, RTL `dir="auto"` attributes, and read-only anon Supabase checks. | Read-only anon Supabase client |
-| `verify_targeted_foundation_retest.mjs` | Regression test for the 7 corrected Foundation exercises and Spanish `"a"` listening playback. | Offline (local files only) |
+### 1. Offline Scripts (Safe in CI & Local — Zero Network Calls)
 
-## Running the Scripts
-
-Run an individual script from the repository root:
+Run all offline scripts at once with:
 
 ```powershell
-node scripts/qa/verify_matching_and_sentence_order.mjs
+npm run qa:offline
 ```
 
-Run all QA scripts in PowerShell:
+| Script | Purpose |
+| --- | --- |
+| `scripts/qa/verify_foundation_audit.mjs` | Audits all 9 languages in `20261130070941_foundations_all_languages.sql`. |
+| `scripts/qa/verify_foundations_acceptance.mjs` | Verifies Foundation modules, exercises, and listening mappings against `CurriculumHub.tsx`. |
+| `scripts/qa/verify_matching_and_sentence_order.mjs` | Verifies legacy (`::`) matching, structured (`MatchingOptionGroup`) matching, and sentence-order evaluation. |
+| `scripts/qa/verify_phase13_acceptance.mjs` | Verifies Phase 13 vocabulary review and admin vocabulary validation logic. |
+| `scripts/qa/verify_phase14_acceptance.mjs` | Verifies Phase 14 matching & sentence-arrangement validation and UI logic. |
+| `scripts/qa/verify_targeted_foundation_retest.mjs` | Regression test for the 7 corrected Foundation exercises and Spanish `"a"` listening playback. |
+| `scripts/qa/verify_safety_and_auth_logic.mjs` | Verifies E2E safety-guard production blocking, env validation, and mocked auth/role authorization logic. |
 
-```powershell
-Get-ChildItem scripts/qa/*.mjs | ForEach-Object {
-  Write-Host "Running $($_.Name)..." -ForegroundColor Cyan
-  node $_.FullName
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-}
-```
+### 2. Read-Only Integration Scripts (Anon Supabase SELECT / RPC Checks Only)
+
+These scripts connect to Supabase using the public anon key solely to verify RLS/RPC protections and public language catalogue availability. They perform **no** writes:
+
+- `scripts/qa/verify_phase15_acceptance.mjs`
+- `scripts/qa/verify_phase18a_acceptance.mjs`
+- `scripts/qa/verify_phase18_remaining_acceptance.mjs`
+
+### 3. Mutating Integration Scripts (`scripts/e2e/` — Isolated Staging/Local DB Only)
+
+These scripts require `.env.test.local` pointing to a dedicated **staging** or **local** Supabase instance:
+
+1. Copy `.env.test.example` to `.env.test.local` and fill in your staging/local credentials with `E2E_ALLOW_TEST_MUTATIONS=true`.
+2. Seed test accounts: `node scripts/e2e/seed-test-fixtures.mjs`
+3. Run authenticated E2E tests: `node scripts/e2e/run-authenticated-e2e.mjs`
+4. Reset test fixtures: `node scripts/e2e/reset-test-fixtures.mjs`
