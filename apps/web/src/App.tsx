@@ -9,6 +9,7 @@ import { supabase } from './lib/supabase'
 import { LandingPage } from './components/LandingPage'
 import { LanguageTransition } from './components/LanguageTransition'
 import { LearningHub } from './components/LearningHub'
+import { LearningInsights } from './components/LearningInsights'
 import { ReviewCenter } from './components/ReviewCenter'
 import { CurriculumHub } from './components/CurriculumHub'
 import { VocabularyHub } from './components/VocabularyHub'
@@ -134,7 +135,7 @@ export default function App() {
 
   useEffect(() => {
     if (!session || activePage !== 'learning' || workspace !== 'learner') return
-    const sectionIds = ['overview', 'progress-analytics', 'gamification-hub', 'review-center', 'curriculum-map', 'learning-paths', 'vocabulary-area', 'my-languages']
+    const sectionIds = ['overview', 'progress-analytics', 'learning-insights', 'gamification-hub', 'review-center', 'curriculum-map', 'learning-paths', 'vocabulary-area', 'my-languages']
     let frame = 0
 
     // Resolve section nodes on every pass: curriculum and lesson sections can be
@@ -512,7 +513,7 @@ export default function App() {
                   <button onClick={() => { setWorkspace('admin'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'admin' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Admin content</button>
                   <button onClick={() => { setWorkspace('learner'); setActivePage('learning'); setMobileMenuOpen(false) }} className={`border px-3 py-2.5 text-left text-sm font-bold ${workspace === 'learner' && activePage === 'learning' ? 'border-[#1E1B4B] bg-[#ECE8FF] text-[#1E1B4B]' : 'border-transparent text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Learner view</button>
                 </>}
-                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning rewards', '#gamification-hub'], ['Review center', '#review-center'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`ln-sidebar-link ${isActive ? 'is-active' : ''}`}><span className="ln-sidebar-link-indicator" aria-hidden="true" />{label}</a> }) : null}
+                {activePage === 'learning' && workspace === 'learner' ? [['Overview', '#overview'], ['Progress analytics', '#progress-analytics'], ['Learning insights', '#learning-insights'], ['Learning rewards', '#gamification-hub'], ['Review center', '#review-center'], ['Curriculum map', '#curriculum-map'], ['Learning paths', '#learning-paths'], ['Vocabulary', '#vocabulary-area'], ['My languages', '#my-languages']].map(([label, href]) => { const sectionId = href.slice(1); const isActive = activeSection === sectionId; return <a key={href} href={href} aria-current={isActive ? 'location' : undefined} onClick={() => { setActiveSection(sectionId); setMobileMenuOpen(false) }} className={`ln-sidebar-link ${isActive ? 'is-active' : ''}`}><span className="ln-sidebar-link-indicator" aria-hidden="true" />{label}</a> }) : null}
                 <button onClick={() => { setActivePage('account'); setWorkspace('learner'); setMobileMenuOpen(false) }} aria-current={activePage === 'account' ? 'page' : undefined} className={`flex items-center gap-2 border px-3 py-2.5 text-left text-sm transition ${activePage === 'account' ? 'border-[#1E1B4B] bg-[#834DFB] font-bold text-white' : 'border-transparent font-semibold text-[#1E1B4B] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]'}`}><UserCircle size={18} /> Account settings</button>
                 {activePage === 'account' && <button onClick={() => { setActivePage('learning'); setMobileMenuOpen(false) }} className="border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-[#4C477A] hover:bg-[#F5F3FF]">Back to learning</button>}
               </nav>
@@ -547,6 +548,8 @@ export default function App() {
             <section className="mt-8 border-2 border-[#1E1B4B] bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Selected learning course</p><h2 className="font-display mt-1 text-xl font-semibold text-[#1E1B4B]">{currentCourseName}</h2><p className="mt-1 text-sm text-[#4C477A]">Progress, vocabulary and rewards are stored separately for each course.</p></div><div className="flex flex-wrap gap-2"><button onClick={() => setSelectedCourseCode('en')} aria-pressed={currentCourseCode === 'en'} className={`border-2 px-4 py-2 text-sm font-bold ${currentCourseCode === 'en' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-[#1E1B4B] bg-white text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>🇬🇧 English</button>{activeLanguage && <button onClick={() => setSelectedCourseCode(activeLanguage.code)} aria-pressed={currentCourseCode === activeLanguage.code} className={`border-2 px-4 py-2 text-sm font-bold ${currentCourseCode === activeLanguage.code ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-[#1E1B4B] bg-white text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>{languageFlags[activeLanguage.code] ?? '🌐'} {activeLanguage.name}</button>}</div></div></section>
 
             <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8"><ProgressAnalytics languageCode={currentCourseCode} /></div>
+
+            <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8"><LearningInsights languageCode={currentCourseCode} enrolledLanguages={activeLanguage ? [{ code: 'en', name: 'English' }, { code: activeLanguage.code, name: activeLanguage.name }] : [{ code: 'en', name: 'English' }]} /></div>
 
             <div className="mt-8 border-t-2 border-[#D4CCF7] pt-8"><GamificationHub languageCode={currentCourseCode} /></div>
 
