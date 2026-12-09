@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import {
   LESSON_ISSUE_TYPES,
@@ -65,7 +65,7 @@ export function LessonIssueReport({ lessonId, lessonTitle }: Props) {
     if (!open) void loadReports()
   }
 
-  async function submitReport(event: React.FormEvent<HTMLFormElement>) {
+  async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || submitting) return
     const validationError = validateLessonIssueDetails(details)
