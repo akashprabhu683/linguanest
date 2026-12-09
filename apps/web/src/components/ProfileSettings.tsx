@@ -56,12 +56,12 @@ export function ProfileSettings({ session, displayName, age, mobileNumber, prefe
       return
     }
     const parsedAge = Number(profileAge)
-    const cleanedMobile = profileMobile.trim().replace(/[\\s()-]/g, '')
+    const cleanedMobile = profileMobile.trim().replace(/[\s()-]/g, '')
     if (!Number.isInteger(parsedAge) || parsedAge < 5 || parsedAge > 120) {
       showError('Enter an age between 5 and 120.', 'profile-age', 'Age')
       return
     }
-    if (!/^\\+[1-9][0-9]{7,14}$/.test(cleanedMobile)) {
+    if (!/^\+[1-9][0-9]{7,14}$/.test(cleanedMobile)) {
       showError('Enter a valid mobile number with country code, such as +919876543210.', 'profile-mobile', 'Mobile number')
       return
     }
