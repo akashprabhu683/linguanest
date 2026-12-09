@@ -4,6 +4,8 @@ import { ArrowLeftIcon as ArrowLeft, ArrowsClockwiseIcon as ArrowsClockwise, Boo
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 import { AdminVocabulary } from './AdminVocabulary'
+import { AdminTeachingContentEditor } from './AdminTeachingContentEditor'
+import type { TeachingSection } from './LessonContentRenderer'
 
 type Language = { code: string; name: string; native_name: string }
 type Category = { code: string; name: string }
@@ -78,7 +80,6 @@ export function AdminDashboard() {
   const [saving, setSaving] = useState(false)
   const { showError } = useToast()
   const [message, setMessage] = useState('')
-  const [contentText, setContentText] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [activeSection, setActiveSection] = useState<'lessons' | 'vocabulary'>('lessons')
 
@@ -137,9 +138,11 @@ export function AdminDashboard() {
     setMessage('')
     setFieldErrors({})
     try {
-      let parsedContent: Record<string, unknown>
-      try { parsedContent = JSON.parse(contentText) as Record<string, unknown> } catch { setFieldErrors({ content: 'invalid' }); showError('The lesson content format needs fixing. Check the lesson content box.', 'lesson-content', 'Lesson content'); setSaving(false); return }
-      if (!parsedContent || Array.isArray(parsedContent) || typeof parsedContent !== 'object') { setFieldErrors({ content: 'invalid' }); showError('Enter lesson content in the correct format.', 'lesson-content', 'Lesson content'); setSaving(false); return }
+      const parsedContent = draft.content
+      const sections = parsedContent.sections
+      if (!Array.isArray(sections) || sections.some((section) => !section || typeof section !== 'object' || typeof (section as { heading?: unknown }).heading !== 'string' || !(section as { heading: string }).heading.trim())) {
+        setFieldErrors({ content: 'invalid' }); showError('Every teaching block needs a heading.', 'lesson-content', 'Lesson content'); setSaving(false); return
+      }
       const validationErrors: Record<string, string> = {}
       for (const [index, exercise] of draft.exercises.entries()) {
         if (exercise.exercise_type === 'matching' || exercise.exercise_type === 'sentence_order') {
@@ -253,7 +256,7 @@ export function AdminDashboard() {
         <div className="mt-6 flex flex-wrap gap-3">
           <span className="border border-white/25 bg-white/10 px-4 py-2 font-mono text-sm font-bold">{lessons.length} lessons</span>
           <span className="border border-[#1E1B4B] bg-[#F0E100] px-4 py-2 font-mono text-sm font-extrabold text-[#1E1B4B]">{lessons.filter((lesson) => lesson.is_published).length} published</span>
-          {activeSection === 'lessons' && <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="ln-primary-action inline-flex items-center gap-2 px-4 py-2 text-sm font-extrabold uppercase tracking-wider"><Plus size={17} /> New lesson</button>}
+          {activeSection === 'lessons' && <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setFieldErrors({}); setMessage('') }} className="ln-primary-action inline-flex items-center gap-2 px-4 py-2 text-sm font-extrabold uppercase tracking-wider"><Plus size={17} /> New lesson</button>}
         </div>
       </div>
 
@@ -278,10 +281,14 @@ export function AdminDashboard() {
             <label className="text-sm font-bold text-[#1E1B4B]">Lesson order<input id="lesson-order" type="number" min={1} max={32767} value={draft.sort_order} onChange={(e) => updateDraft('sort_order', Number(e.target.value))} aria-invalid={!!fieldErrors.sort_order} className={`mt-2 w-full border-2 p-3 ${fieldErrors.sort_order ? 'border-[#DC2626]' : 'border-[#1E1B4B]'}`} />{fieldError('sort_order')}</label>
           </div>
 
-          <label className="block text-sm font-bold text-[#1E1B4B]">Lesson teaching content (JSON)
-            <textarea id="lesson-content" rows={10} value={contentText} onChange={(e) => { setContentText(e.target.value); setFieldErrors((current) => { const next = { ...current }; delete next.content; return next }) }} aria-invalid={!!fieldErrors.content} className={`mt-2 w-full border-2 p-3 font-mono text-xs ${fieldErrors.content ? 'border-[#DC2626]' : 'border-[#1E1B4B]'}`} spellCheck={false} />{fieldError('content')}
-            <span className="mt-1 block text-xs font-normal text-[#4C477A]">Use a sections array. Each section supports heading, body, and optional examples with target and translation.</span>
-          </label>
+          <section id="lesson-content" className="space-y-3" aria-invalid={!!fieldErrors.content}>
+            <div><h3 className="font-display text-xl font-semibold text-[#1E1B4B]">Teaching content</h3><p className="mt-1 text-sm text-[#4C477A]">Build the explanation learners study before attempting exercises. Add rules, vocabulary, examples, tables, guided steps and common mistakes.</p></div>
+            <AdminTeachingContentEditor
+              sections={(Array.isArray(draft.content.sections) ? draft.content.sections : []) as TeachingSection[]}
+              onChange={(sections) => { updateDraft('content', { ...draft.content, sections }); setFieldErrors((current) => { const next = { ...current }; delete next.content; return next }) }}
+            />
+            {fieldErrors.content && <p role="alert" className="text-sm font-bold text-[#B91C1C]">Add at least one teaching block and give each block a heading.</p>}
+          </section>
 
           <div id="lesson-exercises" tabIndex={-1} className="space-y-4">
             {fieldError('exercises')}
@@ -309,7 +316,7 @@ export function AdminDashboard() {
         <div id="lesson-list" tabIndex={-1} className="border-2 border-[#1E1B4B] bg-white p-5 sm:p-7">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-[#D4CCF7] pb-4"><div><h2 className="font-display text-xl font-semibold text-[#1E1B4B]">Lessons</h2><p className="text-sm text-[#4C477A]">Select a lesson to edit its content and exercises.</p></div><button onClick={() => void loadContent()} className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F5F3FF]"><ArrowsClockwise size={15} /> Refresh</button></div>
           <div className="mb-5 grid gap-3 sm:grid-cols-2"><label className="text-sm font-bold text-[#1E1B4B]">Filter by language<div className="mt-1"><CustomSelect value={filterLanguage} onChange={setFilterLanguage} options={[{value:'all',label:'All languages'},...languages.map(item=>({value:item.code,label:item.name}))]}/></div></label><label className="text-sm font-bold text-[#1E1B4B]">Filter by level<div className="mt-1"><CustomSelect value={filterLevel} onChange={setFilterLevel} options={[{value:'all',label:'All levels'},...['beginner','elementary','intermediate','advanced'].map(level=>({value:level,label:level[0].toUpperCase()+level.slice(1)}))]}/></div></label></div>
-          {loading ? <p className="py-8 text-center text-sm text-[#4C477A]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#4C477A]">No lessons match these filters.</p> : <div className="overflow-x-auto border border-[#D4CCF7]"><table className="w-full text-left text-sm"><thead className="border-b-2 border-[#1E1B4B] bg-[#F5F3FF] text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]"><tr><th className="px-4 py-3">Lesson</th><th className="px-4 py-3">Language & level</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#D4CCF7]">{visibleLessons.map((lesson) => <tr key={lesson.id} className="hover:bg-[#F9F8FF]"><td className="px-4 py-3 font-bold text-[#1E1B4B]">{lesson.title}</td><td className="px-4 py-3 text-xs text-[#4C477A]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</td><td className="px-4 py-3"><span className={`inline-block border px-2.5 py-0.5 text-xs font-bold ${lesson.is_published ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#D4CCF7] bg-[#F5F3FF] text-[#4C477A]'}`}>{lesson.is_published ? 'Published' : 'Draft'}</span></td><td className="px-4 py-3 text-right"><button onClick={() => { const next = structuredClone(lesson); setDraft(next); setContentText(JSON.stringify(next.content, null, 2)); setFieldErrors({}); setMessage('') }} className="border border-[#1E1B4B] bg-white px-3 py-1.5 text-xs font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]">Edit</button></td></tr>)}</tbody></table></div>}
+          {loading ? <p className="py-8 text-center text-sm text-[#4C477A]">Loading content…</p> : visibleLessons.length === 0 ? <p className="py-8 text-center text-sm text-[#4C477A]">No lessons match these filters.</p> : <div className="overflow-x-auto border border-[#D4CCF7]"><table className="w-full text-left text-sm"><thead className="border-b-2 border-[#1E1B4B] bg-[#F5F3FF] text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]"><tr><th className="px-4 py-3">Lesson</th><th className="px-4 py-3">Language & level</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-[#D4CCF7]">{visibleLessons.map((lesson) => <tr key={lesson.id} className="hover:bg-[#F9F8FF]"><td className="px-4 py-3 font-bold text-[#1E1B4B]">{lesson.title}</td><td className="px-4 py-3 text-xs text-[#4C477A]">{languages.find((item) => item.code === lesson.language_code)?.name ?? lesson.language_code} · {lesson.level} · {lesson.exercises?.length ?? 0} exercises</td><td className="px-4 py-3"><span className={`inline-block border px-2.5 py-0.5 text-xs font-bold ${lesson.is_published ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#D4CCF7] bg-[#F5F3FF] text-[#4C477A]'}`}>{lesson.is_published ? 'Published' : 'Draft'}</span></td><td className="px-4 py-3 text-right"><button onClick={() => { const next = structuredClone(lesson); setDraft(next); setFieldErrors({}); setMessage('') }} className="border border-[#1E1B4B] bg-white px-3 py-1.5 text-xs font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]">Edit</button></td></tr>)}</tbody></table></div>}
         </div>
       )}
       </div>
