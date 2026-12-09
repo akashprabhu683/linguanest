@@ -64,7 +64,7 @@ export default function App() {
   const { showError } = useToast()
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [mode, setMode] = useState<'signin' | 'signup'>(() => new URLSearchParams(window.location.search).get('auth') === 'signin' ? 'signin' : 'signup')
+  const [mode, setMode] = useState<'signin' | 'signup'>(() => new URLSearchParams(window.location.search).get('audience') === 'admin' || new URLSearchParams(window.location.search).get('auth') === 'signin' ? 'signin' : 'signup')
   const [authAudience, setAuthAudience] = useState<'student' | 'admin'>(() => new URLSearchParams(window.location.search).get('audience') === 'admin' ? 'admin' : 'student')
   const [showAuth, setShowAuth] = useState(() => new URLSearchParams(window.location.search).get('auth') === 'signin')
   const [forgotPassword, setForgotPassword] = useState(false)
@@ -86,6 +86,7 @@ export default function App() {
   const [active, setActive] = useState<Enrolment | null>(null)
   const [selectedCourseCode, setSelectedCourseCode] = useState('en')
   const [loadingLearning, setLoadingLearning] = useState(false)
+  const [roleVerifiedUserId, setRoleVerifiedUserId] = useState<string | null>(null)
   const [showLanguagePicker, setShowLanguagePicker] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [workspace, setWorkspace] = useState<'learner' | 'admin'>('learner')
@@ -249,6 +250,7 @@ export default function App() {
       setLanguages([])
       setActive(null)
       setProfileName('')
+      setRoleVerifiedUserId(null)
       setProfileAge(null)
       setProfileMobile('')
       setPreferences({ preferred_level: 'beginner', autoplay_pronunciation: false })
@@ -259,6 +261,7 @@ export default function App() {
       return
     }
     let cancelled = false
+    setRoleVerifiedUserId(null)
     setLoadingLearning(true)
     async function loadLearningData() {
       try {
@@ -297,6 +300,7 @@ export default function App() {
         }
         setIsAdmin(admin)
         setWorkspace(admin ? 'admin' : 'learner')
+        setRoleVerifiedUserId(userId)
       }
       } catch {
         if (!cancelled) showError('We couldn’t load your learning space. Check your connection and refresh the page.', 'language-picker', 'Learning space')
@@ -472,6 +476,7 @@ export default function App() {
   }
 
   if (!authReady) return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] font-semibold text-[#4C477A]">Loading your learning space…</main>
+  if (session && roleVerifiedUserId !== session.user.id) return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] font-semibold text-[#4C477A]">Verifying account permissions…</main>
 
   return (
     <main className="min-h-screen bg-[#F5F3FF] text-[#1E1B4B]">
