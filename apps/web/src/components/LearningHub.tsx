@@ -11,6 +11,7 @@ import { speakText } from '../lib/speech'
 import { OnScreenKeyboard } from './OnScreenKeyboard'
 import { LessonIntroCard } from './LessonIntroCard'
 import { LessonCompletionPanel } from './LessonCompletionPanel'
+import { LessonIssueReport } from './LessonIssueReport'
 import { buildCompletionSummary, buildLessonIntro, selectNextLesson, type ExerciseAttemptSummary } from '../lib/lessonExperience'
 
 type Category = { code: string; name: string; description: string; sort_order: number }
@@ -580,7 +581,8 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
           />
         )}
         {!exercise && !busy && !feedback?.lesson_completed && <p className="mt-6 border border-[#D4CCF7] bg-[#F5F3FF] p-4 text-sm text-[#4C477A]">This lesson has no exercise yet.</p>}
-        
+        <LessonIssueReport lessonId={selectedLesson.id} lessonTitle={selectedLesson.title} />
+
       </section>
     )
   }
