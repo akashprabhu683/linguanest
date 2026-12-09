@@ -1,10 +1,11 @@
 import { CustomSelect } from './CustomSelect'
 import { LessonContentRenderer, type TeachingSection } from './LessonContentRenderer'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, LockKeyIcon as LockKey, PlayIcon as Play, TargetIcon as Target } from '@phosphor-icons/react'
+import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, KeyboardIcon, LockKeyIcon as LockKey, PlayIcon as Play, TargetIcon as Target } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
 import { useToast } from './ToastProvider'
+import { OnScreenKeyboard } from './OnScreenKeyboard'
 
 type Stage = { stage_code: string; sort_order: number; title: string; description: string; proficiency_band: string; status: string }
 type LanguageStage = { stage_code: string; display_title: string; description: string; status: string }
@@ -53,6 +54,8 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
   const [showHint, setShowHint] = useState(false)
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
+  const [showKeyboard, setShowKeyboard] = useState(false)
+  const fillBlankInputRef = useRef<HTMLInputElement | null>(null)
   const loadRequestId = useRef(0)
   const lessonRequestId = useRef(0)
 
@@ -331,7 +334,22 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
         {exercise.exercise_type === 'matching' && <div className="mt-4 space-y-3">{matchingLeftItems.map(item => <label key={item} className="grid gap-2 border border-[#D4CCF7] bg-white p-3 sm:grid-cols-2 sm:items-center"><span dir="auto" className="font-bold text-[#1E1B4B]">{item}</span><CustomSelect value={matchingAnswer[item] ?? ''} disabled={Boolean(feedback?.is_correct) || busy} onChange={value => setMatchingAnswer(current => ({ ...current, [item]: value }))} options={[{value:'',label:'Choose a match'},...matchingRightChoices.map(choice=>({value:choice,label:choice}))]} ariaLabel={'Match for '+item} compact /></label>)}</div>}
         {exercise.exercise_type === 'sentence_order' && stringOptions.length > 0 && <div className="mt-4 space-y-3"><div className="flex min-h-12 flex-wrap gap-2 border-2 border-dashed border-[#834DFB] bg-white p-3">{orderedAnswer.map((word, index) => <button key={`${word}-${index}`} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setOrderedAnswer(current => current.filter((_, itemIndex) => itemIndex !== index))} className="border border-[#1E1B4B] bg-[#F0E100] px-3 py-2 text-sm font-bold text-[#1E1B4B]" dir="auto">{word} ×</button>)}</div><div className="flex flex-wrap gap-2">{stringOptions.filter((word) => !orderedAnswer.includes(word) || stringOptions.filter(item => item === word).length > orderedAnswer.filter(item => item === word).length).map((word, index) => <button key={`${word}-${index}`} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setOrderedAnswer(current => [...current, word])} className="border-2 border-[#1E1B4B] bg-white px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]" dir="auto">{word}</button>)}</div><button type="button" onClick={() => setOrderedAnswer([])} disabled={!orderedAnswer.length || Boolean(feedback?.is_correct) || busy} className="text-xs font-bold text-[#834DFB] underline">Clear order</button></div>}
         {(exercise.exercise_type === 'multiple_choice' || exercise.exercise_type === 'listening') && stringOptions.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2">{stringOptions.map(option => <button key={option} type="button" disabled={Boolean(feedback?.is_correct) || busy} onClick={() => setAnswer(option)} dir="auto" className={`border-2 px-4 py-3 text-left text-sm font-bold transition ${answer === option ? 'border-[#834DFB] bg-[#EDE9FE] text-[#1E1B4B]' : 'border-[#D4CCF7] bg-white text-[#1E1B4B] hover:border-[#834DFB]'}`}>{option}</button>)}</div>}
-        {exercise.exercise_type === 'fill_blank' && <input value={answer} onChange={event => setAnswer(event.target.value)} disabled={Boolean(feedback?.is_correct) || busy} placeholder="Type your answer" dir="auto" className="mt-4 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-[#1E1B4B]"/>}
+        {exercise.exercise_type === 'fill_blank' && (
+          <div className="mt-4 space-y-2">
+            <input ref={fillBlankInputRef} value={answer} onChange={event => setAnswer(event.target.value)} disabled={Boolean(feedback?.is_correct) || busy} placeholder="Type your answer" dir="auto" className="w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-[#1E1B4B]"/>
+            <button type="button" onClick={() => setShowKeyboard(open => !open)} className="hidden items-center gap-2 border-2 border-[#1E1B4B] bg-white px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#ECE8FF] md:inline-flex">
+              <KeyboardIcon size={16} /> {showKeyboard ? 'Hide keyboard' : 'Show keyboard'}
+            </button>
+            <OnScreenKeyboard
+              languageCode={activeLesson.language_code}
+              open={showKeyboard && !feedback?.lesson_completed}
+              onClose={() => setShowKeyboard(false)}
+              value={answer}
+              onChangeValue={setAnswer}
+              targetInputRef={fillBlankInputRef}
+            />
+          </div>
+        )}
         <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void submitAnswer()} disabled={!(exercise.exercise_type === 'matching' ? matchingLeftItems.length > 0 && matchingLeftItems.every(item => Boolean(matchingAnswer[item])) : exercise.exercise_type === 'sentence_order' ? stringOptions.length > 0 && orderedAnswer.length === stringOptions.length : Boolean(answer.trim())) || busy || Boolean(feedback?.is_correct)} className="ln-primary-action px-5 py-3 text-sm font-extrabold uppercase tracking-wider disabled:opacity-50">{busy ? 'Checking…' : 'Check answer'}</button>{feedback && <span className={`inline-flex items-center gap-2 text-sm font-extrabold ${feedback.is_correct ? 'text-[#834DFB]' : 'text-[#991B1B]'}`}><CheckCircle size={17} /> {feedback.is_correct ? 'Correct answer' : 'Not quite — try again'}</span>}{feedback?.is_correct && exerciseIndex < exercises.length - 1 && <button type="button" onClick={() => { setExerciseIndex(value => value + 1); setAnswer(''); setMatchingAnswer({}); setOrderedAnswer([]); setFeedback(null); setShowHint(false) }} className="border-2 border-[#1E1B4B] bg-[#1E1B4B] px-5 py-3 text-sm font-extrabold uppercase tracking-wider text-white hover:bg-[#834DFB]">Next question <ArrowRight size={16} className="inline"/></button>}</div>
         {feedback && !feedback.lesson_completed && <div className={`mt-4 border-2 p-4 text-sm leading-6 ${feedback.is_correct ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]'}`}><p className="font-extrabold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p><p className="mt-1">{feedback.explanation}</p>{!feedback.is_correct && feedback.correct_answer !== undefined && <p className="mt-2 border border-[#DC2626]/30 bg-white px-3 py-2"><strong>Correct answer:</strong> <span dir="auto">{formatCorrectAnswer(feedback.correct_answer)}</span></p>}{!feedback.is_correct && exercise.hint && <p className="mt-2"><strong>Hint:</strong> {exercise.hint}</p>}{!feedback.is_correct && <p className="mt-2 font-medium">Review the explanation, change your answer, and check again. Mistakes are part of learning.</p>}{feedback.is_correct && <p className="mt-2 font-medium">You’ve got it. Continue to the next question.</p>}</div>}
       </section>}
