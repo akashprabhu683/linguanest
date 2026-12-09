@@ -357,8 +357,8 @@ export default function App() {
     try {
       if (mode === 'signup') {
         if (authAudience !== 'student') throw new Error('Administrator accounts are provisioned privately. Public administrator registration is disabled.')
-        const normalizedMobile = mobileNumber.trim().replace(/[\\s()-]/g, '')
-        if (!/^\\+[1-9][0-9]{7,14}$/.test(normalizedMobile)) throw new Error('Enter a valid mobile number with country code, such as +919876543210.')
+        const normalizedMobile = mobileNumber.trim().replace(/[\s()-]/g, '')
+        if (!/^\+[1-9][0-9]{7,14}$/.test(normalizedMobile)) throw new Error('Enter a valid mobile number with country code, such as +919876543210.')
         const parsedAge = Number(age)
         if (!Number.isInteger(parsedAge) || parsedAge < 5 || parsedAge > 120) throw new Error('Enter an age between 5 and 120.')
         const { data, error: authError } = await supabase.auth.signUp({
