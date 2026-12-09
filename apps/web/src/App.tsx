@@ -500,8 +500,8 @@ export default function App() {
                 <a href="#learning-path" className="hover:text-[#834DFB]">Learning path</a>
                 <a href="#practice" className="hover:text-[#834DFB]">Practice</a>
               </nav>
-              <button type="button" onClick={() => openAuth('signin', 'student')} className="px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:px-4">Student sign in</button>
-              <button type="button" onClick={() => openAuth('signin', 'admin')} className="px-3 py-2 text-sm font-bold text-[#4C477A] hover:text-[#834DFB]">Admin</button>
+              <button type="button" onClick={() => openAuth('signin', 'student')} className="hidden px-3 py-2 text-sm font-bold text-[#1E1B4B] hover:text-[#834DFB] sm:inline-flex sm:px-4">Student sign in</button>
+              <button type="button" onClick={() => openAuth('signin', 'admin')} className="hidden px-3 py-2 text-sm font-bold text-[#4C477A] hover:text-[#834DFB] sm:inline-flex">Admin</button>
               <button type="button" onClick={() => setLandingMenuOpen(value => !value)} aria-label={landingMenuOpen ? 'Close site navigation' : 'Open site navigation'} aria-expanded={landingMenuOpen} aria-controls="landing-mobile-navigation" className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden">{landingMenuOpen ? <X size={20} /> : <List size={20} />}</button>
               <button type="button" onClick={() => openAuth('signup', 'student')} className="ln-primary-action px-4 py-2.5 text-sm font-extrabold uppercase tracking-wider sm:px-5">Student registration</button>
             </div>
@@ -519,7 +519,9 @@ export default function App() {
               ].map(([label, href]) => (
                 <a key={href} href={href} onClick={() => setLandingMenuOpen(false)} className="border border-transparent px-4 py-3 text-sm font-bold text-[#1E1B4B] transition hover:border-[#D4CCF7] hover:bg-[#F5F3FF] hover:text-[#834DFB]">{label}</a>
               ))}
-              <button type="button" onClick={() => openAuth('signup')} className="ln-primary-action mt-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Get started <ArrowRight size={16} className="ml-1 inline" /></button>
+              <button type="button" onClick={() => openAuth('signin', 'student')} className="border border-[#1E1B4B] px-4 py-3 text-left text-sm font-bold text-[#1E1B4B]">Student sign in</button>
+              <button type="button" onClick={() => openAuth('signin', 'admin')} className="border border-[#1E1B4B] px-4 py-3 text-left text-sm font-bold text-[#1E1B4B]">Administrator sign in</button>
+              <button type="button" onClick={() => openAuth('signup', 'student')} className="ln-primary-action mt-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Student registration <ArrowRight size={16} className="ml-1 inline" /></button>
             </div>
           </nav>
         )}
