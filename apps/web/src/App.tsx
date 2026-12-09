@@ -300,7 +300,7 @@ export default function App() {
         }
         setIsAdmin(admin)
         setWorkspace(admin ? 'admin' : 'learner')
-        setRoleVerifiedUserId(userId)
+        setRoleVerifiedUserId(userId ?? null)
       }
       } catch {
         if (!cancelled) showError('We couldn’t load your learning space. Check your connection and refresh the page.', 'language-picker', 'Learning space')
