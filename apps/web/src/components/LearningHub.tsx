@@ -1,4 +1,5 @@
 import { CustomSelect } from './CustomSelect'
+import { LessonContentRenderer, type TeachingSection } from './LessonContentRenderer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, BookOpenTextIcon as BookOpenText, CheckCircleIcon as CheckCircle, ClockIcon as Clock, HeadphonesIcon as Headphones,
@@ -9,9 +10,7 @@ import { useToast } from './ToastProvider'
 import { speakText } from '../lib/speech'
 
 type Category = { code: string; name: string; description: string; sort_order: number }
-type Example = { target: string; translation: string }
-type LessonSection = { heading: string; body: string; examples?: Example[] }
-type LessonContent = { sections?: LessonSection[] }
+type LessonContent = { sections?: TeachingSection[] }
 type Lesson = {
   id: string; language_code: string; category_code: string; slug: string
   level: string; title: string; summary: string; estimated_minutes: number
@@ -205,7 +204,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   async function playPronunciation(target?: string) {
     if (!selectedLesson) return
     const phrase = target ?? selectedLesson.content.sections?.flatMap((section) => section.examples ?? [])
-      .map((example) => example.target).find(Boolean)
+      .map((example) => typeof example === 'string' ? example : example.target).find(Boolean)
     if (!phrase) {
       setSpeechMessage('No pronunciation example is available in this lesson.')
       return
@@ -314,20 +313,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
           </div>
           <span className="inline-flex items-center gap-2 border border-[#1E1B4B] bg-[#F5F3FF] px-3 py-2 font-mono text-xs font-bold text-[#1E1B4B]"><Clock size={15} /> {selectedLesson.estimated_minutes} min</span>
         </div>
-        <div className="mt-7 space-y-5">
-          {sections.map((section, index) => (
-            <article key={section.heading + '-' + index} className="border border-[#D4CCF7] bg-[#F5F3FF] p-5 sm:p-6">
-              <h3 className="font-bold text-[#1E1B4B]">{section.heading}</h3>
-              <p dir="auto" className="mt-2 text-sm leading-7 text-[#4C477A]">{section.body}</p>
-              {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example) => (
-                <div key={example.target + '-' + example.translation} className="flex flex-wrap items-center justify-between gap-2 border border-[#D4CCF7] bg-white px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-2"><span dir="auto" className="font-bold text-[#1E1B4B]">{example.target}</span><button type="button" onClick={() => void playPronunciation(example.target)} aria-label={`Hear ${example.target}`} className="shrink-0 p-2 text-[#834DFB] hover:bg-[#F5F3FF]"><SpeakerHigh size={17} /></button></div>
-                  <span className="text-sm font-medium text-[#4C477A]">{example.translation}</span>
-                </div>
-              ))}</div> : null}
-            </article>
-          ))}
-        </div>
+        <div className="mt-7"><LessonContentRenderer sections={sections} onSpeak={(target) => { void playPronunciation(target) }} /></div>
         {speechMessage && <p role="status" className="mt-4 border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#991B1B]">{speechMessage}</p>}
         {exercise && !feedback?.lesson_completed && (
           <section id="lesson-exercise" tabIndex={-1} className="mt-8 border-2 border-[#1E1B4B] bg-[#F9F8FF] p-5 sm:p-6">

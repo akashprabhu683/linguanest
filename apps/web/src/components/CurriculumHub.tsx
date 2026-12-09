@@ -1,6 +1,7 @@
 import { CustomSelect } from './CustomSelect'
+import { LessonContentRenderer, type TeachingSection } from './LessonContentRenderer'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, LockKeyIcon as LockKey, PlayIcon as Play, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target } from '@phosphor-icons/react'
+import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CheckCircle, LockKeyIcon as LockKey, PlayIcon as Play, TargetIcon as Target } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
 import { useToast } from './ToastProvider'
@@ -8,7 +9,7 @@ import { useToast } from './ToastProvider'
 type Stage = { stage_code: string; sort_order: number; title: string; description: string; proficiency_band: string; status: string }
 type LanguageStage = { stage_code: string; display_title: string; description: string; status: string }
 type Module = { id: string; stage_code: string; module_code: string; title: string; description: string; sort_order: number; status: string }
-type CurriculumLesson = { id: string; language_code: string; category_code: string; slug: string; level: string; title: string; summary: string; estimated_minutes: number; sort_order: number; content: { sections?: { heading: string; body: string; examples?: (string | { target: string; translation: string })[] }[] } }
+type CurriculumLesson = { id: string; language_code: string; category_code: string; slug: string; level: string; title: string; summary: string; estimated_minutes: number; sort_order: number; content: { sections?: TeachingSection[] } }
 type MatchingOptionGroup = { kind: 'left' | 'right'; items: string[] }
 type Exercise = { id: string; exercise_type: 'multiple_choice' | 'fill_blank' | 'listening' | 'matching' | 'sentence_order'; prompt: string; options: (string | MatchingOptionGroup)[]; hint: string | null; position: number }
 type Progress = { lesson_id: string; status: string }
@@ -309,13 +310,7 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
       <p className="mt-6 text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">{stages.find(stage => stage.stage_code === activeModule?.stage_code)?.title ?? 'Learning'} · {languageCode.toUpperCase()}</p>
       <h2 className="font-display mt-2 text-2xl font-semibold text-[#1E1B4B] sm:text-3xl">{activeLesson.title}</h2>
       <p className="mt-2 text-sm leading-6 text-[#4C477A]">{activeLesson.summary}</p>
-      <div className="mt-6 space-y-4">
-        {(activeLesson.content.sections ?? []).map((section, index) => <article key={section.heading + index} className="border border-[#D4CCF7] bg-[#F5F3FF] p-5">
-          <h3 className="font-bold text-[#1E1B4B]">{section.heading}</h3>
-          <p dir="auto" className="mt-2 text-sm leading-7 text-[#4C477A]">{section.body}</p>
-          {section.examples?.length ? <div className="mt-4 space-y-2">{section.examples.map((example, exampleIndex) => { const target = typeof example === 'string' ? example : example.target; const translation = typeof example === 'string' ? '' : example.translation; return <div key={`${target}-${exampleIndex}`} className="flex flex-wrap items-center justify-between gap-3 border border-[#D4CCF7] bg-white p-3"><div className="flex items-center gap-2"><span dir="auto" className="text-lg font-extrabold text-[#1E1B4B]">{target}</span><button type="button" onClick={() => void play(target)} aria-label={`Hear ${target}`} className="p-2 text-[#834DFB] hover:bg-[#F5F3FF]"><SpeakerHigh size={17}/></button></div>{translation && <span className="text-sm font-medium text-[#4C477A]">{translation}</span>}</div> })}</div> : null}
-        </article>)}
-      </div>
+      <div className="mt-6"><LessonContentRenderer sections={activeLesson.content.sections} onSpeak={(target) => { void play(target) }} /></div>
       {speechMessage && <p role="status" className="mt-4 border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#991B1B]">{speechMessage}</p>}
       {exercise && !feedback?.lesson_completed && <section className="mt-7 border-2 border-[#1E1B4B] bg-[#F9F8FF] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]"><Target size={16}/> Practice</span><span className="font-mono text-xs font-bold text-[#1E1B4B]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
