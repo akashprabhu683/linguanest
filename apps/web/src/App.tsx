@@ -474,7 +474,7 @@ export default function App() {
     setBusy(false)
   }
 
-  if (!authReady) return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] font-semibold text-[#4C477A]">Loading your learning space…</main>
+  if (!authReady && session) return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] font-semibold text-[#4C477A]">Loading your learning space…</main>
   if (session && roleVerifiedUserId !== session.user.id) return <main className="grid min-h-screen place-items-center bg-[#F5F3FF] font-semibold text-[#4C477A]">Verifying account permissions…</main>
 
   return (
