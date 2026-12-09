@@ -11,7 +11,7 @@ test.describe('public learner entry points', () => {
 
     await expect(page.getByRole('heading', { name: /student registration/i })).toBeVisible()
     await expect(page.getByLabel(/full name/i)).toBeVisible()
-    await expect(page.getByLabel(/age/i)).toBeVisible()
+    await expect(page.getByRole('spinbutton', { name: /^age$/i })).toBeVisible()
     await expect(page.getByLabel(/mobile number/i)).toBeVisible()
     await expect(page.getByLabel(/email address/i)).toBeVisible()
     await expect(page.getByLabel(/^password$/i)).toBeVisible()
