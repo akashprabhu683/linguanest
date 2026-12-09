@@ -1,0 +1,29 @@
+import { spawnSync } from 'node:child_process'
+import path from 'node:path'
+
+const offlineScripts = [
+  'scripts/qa/verify_foundation_audit.mjs',
+  'scripts/qa/verify_foundations_acceptance.mjs',
+  'scripts/qa/verify_matching_and_sentence_order.mjs',
+  'scripts/qa/verify_phase13_acceptance.mjs',
+  'scripts/qa/verify_phase14_acceptance.mjs',
+  'scripts/qa/verify_targeted_foundation_retest.mjs',
+  'scripts/qa/verify_safety_and_auth_logic.mjs',
+]
+
+console.log(`Running ${offlineScripts.length} offline QA scripts...\n`)
+
+for (const script of offlineScripts) {
+  const fullPath = path.resolve(script)
+  console.log(`>>> [RUN] ${script}`)
+  const result = spawnSync(process.execPath, [fullPath], { stdio: 'inherit' })
+  if (result.status !== 0) {
+    console.error(`\n[FAIL] ${script} exited with code ${result.status ?? 1}`)
+    process.exit(result.status ?? 1)
+  }
+  console.log(`<<< [PASS] ${script}\n`)
+}
+
+console.log(`=================================================================`)
+console.log(`OFFLINE QA SUMMARY: ${offlineScripts.length}/${offlineScripts.length} PASSED`)
+console.log(`=================================================================`)
