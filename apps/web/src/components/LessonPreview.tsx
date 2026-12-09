@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { LessonContentRenderer, type TeachingSection } from './LessonContentRenderer'
+import { assessLessonReadiness } from '../lib/lessonPublishingReadiness'
 
 type PreviewExercise = {
   exercise_type: 'multiple_choice' | 'fill_blank' | 'listening' | 'matching' | 'sentence_order'
@@ -46,14 +47,14 @@ function ExercisePreview({ exercise, index }: { exercise: PreviewExercise; index
   )
 }
 export function LessonPreview({ title, summary, languageCode, level, sections, exercises }: Props) {
-  const checks = useMemo(() => [
-    { label: 'Lesson title', passed: Boolean(title.trim()) },
-    { label: 'Lesson description', passed: summary.trim().length >= 10 },
-    { label: 'Teaching content', passed: sections.length > 0 && sections.every((section) => Boolean(section.heading?.trim())) },
-    { label: 'Exercise prompts', passed: exercises.length > 0 && exercises.every((exercise) => Boolean(exercise.prompt.trim())) },
-    { label: 'Exercise answer keys configured', passed: exercises.length > 0 && exercises.every((exercise) => exercise.hasAnswerKey) },
-  ], [title, summary, sections, exercises])
-  const ready = checks.every((check) => check.passed)
+  const readiness = useMemo(() => assessLessonReadiness({
+    title,
+    summary,
+    teachingHeadings: sections.map((section) => section.heading ?? ''),
+    exercises: exercises.map((exercise) => ({ prompt: exercise.prompt, expectedAnswerConfigured: exercise.hasAnswerKey })),
+  }), [title, summary, sections, exercises])
+  const checks = readiness.checks
+  const ready = readiness.ready
   return (
     <section aria-label="Learner lesson preview" className="space-y-6 border-2 border-[#834DFB] bg-[#F5F3FF] p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D4CCF7] pb-4"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Learner preview</p><h3 className="font-display mt-1 text-xl font-semibold text-[#1E1B4B]">{title || 'Untitled lesson'}</h3><p className="mt-1 text-xs text-[#4C477A]">{languageCode.toUpperCase()} · {level}</p>{summary && <p className="mt-3 max-w-3xl text-sm leading-6 text-[#4C477A]">{summary}</p>}</div><span className={ready ? 'border border-[#166534] bg-[#DCFCE7] px-3 py-1.5 text-xs font-extrabold text-[#166534]' : 'border border-[#92400E] bg-[#FEF3C7] px-3 py-1.5 text-xs font-extrabold text-[#92400E]'}>{ready ? 'Structurally ready' : 'Needs attention'}</span></div>
