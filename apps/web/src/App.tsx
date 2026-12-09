@@ -595,7 +595,7 @@ export default function App() {
         </div>
       )}
       {(session || showAuth || passwordRecovery) && (
-        <footer className="ln-frosted-footer border-t border-white/30 px-6 py-8 text-center text-sm font-medium text-[#1E1B4B]">© {new Date().getFullYear()} LinguaNest · Learn. Practice. Communicate.</footer>
+        <footer className="border-t-2 border-[#1E1B4B] bg-white px-6 py-8 text-center text-sm font-medium text-[#4C477A]">© {new Date().getFullYear()} LinguaNest · Learn. Practice. Communicate.</footer>
       )}
       {(languageTransition === 'short' || (authReady && !session && !introFinished)) && (
         <LanguageTransition
