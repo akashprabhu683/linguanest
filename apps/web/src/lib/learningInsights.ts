@@ -349,3 +349,138 @@ export function generateActionableRecommendations(params: {
 
   return recs
 }
+
+
+export type ActivityCalendarEvent = {
+  id: string
+  kind: 'lesson_completed' | 'exercise_attempt'
+  title: string
+  timestamp: string
+  isCorrect?: boolean
+}
+
+export type ActivityCalendarDay = {
+  date: string
+  activityCount: number
+  attempts: number
+  lessonsCompleted: number
+  events: ActivityCalendarEvent[]
+}
+
+export type ActivityCalendar = {
+  days: ActivityCalendarDay[]
+  activeDays: number
+  totalActivities: number
+  startDate: string
+  endDate: string
+}
+
+function dateKeyInTimeZone(value: string | Date, timeZone: string): string | null {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+  const part = (type: string) => parts.find((item) => item.type === type)?.value
+  const year = part('year')
+  const month = part('month')
+  const day = part('day')
+  return year && month && day ? `${year}-${month}-${day}` : null
+}
+
+function shiftDateKey(dateKey: string, days: number): string {
+  const date = new Date(`${dateKey}T12:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+export function buildActivityCalendar(params: {
+  languageCode: string
+  attempts: InsightAttempt[]
+  lessonProgress: InsightLessonProgress[]
+  exercisesById: Record<string, InsightExerciseMeta | undefined>
+  lessonsById: Record<string, InsightLessonMeta | undefined>
+  timeZone?: string
+  referenceDate?: Date
+}): ActivityCalendar {
+  const {
+    languageCode,
+    attempts,
+    lessonProgress,
+    exercisesById,
+    lessonsById,
+    timeZone = 'UTC',
+    referenceDate = new Date(),
+  } = params
+  const endDate = dateKeyInTimeZone(referenceDate, timeZone) ?? referenceDate.toISOString().slice(0, 10)
+  const endDateUtc = new Date(`${endDate}T12:00:00Z`)
+  const daysSinceMonday = (endDateUtc.getUTCDay() + 6) % 7
+  const currentWeekMonday = shiftDateKey(endDate, -daysSinceMonday)
+  const startDate = shiftDateKey(currentWeekMonday, -25 * 7)
+  const dayMap = new Map<string, ActivityCalendarDay>()
+
+  const ensureDay = (date: string): ActivityCalendarDay => {
+    let day = dayMap.get(date)
+    if (!day) {
+      day = { date, activityCount: 0, attempts: 0, lessonsCompleted: 0, events: [] }
+      dayMap.set(date, day)
+    }
+    return day
+  }
+
+  const addEvent = (event: ActivityCalendarEvent) => {
+    const date = dateKeyInTimeZone(event.timestamp, timeZone)
+    if (!date || date < startDate || date > endDate) return
+    const day = ensureDay(date)
+    day.activityCount += 1
+    if (event.kind === 'exercise_attempt') day.attempts += 1
+    else day.lessonsCompleted += 1
+    day.events.push(event)
+  }
+
+  for (let index = 0; index < attempts.length; index += 1) {
+    const attempt = attempts[index]
+    const exercise = exercisesById[attempt.exercise_id]
+    const lesson = exercise ? lessonsById[exercise.lesson_id] : undefined
+    if (!lesson || lesson.language_code !== languageCode) continue
+    addEvent({
+      id: `attempt-${attempt.exercise_id}-${index}`,
+      kind: 'exercise_attempt',
+      title: exercise.prompt,
+      timestamp: attempt.created_at,
+      isCorrect: attempt.is_correct,
+    })
+  }
+
+  for (const progress of lessonProgress) {
+    if (!progress.completed || !progress.completed_at) continue
+    const lesson = lessonsById[progress.lesson_id]
+    if (!lesson || lesson.language_code !== languageCode) continue
+    addEvent({
+      id: `lesson-${progress.lesson_id}`,
+      kind: 'lesson_completed',
+      title: lesson.title,
+      timestamp: progress.completed_at,
+    })
+  }
+
+  const days: ActivityCalendarDay[] = []
+  for (let offset = 0; offset < 26 * 7; offset += 1) {
+    const date = shiftDateKey(startDate, offset)
+    if (date > endDate) break
+    const day = dayMap.get(date) ?? { date, activityCount: 0, attempts: 0, lessonsCompleted: 0, events: [] }
+    day.events.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
+    days.push(day)
+  }
+
+  return {
+    days,
+    activeDays: days.filter((day) => day.activityCount > 0).length,
+    totalActivities: days.reduce((total, day) => total + day.activityCount, 0),
+    startDate,
+    endDate,
+  }
+}
