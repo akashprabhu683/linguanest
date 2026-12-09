@@ -6,6 +6,7 @@ import { useToast } from './ToastProvider'
 import { AdminVocabulary } from './AdminVocabulary'
 import { CurriculumQualityDashboard } from './CurriculumQualityDashboard'
 import { AdminTeachingContentEditor } from './AdminTeachingContentEditor'
+import { LessonPreview } from './LessonPreview'
 import type { TeachingSection } from './LessonContentRenderer'
 import { auditLessonQuality } from '../lib/curriculumQuality'
 import type { LessonAuditResult } from '../lib/curriculumQuality'
@@ -77,6 +78,7 @@ export function AdminDashboard() {
   const [languages, setLanguages] = useState<Language[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [draft, setDraft] = useState<Lesson | null>(null)
+  const [showLessonPreview, setShowLessonPreview] = useState(false)
   const [auditBaseline, setAuditBaseline] = useState<LessonAuditResult | null>(null)
   const [lastAuditComparison, setLastAuditComparison] = useState<{ before: LessonAuditResult; after: LessonAuditResult } | null>(null)
   const [filterLanguage, setFilterLanguage] = useState('all')
@@ -267,7 +269,7 @@ export function AdminDashboard() {
         <div className="mt-6 flex flex-wrap gap-3">
           <span className="border border-white/25 bg-white/10 px-4 py-2 font-mono text-sm font-bold">{lessons.length} lessons</span>
           <span className="border border-[#1E1B4B] bg-[#F0E100] px-4 py-2 font-mono text-sm font-extrabold text-[#1E1B4B]">{lessons.filter((lesson) => lesson.is_published).length} published</span>
-          {activeSection === 'lessons' && <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setFieldErrors({}); setMessage('') }} className="ln-primary-action inline-flex items-center gap-2 px-4 py-2 text-sm font-extrabold uppercase tracking-wider"><Plus size={17} /> New lesson</button>}
+          {activeSection === 'lessons' && <button onClick={() => { const next = blankLesson(); next.sort_order = nextLessonOrder(next.language_code, next.category_code); setDraft(next); setShowLessonPreview(false); setFieldErrors({}); setMessage('') }} className="ln-primary-action inline-flex items-center gap-2 px-4 py-2 text-sm font-extrabold uppercase tracking-wider"><Plus size={17} /> New lesson</button>}
         </div>
       </div>
 
@@ -279,7 +281,7 @@ export function AdminDashboard() {
         <div className="space-y-6 border-2 border-[#1E1B4B] bg-white p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D4CCF7] pb-4">
             <div><p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">{draft.id ? 'Edit lesson' : 'Create lesson'}</p><h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">{draft.title || 'New lesson'}</h2></div>
-            <button onClick={() => setDraft(null)} className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F5F3FF]"><ArrowLeft size={16} /> Back to lessons</button>
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setShowLessonPreview((value) => !value)} className="border-2 border-[#834DFB] bg-[#F5F3FF] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]">{showLessonPreview ? "Hide preview" : "Preview lesson"}</button><button onClick={() => setDraft(null)} className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F5F3FF]"><ArrowLeft size={16} /> Back to lessons</button></div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm font-bold text-[#1E1B4B]">Language<div className="mt-2"><CustomSelect value={draft.language_code} onChange={(value) => { updateDraft('language_code', value); updateDraft('sort_order', nextLessonOrder(value, draft.category_code, draft.id)) }} options={languages.map(item => ({ value: item.code, label: item.name + ' · ' + item.native_name }))} /></div></label>
@@ -292,6 +294,21 @@ export function AdminDashboard() {
             <label className="text-sm font-bold text-[#1E1B4B]">Lesson order<input id="lesson-order" type="number" min={1} max={32767} value={draft.sort_order} onChange={(e) => updateDraft('sort_order', Number(e.target.value))} aria-invalid={!!fieldErrors.sort_order} className={`mt-2 w-full border-2 p-3 ${fieldErrors.sort_order ? 'border-[#DC2626]' : 'border-[#1E1B4B]'}`} />{fieldError('sort_order')}</label>
           </div>
 
+          {showLessonPreview && (
+            <LessonPreview
+              title={draft.title}
+              summary={draft.summary}
+              languageCode={draft.language_code}
+              level={draft.level}
+              sections={(Array.isArray(draft.content.sections) ? draft.content.sections : []) as TeachingSection[]}
+              exercises={draft.exercises.map((exercise) => ({
+                exercise_type: exercise.exercise_type,
+                prompt: exercise.prompt,
+                options: exercise.options,
+                hasAnswerKey: Boolean(exercise.expected_answer.trim()),
+              }))}
+            />
+          )}
           <section id="lesson-content" className="space-y-3" aria-invalid={!!fieldErrors.content}>
             <div><h3 className="font-display text-xl font-semibold text-[#1E1B4B]">Teaching content</h3><p className="mt-1 text-sm text-[#4C477A]">Build the explanation learners study before attempting exercises. Add rules, vocabulary, examples, tables, guided steps and common mistakes.</p></div>
             <AdminTeachingContentEditor
@@ -341,7 +358,7 @@ export function AdminDashboard() {
             if (found) {
               setAuditBaseline(auditLessonQuality(found))
               setLastAuditComparison(null)
-              setDraft(structuredClone(found))
+              setDraft(structuredClone(found)); setShowLessonPreview(false)
               setFieldErrors({})
               setMessage('')
             }
