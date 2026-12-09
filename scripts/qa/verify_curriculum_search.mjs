@@ -25,7 +25,7 @@ assert.equal(curriculumSearchMatches('ＡＢＣ', ['ABC sounds']), true, 'Search
 assert.match(component, /Search curriculum lessons and modules/)
 assert.match(component, /filterCurriculumLessons/)
 assert.match(component, /curriculumSearchMatches/)
-assert.match(component, /searchResultCount === 1 ? 'lesson' : 'lessons'/)
+assert.ok(component.includes("searchResultCount === 1 ? 'lesson' : 'lessons'"))
 assert.match(component, /No lessons found/)
 assert.match(component, /Clear curriculum search/)
 
