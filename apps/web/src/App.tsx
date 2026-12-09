@@ -303,7 +303,10 @@ export default function App() {
         setRoleVerifiedUserId(userId ?? null)
       }
       } catch {
-        if (!cancelled) showError('We couldn’t load your learning space. Check your connection and refresh the page.', 'language-picker', 'Learning space')
+        if (!cancelled) {
+          showError('We couldn’t load your learning space. Check your connection and sign in again.', 'language-picker', 'Learning space')
+          await supabase!.auth.signOut()
+        }
       } finally {
         if (!cancelled) setLoadingLearning(false)
       }
@@ -512,7 +515,9 @@ export default function App() {
               ].map(([label, href]) => (
                 <a key={href} href={href} onClick={() => setLandingMenuOpen(false)} className="border border-transparent px-4 py-3 text-sm font-bold text-[#1E1B4B] transition hover:border-[#D4CCF7] hover:bg-[#F5F3FF] hover:text-[#834DFB]">{label}</a>
               ))}
-              <button type="button" onClick={() => openAuth('signup')} className="ln-primary-action mt-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Get started <ArrowRight size={16} className="ml-1 inline" /></button>
+              <button type="button" onClick={() => openAuth('signin', 'student')} className="border border-[#1E1B4B] px-4 py-3 text-left text-sm font-bold text-[#1E1B4B]">Student sign in</button>
+              <button type="button" onClick={() => openAuth('signin', 'admin')} className="border border-[#1E1B4B] px-4 py-3 text-left text-sm font-bold text-[#1E1B4B]">Administrator sign in</button>
+              <button type="button" onClick={() => openAuth('signup', 'student')} className="ln-primary-action mt-2 px-5 py-3 text-sm font-extrabold uppercase tracking-wider">Student registration <ArrowRight size={16} className="ml-1 inline" /></button>
             </div>
           </nav>
         )}
@@ -545,7 +550,7 @@ export default function App() {
               <form id="auth-form" tabIndex={-1} onSubmit={(event) => void requestPasswordReset(event)} className="space-y-4">
                 <label className="block text-sm font-bold text-[#1E1B4B]">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="you@example.com" /></label>
                 {message && <p role="status" className="border border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-semibold text-[#1E1B4B]">{message}</p>}
-                <button disabled={busy} className="ln-primary-action flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : 'Send reset link'} <ArrowRight size={18} /></button>
+                <button disabled={busy || !supabase} className="ln-primary-action flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : 'Send reset link'} <ArrowRight size={18} /></button>
                 <button type="button" className="w-full text-center text-sm font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => { setForgotPassword(false); setMessage('') }}>Back to sign in</button>
               </form>
             ) : (
@@ -562,7 +567,7 @@ export default function App() {
                   <label className="block text-sm font-bold text-[#1E1B4B]">Password<input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="At least 8 characters" /></label>
                   {mode === 'signin' && <button type="button" className="text-sm font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => { setForgotPassword(true); setMessage('') }}>Forgot password?</button>}
                   {message && <p role="status" className="border border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-semibold text-[#1E1B4B]">{message}</p>}
-                  <button disabled={busy} className="ln-primary-action flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
+                  <button disabled={busy || !supabase} className="ln-primary-action flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
                 </form>
                 {authAudience === 'student' ? <p className="mt-6 text-center text-sm text-[#4C477A]">{mode === 'signup' ? 'Already have a student account?' : 'New to LinguaNest?'} <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => openAuth(mode === 'signup' ? 'signin' : 'signup', 'student')}>{mode === 'signup' ? 'Student sign in' : 'Create a student account'}</button></p> : <p className="mt-6 text-center text-sm text-[#4C477A]">Administrator access is restricted to the authorized account. <button className="font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => openAuth('signin', 'student')}>Student sign in</button></p>}
               </>
