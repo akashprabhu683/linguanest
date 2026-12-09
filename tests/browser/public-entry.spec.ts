@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test'
+
+test.describe('public learner entry points', () => {
+  test('landing page renders and its primary action opens account creation', async ({ page }) => {
+    await page.goto('/')
+
+    await expect(page.getByRole('heading', { name: /learn a language\./i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /start learning/i })).toBeVisible()
+
+    await page.getByRole('button', { name: /start learning/i }).click()
+
+    await expect(page.getByRole('heading', { name: /create your account/i })).toBeVisible()
+    await expect(page.getByLabel(/display name/i)).toBeVisible()
+    await expect(page.getByLabel(/email address/i)).toBeVisible()
+    await expect(page.getByLabel(/^password$/i)).toBeVisible()
+  })
+
+  test('sign-in deep link renders the sign-in form without contacting an auth service', async ({ page }) => {
+    await page.goto('/?auth=signin')
+
+    await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
+    await expect(page.getByLabel(/email address/i)).toBeVisible()
+    await expect(page.getByLabel(/^password$/i)).toBeVisible()
+    await expect(page.getByRole('button', { name: /^sign in/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /forgot password/i })).toBeVisible()
+  })
+
+  test('landing page remains usable at the mobile viewport', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Mobile viewport coverage runs in the mobile Chromium project')
+
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: /learn a language\./i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /start learning/i })).toBeVisible()
+
+    const documentWidth = await page.locator('body').evaluate(element => element.scrollWidth)
+    const viewportWidth = page.viewportSize()?.width ?? 0
+    expect(documentWidth).toBeLessThanOrEqual(viewportWidth)
+  })
+})
