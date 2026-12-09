@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   ArrowRightIcon as ArrowRight,
@@ -86,12 +86,29 @@ const tileIcons: Record<PageKey, typeof BookOpenText> = {
 }
 
 export function LearnerWorkspace(props: Props) {
-  const [page, setPage] = useState<PageKey>('dashboard')
+  const validPages = new Set<PageKey>(['dashboard', 'learning-paths', 'curriculum', 'tests', 'vocabulary', 'review', 'analytics', 'insights', 'rewards', 'reports', 'languages', 'account'])
+  const [page, setPage] = useState<PageKey>(() => {
+    const requested = new URLSearchParams(window.location.search).get('page') as PageKey | null
+    return requested && validPages.has(requested) ? requested : 'dashboard'
+  })
   const currentPage = pages.find(item => item.id === page)
+
+  useEffect(() => {
+    const syncPageFromHistory = () => {
+      const requested = new URLSearchParams(window.location.search).get('page') as PageKey | null
+      setPage(requested && validPages.has(requested) ? requested : 'dashboard')
+    }
+    window.addEventListener('popstate', syncPageFromHistory)
+    return () => window.removeEventListener('popstate', syncPageFromHistory)
+  }, [])
   const activeCourse = page === 'dashboard' ? 'Your learning space' : currentPage?.title ?? 'Your learning space'
 
   function navigate(next: PageKey) {
     setPage(next)
+    const url = new URL(window.location.href)
+    if (next === 'dashboard') url.searchParams.delete('page')
+    else url.searchParams.set('page', next)
+    window.history.pushState({}, '', url)
     props.onNavOpenChange(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
