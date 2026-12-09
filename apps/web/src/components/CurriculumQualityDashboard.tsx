@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { CurriculumImprovementQueue } from './CurriculumImprovementQueue'
 import {
   CheckCircleIcon as CheckCircle,
   MagnifyingGlassIcon as MagnifyingGlass,
@@ -27,10 +28,12 @@ export function CurriculumQualityDashboard({
   lessons,
   loading,
   onEditLesson,
+  onRefresh,
 }: {
   lessons: AuditLessonInput[]
   loading: boolean
   onEditLesson: (lessonId: string) => void
+  onRefresh: () => void
 }) {
   const [filterLanguage, setFilterLanguage] = useState('all')
   const [filterLevel, setFilterLevel] = useState('all')
@@ -109,6 +112,8 @@ export function CurriculumQualityDashboard({
           </div>
         </div>
       )}
+
+      <CurriculumImprovementQueue audits={audits} onEditLesson={onEditLesson} onRefresh={onRefresh} />
 
       {/* 10-Language Coverage Table */}
       <div>

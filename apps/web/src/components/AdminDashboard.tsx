@@ -323,6 +323,7 @@ export function AdminDashboard() {
       {!draft && (
         <CurriculumQualityDashboard
           lessons={lessons}
+          onRefresh={() => { void loadContent() }}
           loading={loading}
           onEditLesson={(lessonId) => {
             const found = lessons.find((l) => l.id === lessonId || l.title === lessonId)
