@@ -3,7 +3,7 @@ import { LessonContentRenderer, type TeachingSection } from './LessonContentRend
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, BookOpenTextIcon as BookOpenText, CheckCircleIcon as CheckCircle, HeadphonesIcon as Headphones,
-  KeyboardIcon, PlayIcon as Play, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target,
+  KeyboardIcon, MagnifyingGlassIcon as MagnifyingGlass, PlayIcon as Play, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target, XIcon as X,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
@@ -13,6 +13,7 @@ import { LessonIntroCard } from './LessonIntroCard'
 import { LessonCompletionPanel } from './LessonCompletionPanel'
 import { LessonIssueReport } from './LessonIssueReport'
 import { buildCompletionSummary, buildLessonIntro, selectNextLesson, type ExerciseAttemptSummary } from '../lib/lessonExperience'
+import { curriculumSearchMatches, filterCurriculumLessons } from '../lib/curriculumSearch'
 
 type Category = { code: string; name: string; description: string; sort_order: number }
 type LessonContent = { sections?: TeachingSection[] }
@@ -111,6 +112,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
   const [selectedLevel, setSelectedLevel] = useState(preferredLevel)
+  const [lessonSearch, setLessonSearch] = useState('')
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [lessonStartedAt, setLessonStartedAt] = useState<number | null>(null)
   const [attemptCount, setAttemptCount] = useState(0)
@@ -174,6 +176,24 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     }
     return grouped
   }, [visibleLessons])
+
+  const normalizedSearch = lessonSearch.trim()
+  const searchResultsByCategory = useMemo(() => {
+    const results: Record<string, Lesson[]> = {}
+    for (const category of categories) {
+      const categoryLessons = lessonsByCategory[category.code] ?? []
+      const categoryMatches = curriculumSearchMatches(normalizedSearch, [category.name, category.description])
+      const matches = !normalizedSearch
+        ? categoryLessons
+        : categoryMatches
+          ? categoryLessons
+          : filterCurriculumLessons(categoryLessons, normalizedSearch)
+      if (matches.length) results[category.code] = matches
+    }
+    return results
+  }, [categories, lessonsByCategory, normalizedSearch])
+  const searchableCategories = categories.filter(category => (searchResultsByCategory[category.code]?.length ?? 0) > 0)
+  const searchResultCount = searchableCategories.reduce((total, category) => total + (searchResultsByCategory[category.code]?.length ?? 0), 0)
 
   async function openLesson(lesson: Lesson) {
     if (!supabase) return
@@ -600,37 +620,61 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         <div className="mt-5 border-2 border-dashed border-[#834DFB] bg-white p-7 text-sm leading-6 text-[#4C477A]">No published lessons are available at this level yet. Choose another level or check back when more lessons are added.</div>
       ) : (
         <>
-        <div className="mt-5 border-2 border-[#1E1B4B] bg-white p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#834DFB]">Your learning route</p><p className="mt-1 text-sm font-bold text-[#1E1B4B]">Move through each category checkpoint</p></div><span className="font-mono text-xs font-bold text-[#1E1B4B]">{categories.filter(category => { const items = visibleLessons.filter(lesson => lesson.category_code === category.code); return items.length > 0 && items.every(lesson => progress[lesson.id]?.status === 'completed') }).length} / {categories.length} categories complete</span></div>
-          <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-            {categories.map((category, index) => {
-              const categoryLessons = visibleLessons.filter(lesson => lesson.category_code === category.code)
-              const completed = categoryLessons.length > 0 && categoryLessons.every(lesson => progress[lesson.id]?.status === 'completed')
-              const current = category.code === activeCategoryCode
-              const doneCount = categoryLessons.filter(lesson => progress[lesson.id]?.status === 'completed').length
-              return <a key={category.code} href={`#category-${category.code}`} className={`min-w-[112px] flex-1 border-2 px-3 py-3 text-center transition ${current ? 'border-[#1E1B4B] bg-[#F0E100]' : completed ? 'border-[#1E1B4B] bg-[#EDE9FE]' : 'border-[#D4CCF7] bg-[#F9F8FF] hover:border-[#834DFB]'}`}><span className={`mx-auto grid size-7 place-items-center text-xs font-extrabold ${completed ? 'bg-[#834DFB] text-white' : current ? 'bg-[#1E1B4B] text-[#F0E100]' : 'border border-[#D4CCF7] bg-white text-[#4C477A]'}`}>{completed ? <CheckCircle size={15} weight="fill" /> : index + 1}</span><span className="mt-2 block truncate text-xs font-extrabold text-[#1E1B4B]">{category.name}</span><span className="mt-1 block font-mono text-[10px] font-bold text-[#4C477A]">{doneCount}/{categoryLessons.length}</span></a>
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label className="flex min-w-0 flex-1 items-center gap-3 border-2 border-[#1E1B4B] bg-white px-4 py-3">
+            <MagnifyingGlass size={19} className="shrink-0 text-[#834DFB]" />
+            <input
+              value={lessonSearch}
+              onChange={event => setLessonSearch(event.target.value)}
+              placeholder="Find a lesson or category…"
+              aria-label="Search learning path lessons and categories"
+              className="min-w-0 flex-1 bg-transparent text-sm text-[#1E1B4B] outline-none placeholder:text-[#777293]"
+            />
+            {lessonSearch && <button type="button" onClick={() => setLessonSearch('')} aria-label="Clear learning path search" className="grid size-7 shrink-0 place-items-center text-[#834DFB] hover:bg-[#F5F3FF]"><X size={16}/></button>}
+          </label>
+          {normalizedSearch && <p role="status" aria-live="polite" className="text-xs font-bold text-[#4C477A]">{searchResultCount} matching {searchResultCount === 1 ? 'lesson' : 'lessons'}</p>}
+        </div>
+        {normalizedSearch && searchResultCount === 0 ? (
+          <div className="mt-5 border-2 border-dashed border-[#D4CCF7] bg-white px-5 py-10 text-center">
+            <h3 className="font-display text-lg font-semibold text-[#1E1B4B]">No lessons found</h3>
+            <p className="mt-2 text-sm text-[#4C477A]">Try another lesson title, summary, or category keyword.</p>
+            <button type="button" onClick={() => setLessonSearch('')} className="mt-4 border-2 border-[#1E1B4B] bg-[#F0E100] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]">Clear search</button>
+          </div>
+        ) : (
+          <>
+          {!normalizedSearch && <div className="mt-5 border-2 border-[#1E1B4B] bg-white p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#834DFB]">Your learning route</p><p className="mt-1 text-sm font-bold text-[#1E1B4B]">Move through each category checkpoint</p></div><span className="font-mono text-xs font-bold text-[#1E1B4B]">{categories.filter(category => { const items = visibleLessons.filter(lesson => lesson.category_code === category.code); return items.length > 0 && items.every(lesson => progress[lesson.id]?.status === 'completed') }).length} / {categories.length} categories complete</span></div>
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+              {categories.map((category, index) => {
+                const categoryLessons = lessonsByCategory[category.code] ?? []
+                const completed = categoryLessons.length > 0 && categoryLessons.every(lesson => progress[lesson.id]?.status === 'completed')
+                const current = category.code === activeCategoryCode
+                const doneCount = categoryLessons.filter(lesson => progress[lesson.id]?.status === 'completed').length
+                return <a key={category.code} href={`#category-${category.code}`} className={`min-w-[112px] flex-1 border-2 px-3 py-3 text-center transition ${current ? 'border-[#1E1B4B] bg-[#F0E100]' : completed ? 'border-[#1E1B4B] bg-[#EDE9FE]' : 'border-[#D4CCF7] bg-[#F9F8FF] hover:border-[#834DFB]'}`}><span className={`mx-auto grid size-7 place-items-center text-xs font-extrabold ${completed ? 'bg-[#834DFB] text-white' : current ? 'bg-[#1E1B4B] text-[#F0E100]' : 'border border-[#D4CCF7] bg-white text-[#4C477A]'}`}>{completed ? <CheckCircle size={15} weight="fill" /> : index + 1}</span><span className="mt-2 block truncate text-xs font-extrabold text-[#1E1B4B]">{category.name}</span><span className="mt-1 block font-mono text-[10px] font-bold text-[#4C477A]">{doneCount}/{categoryLessons.length}</span></a>
+              })}
+            </div>
+          </div>}
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {searchableCategories.map((category) => {
+              const categoryLessons = searchResultsByCategory[category.code] ?? []
+              const Icon = categoryIcons[categories.findIndex(item => item.code === category.code) % categoryIcons.length]
+              return (
+                <article id={`category-${category.code}`} key={category.code} className={`scroll-mt-28 border-2 bg-white p-5 transition ${category.code === activeCategoryCode ? 'border-[#1E1B4B] shadow-[6px_6px_0_0_#834DFB]' : 'border-[#1E1B4B]'}`}>
+                  <div className="flex items-center justify-between"><span className="grid size-11 place-items-center border-2 border-[#1E1B4B] bg-[#F5F3FF] text-[#834DFB]"><Icon size={23} /></span><span className="font-mono text-xs font-bold text-[#4C477A]">{categoryLessons.length} {categoryLessons.length === 1 ? 'lesson' : 'lessons'}</span></div>
+                  <h3 className="font-display mt-4 text-lg font-semibold text-[#1E1B4B]">{category.name}</h3>
+                  <p className="mt-2 min-h-12 text-sm leading-6 text-[#4C477A]">{category.description}</p>
+                  <div className="mt-4 border-t border-[#D4CCF7] pt-3">
+                    {categoryLessons.map((lesson) => {
+                      const itemProgress = progress[lesson.id]
+                      return <button key={lesson.id} onClick={() => void openLesson(lesson)} disabled={busy} className="flex w-full items-center justify-between gap-3 px-2 py-3 text-left transition hover:bg-[#F5F3FF] disabled:opacity-50"><span><span className="block text-sm font-bold text-[#1E1B4B]">{lesson.title}</span><span className="mt-1 block text-xs text-[#4C477A]">{lesson.estimated_minutes} min · {lesson.level}</span></span>{itemProgress?.status === 'completed' ? <CheckCircle size={20} weight="fill" className="shrink-0 text-[#834DFB]" /> : <ArrowRight size={18} className="shrink-0 text-[#4C477A]" />}</button>
+                    })}
+                  </div>
+                </article>
+              )
             })}
           </div>
-        </div>
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {categories.map((category, index) => {
-            const categoryLessons = lessonsByCategory[category.code] ?? []
-            const Icon = categoryIcons[index % categoryIcons.length]
-            return (
-              <article id={`category-${category.code}`} key={category.code} className={`scroll-mt-28 border-2 bg-white p-5 transition ${category.code === activeCategoryCode ? 'border-[#1E1B4B] shadow-[6px_6px_0_0_#834DFB]' : 'border-[#1E1B4B]'}`}>
-                <div className="flex items-center justify-between"><span className="grid size-11 place-items-center border-2 border-[#1E1B4B] bg-[#F5F3FF] text-[#834DFB]"><Icon size={23} /></span><span className="font-mono text-xs font-bold text-[#4C477A]">{categoryLessons.length} {categoryLessons.length === 1 ? 'lesson' : 'lessons'}</span></div>
-                <h3 className="font-display mt-4 text-lg font-semibold text-[#1E1B4B]">{category.name}</h3>
-                <p className="mt-2 min-h-12 text-sm leading-6 text-[#4C477A]">{category.description}</p>
-                <div className="mt-4 border-t border-[#D4CCF7] pt-3">
-                  {categoryLessons.length ? categoryLessons.map((lesson) => {
-                    const itemProgress = progress[lesson.id]
-                    return <button key={lesson.id} onClick={() => void openLesson(lesson)} disabled={busy} className="flex w-full items-center justify-between gap-3 px-2 py-3 text-left transition hover:bg-[#F5F3FF] disabled:opacity-50"><span><span className="block text-sm font-bold text-[#1E1B4B]">{lesson.title}</span><span className="mt-1 block text-xs text-[#4C477A]">{lesson.estimated_minutes} min · {lesson.level}</span></span>{itemProgress?.status === 'completed' ? <CheckCircle size={20} weight="fill" className="shrink-0 text-[#834DFB]" /> : <ArrowRight size={18} className="shrink-0 text-[#4C477A]" />}</button>
-                  }) : <p className="px-2 py-3 text-xs text-[#4C477A]">More lessons coming soon</p>}
-                </div>
-              </article>
-            )
-          })}
-        </div>
+          </>
+        )}
         </>
       )}
     </section>
