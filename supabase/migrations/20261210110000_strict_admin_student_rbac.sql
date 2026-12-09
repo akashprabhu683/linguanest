@@ -21,7 +21,7 @@ alter table public.profiles
   add constraint profiles_age_range
     check (age is null or age between 5 and 120),
   add constraint profiles_mobile_e164
-    check (mobile_number is null or mobile_number ~ E'^\\\\+[1-9][0-9]{7,14}$');
+    check (mobile_number is null or mobile_number ~ E'^\\+[1-9][0-9]{7,14}$');
 
 -- Prevent ambiguous multi-role accounts.
 create unique index if not exists user_roles_one_role_per_user
@@ -45,7 +45,7 @@ begin
   end if;
 
   v_mobile := nullif(btrim(new.raw_user_meta_data ->> 'mobile_number'), '');
-  if v_mobile is not null and v_mobile !~ E'^\\\\+[1-9][0-9]{7,14}$' then
+  if v_mobile is not null and v_mobile !~ E'^\\+[1-9][0-9]{7,14}$' then
     v_mobile := null;
   end if;
 
