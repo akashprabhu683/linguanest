@@ -148,15 +148,42 @@ export default function App() {
           .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
         if (!sections.length) return
 
-        const activationLine = Math.max(150, window.innerHeight * 0.28)
-        let current = sections[0]
-        for (const section of sections) {
-          if (section.getBoundingClientRect().top <= activationLine) current = section
+        const activationLine = Math.min(window.innerHeight - 1, Math.max(150, window.innerHeight * 0.28))
+        let current: HTMLElement | undefined
+
+        // Prefer the section actually underneath the scroll-spy line. This also
+        // handles nested content inside LearningHub instead of relying only on
+        // section start positions.
+        const contentXs = window.innerWidth >= 1024
+          ? [0.56, 0.68, 0.82].map(ratio => Math.min(window.innerWidth - 1, window.innerWidth * ratio))
+          : [0.5, 0.82].map(ratio => Math.min(window.innerWidth - 1, window.innerWidth * ratio))
+        for (const x of contentXs) {
+          for (const target of document.elementsFromPoint(x, activationLine)) {
+            let node = target instanceof HTMLElement ? target : target.parentElement
+            while (node && node !== document.body) {
+              if (sectionIds.includes(node.id)) {
+                current = node
+                break
+              }
+              node = node.parentElement
+            }
+            if (current) break
+          }
+          if (current) break
+        }
+
+        // Fall back to the latest section whose top has crossed the activation
+        // line when the line happens to land in a gap between sections.
+        if (!current) {
+          current = sections[0]
+          for (const section of sections) {
+            if (section.getBoundingClientRect().top <= activationLine) current = section
+          }
         }
 
         const atPageEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 12
         if (atPageEnd) current = sections[sections.length - 1]
-        setActiveSection(previous => previous === current.id ? previous : current.id)
+        setActiveSection(previous => previous === current!.id ? previous : current!.id)
       })
     }
 
@@ -164,8 +191,16 @@ export default function App() {
     window.addEventListener('scroll', updateActiveSection, { passive: true })
     window.addEventListener('resize', updateActiveSection)
     window.addEventListener('hashchange', updateActiveSection)
+
+    // Sections such as Learning paths may appear after their data finishes
+    // loading. Re-run the scroll spy when React inserts or replaces them.
+    const contentObserver = new MutationObserver(updateActiveSection)
+    const mainContent = document.querySelector('main')
+    if (mainContent) contentObserver.observe(mainContent, { childList: true, subtree: true })
+
     return () => {
       if (frame) window.cancelAnimationFrame(frame)
+      contentObserver.disconnect()
       window.removeEventListener('scroll', updateActiveSection)
       window.removeEventListener('resize', updateActiveSection)
       window.removeEventListener('hashchange', updateActiveSection)
