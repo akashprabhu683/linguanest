@@ -3,11 +3,12 @@ import { LessonContentRenderer, type TeachingSection } from './LessonContentRend
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, BookOpenTextIcon as BookOpenText, CheckCircleIcon as CheckCircle, ClockIcon as Clock, HeadphonesIcon as Headphones,
-  PlayIcon as Play, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target,
+  KeyboardIcon, PlayIcon as Play, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 import { speakText } from '../lib/speech'
+import { OnScreenKeyboard } from './OnScreenKeyboard'
 
 type Category = { code: string; name: string; description: string; sort_order: number }
 type LessonContent = { sections?: TeachingSection[] }
@@ -106,6 +107,8 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
   const [selectedLevel, setSelectedLevel] = useState(preferredLevel)
+  const [showKeyboard, setShowKeyboard] = useState(false)
+  const fillBlankInputRef = useRef<HTMLInputElement | null>(null)
   const lessonRequestId = useRef(0)
 
   useEffect(() => { setSelectedLevel(preferredLevel) }, [preferredLevel])
@@ -430,13 +433,27 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                 ))}
               </div>
             ) : (
-              <input
-                value={answer}
-                onChange={(event) => setAnswer(event.target.value)}
-                placeholder="Type your answer"
-                disabled={Boolean(feedback?.is_correct) || busy}
-                className="mt-4 w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-[#1E1B4B] outline-none focus:border-[#834DFB]"
-              />
+              <div className="mt-4 space-y-2">
+                <input
+                  ref={fillBlankInputRef}
+                  value={answer}
+                  onChange={(event) => setAnswer(event.target.value)}
+                  placeholder="Type your answer"
+                  disabled={Boolean(feedback?.is_correct) || busy}
+                  className="w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-[#1E1B4B] outline-none focus:border-[#834DFB]"
+                />
+                <button type="button" onClick={() => setShowKeyboard((open) => !open)} className="hidden items-center gap-2 border-2 border-[#1E1B4B] bg-white px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#ECE8FF] md:inline-flex">
+                  <KeyboardIcon size={16} /> {showKeyboard ? 'Hide keyboard' : 'Show keyboard'}
+                </button>
+                <OnScreenKeyboard
+                  languageCode={selectedLesson.language_code}
+                  open={showKeyboard && !feedback?.lesson_completed}
+                  onClose={() => setShowKeyboard(false)}
+                  value={answer}
+                  onChangeValue={setAnswer}
+                  targetInputRef={fillBlankInputRef}
+                />
+              </div>
             )}
 
             {exercise.exercise_type === 'listening' && (
