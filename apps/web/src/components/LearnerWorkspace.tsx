@@ -8,7 +8,6 @@ import {
   CompassIcon as Compass,
   GlobeHemisphereWestIcon as Globe,
   GraduationCapIcon as GraduationCap,
-  ListIcon as List,
   SparkleIcon as Sparkle,
   TargetIcon as Target,
   TrophyIcon as Trophy,
@@ -40,7 +39,6 @@ type Props = {
   activeLanguage: Language | null
   currentCourseCode: string
   currentCourseName: string
-  selectedCourseCode: string
   onSelectCourse: (code: string) => void
   showLanguagePicker: boolean
   onToggleLanguagePicker: () => void
@@ -140,7 +138,7 @@ export function LearnerWorkspace(props: Props) {
           </div>
           <div className="flex items-center gap-2">
             {page !== 'dashboard' && <button type="button" onClick={() => navigate('dashboard')} className="border-2 border-[#1E1B4B] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F0E100]">Back to Dashboard</button>}
-            <button type="button" onClick={() => props.onNavOpenChange(!props.navOpen)} aria-label={props.navOpen ? 'Close page navigation' : 'Open page navigation'} aria-expanded={props.navOpen} className="grid size-10 place-items-center border-2 border-[#1E1B4B] bg-white text-[#1E1B4B] lg:hidden"><List size={19} /></button>
+
           </div>
         </div>
 
