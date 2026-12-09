@@ -31,11 +31,14 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
   const goalRequestId = useRef(0)
   const previousSnapshotRef = useRef<{ summary: Summary; challenges: DailyChallenge[] } | null>(null)
   const [rewardSoundsEnabled, setRewardSoundsEnabled] = useState(() => {
-    try { return window.localStorage.getItem('linguanest:reward-sounds') === 'true' } catch { return false }
+    try {
+      const saved = window.localStorage.getItem('linguanest:reward-sounds-v2')
+      return saved === null ? true : saved === 'true'
+    } catch { return true }
   })
 
   useEffect(() => {
-    try { window.localStorage.setItem('linguanest:reward-sounds', String(rewardSoundsEnabled)) } catch {
+    try { window.localStorage.setItem('linguanest:reward-sounds-v2', String(rewardSoundsEnabled)) } catch {
       // Sound preference remains available for this session if storage is unavailable.
     }
   }, [rewardSoundsEnabled])

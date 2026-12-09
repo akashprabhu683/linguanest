@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 type ToastNotice = {
@@ -17,9 +17,35 @@ type ToastContextValue = {
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null)
+const REWARD_SOUND_KEY = 'linguanest:reward-sounds-v2'
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<ToastNotice | null>(null)
+  const audioContextRef = useRef<AudioContext | null>(null)
+
+  // Browsers block audio until a real user gesture. Create/resume the context
+  // during the first pointer or keyboard interaction, before reward events fire.
+  useEffect(() => {
+    const unlockAudio = () => {
+      try {
+        if (!audioContextRef.current) audioContextRef.current = new AudioContext()
+        if (audioContextRef.current.state === 'suspended') {
+          void audioContextRef.current.resume()
+        }
+        window.removeEventListener('pointerdown', unlockAudio)
+        window.removeEventListener('keydown', unlockAudio)
+      } catch {
+        // Audio remains optional when the browser does not support Web Audio.
+      }
+    }
+
+    window.addEventListener('pointerdown', unlockAudio)
+    window.addEventListener('keydown', unlockAudio)
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio)
+      window.removeEventListener('keydown', unlockAudio)
+    }
+  }, [])
 
   const showError = useCallback((message: string, targetId?: string, targetLabel?: string) => {
     setNotice({ id: Date.now(), message, targetId, targetLabel, title: 'Something needs your attention', variant: 'error' })
@@ -27,28 +53,34 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const playRewardSound = useCallback(() => {
     try {
-      if (window.localStorage.getItem('linguanest:reward-sounds') !== 'true') return
-      const AudioContextConstructor = window.AudioContext
-      if (!AudioContextConstructor) return
-      const audio = new AudioContextConstructor()
-      if (audio.state === 'suspended') void audio.resume()
-      const now = audio.currentTime
-      ;[660, 880].forEach((frequency, index) => {
-        const oscillator = audio.createOscillator()
-        const gain = audio.createGain()
-        oscillator.type = 'sine'
-        oscillator.frequency.value = frequency
-        gain.gain.setValueAtTime(0.0001, now + index * 0.12)
-        gain.gain.exponentialRampToValueAtTime(0.12, now + index * 0.12 + 0.025)
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.12 + 0.18)
-        oscillator.connect(gain)
-        gain.connect(audio.destination)
-        oscillator.start(now + index * 0.12)
-        oscillator.stop(now + index * 0.12 + 0.19)
-      })
-      window.setTimeout(() => { void audio.close() }, 600)
+      if (window.localStorage.getItem(REWARD_SOUND_KEY) !== 'true') return
+      const audio = audioContextRef.current
+      if (!audio) return
+
+      const play = () => {
+        const now = audio.currentTime
+        ;[660, 880].forEach((frequency, index) => {
+          const oscillator = audio.createOscillator()
+          const gain = audio.createGain()
+          oscillator.type = 'sine'
+          oscillator.frequency.value = frequency
+          gain.gain.setValueAtTime(0.0001, now + index * 0.12)
+          gain.gain.exponentialRampToValueAtTime(0.12, now + index * 0.12 + 0.025)
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.12 + 0.18)
+          oscillator.connect(gain)
+          gain.connect(audio.destination)
+          oscillator.start(now + index * 0.12)
+          oscillator.stop(now + index * 0.12 + 0.19)
+        })
+      }
+
+      if (audio.state === 'suspended') {
+        void audio.resume().then(play).catch(() => undefined)
+      } else {
+        play()
+      }
     } catch {
-      // Audio is optional; reward feedback must still work when sound is unavailable.
+      // Reward feedback must still work when audio is unavailable.
     }
   }, [])
 
@@ -86,7 +118,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ showError, showReward, showAchievement }}>
       {children}
       {notice && (
-        <div key={notice.id} className="fixed bottom-5 right-5 z-[100] w-[min(92vw,390px)]" role={notice.variant === 'error' ? 'alert' : 'status'} aria-live={notice.variant === 'error' ? 'assertive' : 'polite'}>
+        <div key={notice.id} className="fixed left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-[100] w-[min(92vw,460px)] -translate-x-1/2" role={notice.variant === 'error' ? 'alert' : 'status'} aria-live={notice.variant === 'error' ? 'assertive' : 'polite'}>
           <div className={`border-2 bg-white p-4 shadow-[6px_6px_0_0_#1E1B4B] ${notice.variant === 'error' ? 'border-[#DC2626]' : 'border-[#1E1B4B]'}`}>
             <div className="flex items-start gap-3">
               <span className={`grid size-8 shrink-0 place-items-center border text-sm font-extrabold ${notice.variant === 'error' ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]' : 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]'}`} aria-hidden="true">{notice.variant === 'error' ? '!' : notice.variant === 'achievement' ? '★' : '+'}</span>
