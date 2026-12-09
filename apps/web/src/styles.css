@@ -236,8 +236,8 @@ textarea:focus-visible {
   width: min(112vw, 1120px);
   height: auto;
   transform: translate(-50%, -50%);
-  opacity: .16;
-  filter: brightness(0) saturate(100%) invert(77%) sepia(18%) saturate(1124%) hue-rotate(213deg) brightness(101%) contrast(96%) blur(1px);
+  opacity: .24;
+  filter: saturate(.85) contrast(1.08) brightness(1.05);
   pointer-events: none;
 }
 
@@ -386,7 +386,7 @@ textarea:focus-visible {
 @media (max-width: 640px) {
   .ln-transition-content { width: 92vw; min-height: 58vh; padding-inline: .5rem; }
   .ln-transition-brand { top: 1.5rem; }
-  .ln-transition-map { width: 155vw; opacity: .14; }
+  .ln-transition-map { width: 145vw; opacity: .2; }
   .ln-transition-word { font-size: clamp(2rem, 11vw, 3.5rem); }
   .ln-transition-word-two { top: 25%; }
   .ln-transition-word-five { display: none; }
