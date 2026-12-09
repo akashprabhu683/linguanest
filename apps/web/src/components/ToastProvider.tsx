@@ -31,6 +31,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const AudioContextConstructor = window.AudioContext
       if (!AudioContextConstructor) return
       const audio = new AudioContextConstructor()
+      if (audio.state === 'suspended') void audio.resume()
       const now = audio.currentTime
       ;[660, 880].forEach((frequency, index) => {
         const oscillator = audio.createOscillator()
