@@ -21,7 +21,7 @@ type Summary = {
 }
 
 export function GamificationHub({ languageCode }: { languageCode: string }) {
-  const { showError } = useToast()
+  const { showError, showReward, showAchievement } = useToast()
   const [summary, setSummary] = useState<Summary | null>(null)
   const [challenges, setChallenges] = useState<DailyChallenge[]>([])
   const [challengeDate, setChallengeDate] = useState('')
@@ -29,8 +29,18 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
   const [savingGoal, setSavingGoal] = useState(false)
   const loadRequestId = useRef(0)
   const goalRequestId = useRef(0)
+  const previousSnapshotRef = useRef<{ summary: Summary; challenges: DailyChallenge[] } | null>(null)
+  const [rewardSoundsEnabled, setRewardSoundsEnabled] = useState(() => {
+    try { return window.localStorage.getItem('linguanest:reward-sounds') === 'true' } catch { return false }
+  })
 
-  const loadSummary = useCallback(async () => {
+  useEffect(() => {
+    try { window.localStorage.setItem('linguanest:reward-sounds', String(rewardSoundsEnabled)) } catch {
+      // Sound preference remains available for this session if storage is unavailable.
+    }
+  }, [rewardSoundsEnabled])
+
+  const loadSummary = useCallback(async (notify = false) => {
     const requestId = ++loadRequestId.current
     if (!supabase || !languageCode) {
       setSummary(null)
@@ -38,23 +48,54 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
       return
     }
     try {
-      const [summaryResult, challengeResult] = await Promise.all([
-        supabase.rpc('get_gamification_summary', { p_language_code: languageCode }),
-        supabase.rpc('get_daily_challenges', { p_language_code: languageCode }),
-      ])
+      const challengeResult = await supabase.rpc('get_daily_challenges', { p_language_code: languageCode })
+      const summaryResult = await supabase.rpc('get_gamification_summary', { p_language_code: languageCode })
       if (requestId !== loadRequestId.current) return
       if (summaryResult.error) {
         showError('We couldn’t load your rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
         setSummary(null)
       } else {
-        setSummary(summaryResult.data as unknown as Summary)
-      }
-      if (challengeResult.error) {
-        showError('We couldn’t load today’s challenges. Refresh the page and try again.', 'daily-challenges', 'Daily challenges')
-        setChallenges([])
-      } else {
-        const payload = challengeResult.data as { challenges?: DailyChallenge[]; challenge_date?: string }
-        setChallenges(payload?.challenges ?? [])
+        const nextSummary = summaryResult.data as unknown as Summary
+        const previous = previousSnapshotRef.current
+        const payload = challengeResult.error
+          ? { challenges: previous?.challenges ?? [], challenge_date: '' }
+          : challengeResult.data as { challenges?: DailyChallenge[]; challenge_date?: string }
+        const nextChallenges = payload?.challenges ?? []
+
+        if (notify && previous && previous.summary.language_code === nextSummary.language_code) {
+          const messages: string[] = []
+          const xpEarned = Math.max(0, nextSummary.total_xp - previous.summary.total_xp)
+          if (xpEarned > 0) messages.push(`+${xpEarned} XP earned`)
+          if (nextSummary.level > previous.summary.level) messages.push(`Level up: ${previous.summary.level} → ${nextSummary.level}`)
+          if (nextSummary.streak_days > previous.summary.streak_days && [3, 7, 14, 30, 60, 100].includes(nextSummary.streak_days)) {
+            messages.push(`${nextSummary.streak_days}-day learning streak`)
+          }
+          if (previous.summary.daily_goal_percent < 100 && nextSummary.daily_goal_percent >= 100) {
+            messages.push('Daily XP goal completed')
+          }
+          const unlocked = nextSummary.achievements.filter(item =>
+            item.unlocked && !previous.summary.achievements.some(old => old.code === item.code && old.unlocked),
+          )
+          if (unlocked.length) messages.push(`Achievement: ${unlocked.map(item => item.title).join(', ')}`)
+          const completedChallenges = nextChallenges.filter(item =>
+            item.completed && !previous.challenges.some(old => old.code === item.code && old.completed),
+          )
+          if (completedChallenges.length) messages.push(`Challenge completed: ${completedChallenges.map(item => item.title).join(', ')}`)
+
+          if (messages.length) {
+            if (unlocked.length) showAchievement(messages.join(' · '), unlocked.length === 1 ? unlocked[0].title : 'Achievements unlocked')
+            else showReward(messages.join(' · '), nextSummary.level > previous.summary.level ? 'Level up' : 'Learning rewards')
+          }
+        }
+
+        previousSnapshotRef.current = { summary: nextSummary, challenges: nextChallenges }
+        setSummary(nextSummary)
+        if (challengeResult.error) {
+          showError('We couldn’t load today’s challenges. Refresh the page and try again.', 'daily-challenges', 'Daily challenges')
+          setChallenges([])
+        } else {
+          setChallenges(nextChallenges)
+        }
         setChallengeDate(payload?.challenge_date ?? '')
       }
     } catch {
@@ -67,19 +108,20 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
     } finally {
       if (requestId === loadRequestId.current) setLoading(false)
     }
-  }, [languageCode, showError])
+  }, [languageCode, showError, showReward, showAchievement])
 
   useEffect(() => {
     let cancelled = false
     goalRequestId.current += 1
     setSavingGoal(false)
-    const refresh = async () => {
+    previousSnapshotRef.current = null
+    const refresh = async (notify = false) => {
       if (cancelled) return
       setLoading(true)
-      await loadSummary()
+      await loadSummary(notify)
     }
     void refresh()
-    const onActivity = () => { void refresh() }
+    const onActivity = () => { void refresh(true) }
     window.addEventListener('linguanest:activity-updated', onActivity)
     return () => {
       cancelled = true
@@ -125,6 +167,11 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
         <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Learning rewards</p>
         <h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Your learning achievements</h2>
         <p className="mt-1 text-sm text-[#4C477A]">Earn points through lessons, correct answers and vocabulary practice.</p>
+        <label className="mt-3 inline-flex cursor-pointer items-center gap-2 border border-[#D4CCF7] bg-white px-3 py-2 text-xs font-bold text-[#1E1B4B]">
+          <input type="checkbox" checked={rewardSoundsEnabled} onChange={event => setRewardSoundsEnabled(event.target.checked)} className="size-4 accent-[#834DFB]" />
+          Reward sounds
+          <span className="font-normal text-[#4C477A]">{rewardSoundsEnabled ? 'On' : 'Off'}</span>
+        </label>
       </div>
       {loading ? (
         <div className="border-2 border-[#1E1B4B] bg-white p-6 text-sm font-medium text-[#4C477A]">Loading your rewards…</div>
