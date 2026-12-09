@@ -7,6 +7,8 @@ import { AdminVocabulary } from './AdminVocabulary'
 import { CurriculumQualityDashboard } from './CurriculumQualityDashboard'
 import { AdminTeachingContentEditor } from './AdminTeachingContentEditor'
 import type { TeachingSection } from './LessonContentRenderer'
+import { auditLessonQuality } from '../lib/curriculumQuality'
+import type { LessonAuditResult } from '../lib/curriculumQuality'
 
 type Language = { code: string; name: string; native_name: string }
 type Category = { code: string; name: string }
