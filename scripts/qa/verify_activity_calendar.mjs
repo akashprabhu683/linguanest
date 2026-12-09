@@ -50,7 +50,7 @@ assert.equal(localDec9?.attempts, 1)
 assert.equal(localDec9?.lessonsCompleted, 1)
 assert.equal(localDec9?.activityCount, 2)
 assert.equal(localDec9?.events.length, 2)
-assert.equal(calendar.days.find(day => day.date === '2026-05-01')?.attempts, 0, 'Out-of-window activity should be excluded')
+assert.equal(calendar.days.find(day => day.date === '2026-05-01')?.attempts ?? 0, 0, 'Out-of-window activity should be excluded')
 
 const component = await readFile(path.join(root, 'apps/web/src/components/LearningInsights.tsx'), 'utf8')
 assert.match(component, /Learning activity calendar/)
