@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRightIcon as ArrowRight,
   CalendarCheckIcon as CalendarCheck,
+  CalendarBlankIcon as CalendarBlank,
   ChartBarIcon as ChartBar,
   ClockCounterClockwiseIcon as ClockCounterClockwise,
   CompassIcon as Compass,
@@ -11,6 +12,7 @@ import {
 import { supabase } from '../lib/supabase'
 import {
   analyzeExerciseStrengths,
+  buildActivityCalendar,
   buildLearningHistory,
   computeConsistencyMetrics,
   computeLanguageProgressSummary,
@@ -36,6 +38,7 @@ export function LearningInsights({
   const [exercisesById, setExercisesById] = useState<Record<string, InsightExerciseMeta>>({})
   const [learningVocabCount, setLearningVocabCount] = useState(0)
   const [historySearch, setHistorySearch] = useState('')
+  const [selectedActivityDate, setSelectedActivityDate] = useState<string | null>(null)
   const loadRequestId = useRef(0)
 
   const loadInsights = useCallback(async () => {
@@ -58,8 +61,9 @@ export function LearningInsights({
         supabase
           .from('lesson_attempts')
           .select('exercise_id, is_correct, created_at')
+          .gte('created_at', new Date(Date.now() - 183 * 24 * 60 * 60 * 1000).toISOString())
           .order('created_at', { ascending: false })
-          .limit(500),
+          .limit(2000),
         supabase
           .from('lesson_progress')
           .select('lesson_id, completed, completed_at'),
@@ -160,6 +164,19 @@ export function LearningInsights({
     [languageSummaries, languageCode],
   )
 
+  const activityCalendar = useMemo(() => buildActivityCalendar({
+    languageCode,
+    attempts,
+    lessonProgress,
+    exercisesById,
+    lessonsById,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  }), [languageCode, attempts, lessonProgress, exercisesById, lessonsById])
+
+  const selectedActivityDay = activityCalendar.days.find(day => day.date === selectedActivityDate)
+    ?? [...activityCalendar.days].reverse().find(day => day.activityCount > 0)
+    ?? activityCalendar.days[activityCalendar.days.length - 1]
+  const activityWeeks = Array.from({ length: 26 }, (_, index) => activityCalendar.days.slice(index * 7, index * 7 + 7))
   const strengths = useMemo(
     () => analyzeExerciseStrengths(attempts, exercisesById),
     [attempts, exercisesById],
@@ -204,6 +221,68 @@ export function LearningInsights({
         </div>
       ) : (
         <div className="mt-6 space-y-8">
+          <section aria-labelledby="activity-calendar-heading" className="border-t-2 border-[#D4CCF7] pt-7">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2.5"><CalendarBlank size={22} weight="bold" className="text-[#834DFB]" /><h3 id="activity-calendar-heading" className="font-display text-xl font-semibold text-[#1E1B4B]">Learning activity calendar</h3></div>
+                <p className="mt-1 text-sm text-[#4C477A]">A 26-week view of your recorded practice and completed lessons in {activeLanguageSummary?.languageName ?? languageCode.toUpperCase()}.</p>
+              </div>
+              <div className="flex gap-5 text-sm">
+                <div><p className="text-xs font-bold uppercase tracking-wider text-[#4C477A]">Active days</p><p className="mt-1 font-mono text-xl font-bold text-[#1E1B4B]">{activityCalendar.activeDays}</p></div>
+                <div><p className="text-xs font-bold uppercase tracking-wider text-[#4C477A]">Activities</p><p className="mt-1 font-mono text-xl font-bold text-[#1E1B4B]">{activityCalendar.totalActivities}</p></div>
+              </div>
+            </div>
+            <div className="mt-5 overflow-x-auto border-2 border-[#1E1B4B] bg-white p-4">
+              <div className="min-w-[660px]">
+                <div className="grid grid-cols-[24px_minmax(0,1fr)] gap-2">
+                  <div className="grid grid-rows-7 gap-1 pt-5 text-[10px] font-semibold text-[#4C477A]">
+                    <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+                  </div>
+                  <div>
+                    <div className="grid grid-cols-[repeat(26,minmax(0,1fr))] gap-1 pb-2">
+                      {activityWeeks.map((week, index) => {
+                        const firstDay = week[0]
+                        const month = firstDay ? new Intl.DateTimeFormat(undefined, { month: 'short', timeZone: 'UTC' }).format(new Date(firstDay.date + 'T12:00:00Z')) : ''
+                        const previousFirst = activityWeeks[index - 1]?.[0]
+                        const previousMonth = previousFirst ? new Date(previousFirst.date + 'T12:00:00Z').getUTCMonth() : -1
+                        return <span key={index} className="overflow-visible whitespace-nowrap text-[10px] font-semibold text-[#4C477A]">{firstDay && new Date(firstDay.date + 'T12:00:00Z').getUTCMonth() !== previousMonth ? month : ''}</span>
+                      })}
+                    </div>
+                    <div className="grid grid-cols-[repeat(26,minmax(0,1fr))] gap-1">
+                      {activityWeeks.map((week, weekIndex) => <div key={weekIndex} className="grid grid-rows-7 gap-1">
+                        {Array.from({ length: 7 }, (_, dayIndex) => {
+                          const day = week[dayIndex]
+                          if (!day) return <span key={dayIndex} className="aspect-square" aria-hidden="true" />
+                          const intensity = day.activityCount === 0 ? 'bg-white border-[#D4CCF7]' : day.activityCount === 1 ? 'bg-[#EDE9FE] border-[#C4B5FD]' : day.activityCount <= 3 ? 'bg-[#BFAAFF] border-[#A78BFA]' : 'bg-[#834DFB] border-[#6D28D9]'
+                          const selected = selectedActivityDay?.date === day.date
+                          const dateLabel = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day.date + 'T12:00:00Z'))
+                          return <button key={day.date} type="button" onClick={() => setSelectedActivityDate(day.date)} title={`${dateLabel}: ${day.activityCount} recorded activities`} aria-label={`${dateLabel}: ${day.activityCount} recorded activities`} aria-pressed={selected} className={`aspect-square min-w-0 border transition hover:border-[#1E1B4B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#834DFB] ${intensity} ${selected ? 'ring-2 ring-[#1E1B4B] ring-offset-1' : ''}`} />
+                        })}
+                      </div>)}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#D4CCF7] pt-3">
+                  <p className="text-[11px] text-[#4C477A]">Each square represents one day. Select a day to inspect its activity.</p>
+                  <div className="flex items-center gap-2 text-[10px] font-semibold text-[#4C477A]"><span>Less</span><span className="size-3 border border-[#D4CCF7] bg-white"/><span className="size-3 border border-[#C4B5FD] bg-[#EDE9FE]"/><span className="size-3 border border-[#A78BFA] bg-[#BFAAFF]"/><span className="size-3 border border-[#6D28D9] bg-[#834DFB]"/><span>More</span></div>
+                </div>
+              </div>
+            </div>
+            {selectedActivityDay && <div className="mt-4 border-2 border-[#1E1B4B] bg-[#F5F3FF] p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Selected day</p><h4 className="mt-1 font-display text-lg font-semibold text-[#1E1B4B]">{new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(selectedActivityDay.date + 'T12:00:00Z'))}</h4></div>
+                <span className="font-mono text-sm font-bold text-[#1E1B4B]">{selectedActivityDay.activityCount} {selectedActivityDay.activityCount === 1 ? 'activity' : 'activities'}</span>
+              </div>
+              {selectedActivityDay.activityCount === 0 ? <p className="mt-3 text-sm text-[#4C477A]">No recorded lesson practice or lesson completions on this day.</p> : <>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold"><span className="border border-[#D4CCF7] bg-white px-3 py-1.5 text-[#1E1B4B]">{selectedActivityDay.attempts} exercise attempts</span><span className="border border-[#D4CCF7] bg-white px-3 py-1.5 text-[#1E1B4B]">{selectedActivityDay.lessonsCompleted} lessons completed</span></div>
+                <ul className="mt-3 divide-y divide-[#D4CCF7]">
+                  {selectedActivityDay.events.map(event => <li key={event.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"><span className="min-w-0 flex-1 text-[#1E1B4B]">{event.kind === 'lesson_completed' ? 'Completed: ' : 'Practice: '}{event.title}</span>{event.kind === 'exercise_attempt' && <span className={`text-xs font-bold ${event.isCorrect ? 'text-[#166534]' : 'text-[#991B1B]'}`}>{event.isCorrect ? 'Correct' : 'Needs review'}</span>}</li>)}
+                </ul>
+              </>}
+            </div>}
+            <p className="mt-3 text-xs leading-5 text-[#4C477A]">Activity is counted from saved exercise attempts and completed lessons. The calendar uses your device time zone and does not count page visits or unsubmitted practice.</p>
+          </section>
+
           {/* 1. Learning Consistency */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
