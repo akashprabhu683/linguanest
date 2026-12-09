@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { CurriculumImprovementQueue } from './CurriculumImprovementQueue'
+import { compareLessonAudits } from '../lib/curriculumImprovement'
 import {
   CheckCircleIcon as CheckCircle,
   MagnifyingGlassIcon as MagnifyingGlass,
@@ -13,6 +15,7 @@ import {
   computeCurriculumCoverage,
   generateAdminRecommendations,
   type AuditLessonInput,
+  type LessonAuditResult,
   type QualitySeverity,
 } from '../lib/curriculumQuality'
 
@@ -27,10 +30,14 @@ export function CurriculumQualityDashboard({
   lessons,
   loading,
   onEditLesson,
+  onRefresh,
+  auditComparison,
 }: {
   lessons: AuditLessonInput[]
   loading: boolean
   onEditLesson: (lessonId: string) => void
+  onRefresh: () => void
+  auditComparison?: { before: LessonAuditResult; after: LessonAuditResult } | null
 }) {
   const [filterLanguage, setFilterLanguage] = useState('all')
   const [filterLevel, setFilterLevel] = useState('all')
@@ -108,6 +115,30 @@ export function CurriculumQualityDashboard({
             ))}
           </div>
         </div>
+      )}
+
+      <CurriculumImprovementQueue audits={audits} onEditLesson={onEditLesson} onRefresh={onRefresh} />
+
+      {auditComparison && (
+        <section aria-live="polite" className="border-2 border-[#834DFB] bg-white p-5">
+          {(() => {
+            const comparison = compareLessonAudits(auditComparison.before, auditComparison.after)
+            return (
+              <>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#834DFB]">Latest saved lesson · re-audit</p>
+                <h3 className="font-display mt-1 text-lg font-semibold text-[#1E1B4B]">{auditComparison.after.title}</h3>
+                <p className="mt-1 text-xs text-[#4C477A]">
+                  {comparison.resolvedIssueIds.length} issue(s) resolved · {comparison.remainingIssueIds.length} remaining · {comparison.newIssueIds.length} newly detected
+                  {comparison.scoreChange === null ? '' : ` · score ${comparison.scoreChange > 0 ? '+' : ''}${comparison.scoreChange} points`}
+                </p>
+                {comparison.resolvedIssueIds.length > 0 && <p className="mt-2 text-xs font-semibold text-[#065F46]">Resolved: {comparison.resolvedIssueIds.join(', ')}</p>}
+                {comparison.remainingIssueIds.length > 0 && <p className="mt-1 text-xs text-[#991B1B]">Still needs attention: {comparison.remainingIssueIds.join(', ')}</p>}
+                {comparison.newIssueIds.length > 0 && <p className="mt-1 text-xs text-[#991B1B]">Newly detected: {comparison.newIssueIds.join(', ')}</p>}
+                {comparison.resolvedIssueIds.length === 0 && comparison.remainingIssueIds.length === 0 && comparison.newIssueIds.length === 0 && <p className="mt-2 text-xs font-semibold text-[#065F46]">No structural issues remain in the latest audit.</p>}
+              </>
+            )
+          })()}
+        </section>
       )}
 
       {/* 10-Language Coverage Table */}
