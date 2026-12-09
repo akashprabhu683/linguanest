@@ -32,13 +32,17 @@ export function validateLessonContentStructure(params: {
 
   params.sections.forEach((section, index) => {
     const location = `Teaching block ${index + 1}`
+    if (!section || typeof section !== 'object') {
+      add('section-shape', location, 'Teaching block data must be an object.')
+      return
+    }
     const type = section.type ?? 'text'
-    if (!section.heading?.trim()) add('section-heading', location, 'Add a heading.')
+    if (typeof section.heading !== 'string' || !section.heading.trim()) add('section-heading', location, 'Add a heading.')
     if (!knownSectionTypes.has(type)) add('section-type', location, 'Choose a supported teaching block type.')
 
     if (type === 'table') {
-      const columns = section.columns ?? []
-      const rows = section.rows ?? []
+      const columns = Array.isArray(section.columns) ? section.columns : []
+      const rows = Array.isArray(section.rows) ? section.rows : []
       if (columns.length < 2 || columns.some((cell) => !cell.trim())) {
         add('table-columns', location, 'Add at least two non-empty column headings.')
       }
@@ -49,22 +53,22 @@ export function validateLessonContentStructure(params: {
         }
       })
     } else if (type === 'steps') {
-      const items = section.items ?? []
+      const items = Array.isArray(section.items) ? section.items : []
       if (items.length === 0 || items.some((item) => !(typeof item === 'string' ? item : item.title)?.trim())) {
         add('steps-items', location, 'Add at least one non-empty step.')
       }
     } else {
-      const hasBody = Boolean(section.body?.trim() || section.note?.trim())
-      const examples = section.examples ?? []
+      const hasBody = Boolean((typeof section.body === 'string' && section.body.trim()) || (typeof section.note === 'string' && section.note.trim()))
+      const examples = Array.isArray(section.examples) ? section.examples : []
       if (!hasBody && examples.length === 0) {
         add('section-content', location, 'Add an explanation, key note, or example.')
       }
     }
 
-    const examples: TeachingExample[] = section.examples ?? []
+    const examples: TeachingExample[] = Array.isArray(section.examples) ? section.examples : []
     examples.forEach((example, exampleIndex) => {
-      const target = typeof example === 'string' ? example : example.target
-      const translation = typeof example === 'string' ? '' : example.translation
+      const target = typeof example === 'string' ? example : example && typeof example === 'object' && typeof example.target === 'string' ? example.target : ''
+      const translation = typeof example === 'string' ? '' : example && typeof example === 'object' && typeof example.translation === 'string' ? example.translation : ''
       if (!target.trim()) add('example-target', location, `Example ${exampleIndex + 1} needs target-language text.`)
       if (typeof example !== 'string' && !translation.trim()) {
         add('example-translation', location, `Example ${exampleIndex + 1} needs a meaning or translation.`)
@@ -74,13 +78,18 @@ export function validateLessonContentStructure(params: {
 
   params.exercises.forEach((exercise, index) => {
     const location = `Exercise ${index + 1}`
-    const type = exercise.exercise_type
-    const options = Array.isArray(exercise.options) ? exercise.options : []
+    if (!exercise || typeof exercise !== 'object') {
+      add('exercise-shape', location, 'Exercise data must be an object.')
+      return
+    }
+    const type = typeof exercise.exercise_type === 'string' ? exercise.exercise_type : ''
+    const options = Array.isArray(exercise.options) ? exercise.options.filter((option): option is string => typeof option === 'string') : []
     const nonEmptyOptions = options.map((option) => option.trim()).filter(Boolean)
-    const answer = exercise.expected_answer.trim()
+    const prompt = typeof exercise.prompt === 'string' ? exercise.prompt : ''
+    const answer = typeof exercise.expected_answer === 'string' ? exercise.expected_answer.trim() : ''
 
     if (!knownExerciseTypes.has(type)) add('exercise-type', location, 'Choose a supported exercise type.')
-    if (!exercise.prompt.trim()) add('exercise-prompt', location, 'Add a question prompt.')
+    if (!prompt.trim()) add('exercise-prompt', location, 'Add a question prompt.')
     if (!answer) add('exercise-answer', location, 'Add the expected answer.')
 
     if (type === 'multiple_choice' || type === 'listening') {
