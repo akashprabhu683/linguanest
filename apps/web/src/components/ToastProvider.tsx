@@ -7,11 +7,12 @@ type ToastNotice = {
   targetId?: string
   targetLabel?: string
   title: string
-  variant: 'error' | 'reward' | 'achievement'
+  variant: 'error' | 'success' | 'reward' | 'achievement'
 }
 
 type ToastContextValue = {
   showError: (message: string, targetId?: string, targetLabel?: string) => void
+  showSuccess: (message: string, title?: string) => void
   showReward: (message: string, title?: string) => void
   showAchievement: (message: string, title?: string) => void
 }
@@ -49,6 +50,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showError = useCallback((message: string, targetId?: string, targetLabel?: string) => {
     setNotice({ id: Date.now(), message, targetId, targetLabel, title: 'Something needs your attention', variant: 'error' })
+  }, [])
+
+  const showSuccess = useCallback((message: string, title = 'Saved successfully') => {
+    setNotice({ id: Date.now(), message, title, variant: 'success' })
   }, [])
 
   const playRewardSound = useCallback(() => {
@@ -115,13 +120,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ToastContext.Provider value={{ showError, showReward, showAchievement }}>
+    <ToastContext.Provider value={{ showError, showSuccess, showReward, showAchievement }}>
       {children}
       {notice && (
         <div key={notice.id} className="fixed left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-[100] w-[min(92vw,460px)] -translate-x-1/2" role={notice.variant === 'error' ? 'alert' : 'status'} aria-live={notice.variant === 'error' ? 'assertive' : 'polite'}>
           <div className={`border-2 bg-white p-4 shadow-[6px_6px_0_0_#1E1B4B] ${notice.variant === 'error' ? 'border-[#DC2626]' : 'border-[#1E1B4B]'}`}>
             <div className="flex items-start gap-3">
-              <span className={`grid size-8 shrink-0 place-items-center border text-sm font-extrabold ${notice.variant === 'error' ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]' : 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]'}`} aria-hidden="true">{notice.variant === 'error' ? '!' : notice.variant === 'achievement' ? '★' : '+'}</span>
+              <span className={`grid size-8 shrink-0 place-items-center border text-sm font-extrabold ${notice.variant === 'error' ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]' : notice.variant === 'success' ? 'border-[#15803D] bg-[#F0FDF4] text-[#166534]' : 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]'}`} aria-hidden="true">{notice.variant === 'error' ? '!' : notice.variant === 'success' ? '✓' : notice.variant === 'achievement' ? '★' : '+'}</span>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-[#1E1B4B]">{notice.title}</p>
                 <p className="mt-1 text-sm leading-5 text-[#4C477A]">{notice.message}</p>

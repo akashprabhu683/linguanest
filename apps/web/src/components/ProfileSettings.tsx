@@ -25,7 +25,7 @@ type ProfileSettingsProps = {
 const levels: LearnerPreferences['preferred_level'][] = ['beginner', 'elementary', 'intermediate', 'advanced']
 
 export function ProfileSettings({ session, displayName, age, mobileNumber, preferences, onProfileUpdated, onPersonalDetailsUpdated, onPreferencesUpdated }: ProfileSettingsProps) {
-  const { showError } = useToast()
+  const { showError, showSuccess } = useToast()
   const [name, setName] = useState(displayName)
   const [profileAge, setProfileAge] = useState(age === null ? '' : String(age))
   const [profileMobile, setProfileMobile] = useState(mobileNumber)
@@ -74,6 +74,7 @@ export function ProfileSettings({ session, displayName, age, mobileNumber, prefe
         onProfileUpdated(cleaned)
         onPersonalDetailsUpdated(parsedAge, cleanedMobile)
         setProfileMessage('Your account details have been updated.')
+        showSuccess('Your account details have been updated.', 'Profile saved')
       }
     } catch {
       showError('We could not save your display name. Check your connection and try again.', 'profile-display-name', 'Display name')
@@ -94,6 +95,7 @@ export function ProfileSettings({ session, displayName, age, mobileNumber, prefe
       else {
         onPreferencesUpdated(next)
         setPreferencesMessage('Your learning preferences have been saved.')
+        showSuccess('Your learning preferences have been saved.', 'Preferences saved')
       }
     } catch {
       showError('We could not save your learning preferences. Check your connection and try again.', 'profile-preferences', 'Learning preferences')
@@ -122,6 +124,7 @@ export function ProfileSettings({ session, displayName, age, mobileNumber, prefe
         setPassword('')
         setConfirmPassword('')
         setPasswordMessage('Your password has been updated.')
+        showSuccess('Your password has been updated.', 'Password updated')
       }
     } catch {
       showError('We could not update your password. Check your connection and try again.', 'new-password', 'New password')
