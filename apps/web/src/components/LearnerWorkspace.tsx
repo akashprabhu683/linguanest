@@ -13,6 +13,7 @@ import {
   TrophyIcon as Trophy,
   UserCircleIcon as UserCircle,
 } from '@phosphor-icons/react'
+import { DashboardOverview } from './DashboardOverview'
 import { LearningHub } from './LearningHub'
 import { LearningInsights } from './LearningInsights'
 import { ReviewCenter } from './ReviewCenter'
@@ -192,6 +193,7 @@ export function LearnerWorkspace(props: Props) {
                 <button type="button" onClick={() => navigate('languages')} className="border-2 border-white/40 px-4 py-2.5 text-xs font-bold text-white hover:border-[#F0E100] hover:text-[#F0E100]">Manage languages</button>
               </div>
             </section>
+            <DashboardOverview languageCode={props.currentCourseCode} languageName={props.currentCourseName} />
             <section aria-labelledby="dashboard-pages-heading">
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Your workspace</p><h2 id="dashboard-pages-heading" className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Choose a destination</h2></div><p className="text-xs font-semibold text-[#6B668D]">12 dedicated pages</p></div>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{pages.map(item => pageButton(item))}</div>
