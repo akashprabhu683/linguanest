@@ -119,12 +119,20 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [outcomes, setOutcomes] = useState<Record<string, ExerciseAttemptSummary>>({})
   const fillBlankInputRef = useRef<HTMLInputElement | null>(null)
   const lessonRequestId = useRef(0)
+  const loadRequestId = useRef(0)
 
   useEffect(() => { setSelectedLevel(preferredLevel) }, [preferredLevel])
 
-  async function loadLearningHub() {
-    if (!supabase) return
+  async function loadLearningHub(requestId: number) {
+    const isStale = () => requestId !== loadRequestId.current
     setLoading(true)
+    setCategories([])
+    setLessons([])
+    setProgress({})
+    if (!supabase) {
+      setLoading(false)
+      return
+    }
     try {
       const [categoryResult, lessonResult, progressResult] = await Promise.all([
         supabase.from('learning_categories').select('code,name,description,sort_order').order('sort_order'),
@@ -132,6 +140,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
           .eq('language_code', languageCode).eq('is_published', true).order('sort_order'),
         supabase.from('lesson_progress').select('lesson_id,status,attempt_count,correct_exercises'),
       ])
+      if (isStale()) return
       if (categoryResult.error) showError(friendlyLearningError(categoryResult.error, 'We couldn’t load the learning categories. Please refresh and try again.'), 'learning-paths', 'Learning paths')
       else setCategories(categoryResult.data ?? [])
       const loadedLessons = (lessonResult.data ?? []) as Lesson[]
@@ -145,20 +154,36 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         onCompletedCountChange?.(loadedLessons.filter((lesson) => next[lesson.id]?.status === 'completed').length)
       }
     } catch (error) {
-      console.error('Learning hub load failed:', error)
-      showError(friendlyLearningError(error, 'We couldn’t load your learning area. Please refresh and try again.'), 'learning-paths', 'Learning paths')
+      if (!isStale()) {
+        console.error('Learning hub load failed:', error)
+        setCategories([])
+        setLessons([])
+        setProgress({})
+        showError(friendlyLearningError(error, 'We couldn’t load your learning area. Please refresh and try again.'), 'learning-paths', 'Learning paths')
+      }
     } finally {
-      setLoading(false)
+      if (!isStale()) setLoading(false)
     }
   }
 
   useEffect(() => {
-    void loadLearningHub()
+    const requestId = ++loadRequestId.current
+    lessonRequestId.current += 1
+    setBusy(false)
     setSelectedLesson(null)
     setExercises([])
     setExerciseIndex(0)
     setShowHint(false)
     setFeedback(null)
+    setAnswer('')
+    setMatchingAnswers({})
+    setOrderedWords([])
+    setSpeechMessage('')
+    void loadLearningHub(requestId)
+    return () => {
+      if (loadRequestId.current === requestId) loadRequestId.current += 1
+      lessonRequestId.current += 1
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [languageCode, onCompletedCountChange])
 
@@ -267,12 +292,14 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         ? orderedWords.length === stringOptions.length
         : Boolean(answer.trim())
     if (!supabase || !exercise || !hasAnswer) return
+    const requestId = lessonRequestId.current
     setBusy(true)
     setFeedback(null)
     try {
       const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
         p_exercise_id: exercise.id, p_answer: exercise.exercise_type === 'matching' ? matchingAnswers : exercise.exercise_type === 'sentence_order' ? orderedWords : submittedAnswer,
       })
+      if (requestId !== lessonRequestId.current) return
       if (submitError) {
         showError(friendlyLearningError(submitError, 'We couldn’t check your answer. Please try again.'), 'lesson-exercise', 'Your question')
         return
@@ -296,6 +323,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       setShowHint(false)
       const { data: progressRows, error: progressError } = await supabase.from('lesson_progress')
         .select('lesson_id,status,attempt_count,correct_exercises')
+      if (requestId !== lessonRequestId.current) return
       if (!progressError) {
         const next: Record<string, Progress> = {}
         for (const item of (progressRows ?? []) as Progress[]) next[item.lesson_id] = item
@@ -303,10 +331,12 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         onCompletedCountChange?.(lessons.filter((lesson) => next[lesson.id]?.status === 'completed').length)
       }
     } catch (error) {
-      console.error('Answer submission failed:', error)
-      showError(friendlyLearningError(error, 'We couldn’t check your answer. Check your connection and try again.'), 'lesson-exercise', 'Your question')
+      if (requestId === lessonRequestId.current) {
+        console.error('Answer submission failed:', error)
+        showError(friendlyLearningError(error, 'We couldn’t check your answer. Check your connection and try again.'), 'lesson-exercise', 'Your question')
+      }
     } finally {
-      setBusy(false)
+      if (requestId === lessonRequestId.current) setBusy(false)
     }
   }
 
