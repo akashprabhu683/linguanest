@@ -168,8 +168,9 @@ export function LearnerWorkspace(props: Props) {
 
         <div className="mb-6 border-2 border-[#1E1B4B] bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><p className="text-[10px] font-extrabold uppercase tracking-wider text-[#834DFB]">Selected learning course</p><p className="font-display mt-1 text-lg font-semibold text-[#1E1B4B]">{props.currentCourseName}</p></div>
-            <div className="flex flex-wrap gap-2">
+            <div><p className="text-[10px] font-extrabold uppercase tracking-wider text-[#834DFB]">Selected learning course</p><p className="font-display mt-1 text-lg font-semibold text-[#1E1B4B]">{props.currentCourseName}</p><p className="mt-1 text-xs text-[#4C477A]">Switch between English and your selected additional language, or change that language.</p></div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => navigate('languages')} className="border-2 border-[#1E1B4B] bg-[#F0E100] px-3 py-2 text-xs font-extrabold text-[#1E1B4B] hover:bg-[#E8D900]">Change learning language</button>
               <button type="button" onClick={() => props.onSelectCourse('en')} aria-pressed={props.currentCourseCode === 'en'} className={'border-2 px-3 py-2 text-xs font-bold ' + (props.currentCourseCode === 'en' ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-[#D4CCF7] bg-white text-[#1E1B4B] hover:bg-[#F5F3FF]')}>🇬🇧 English</button>
               {props.activeLanguage && <button type="button" onClick={() => props.onSelectCourse(props.activeLanguage!.code)} aria-pressed={props.currentCourseCode === props.activeLanguage.code} className={'border-2 px-3 py-2 text-xs font-bold ' + (props.currentCourseCode === props.activeLanguage.code ? 'border-[#1E1B4B] bg-[#834DFB] text-white' : 'border-[#D4CCF7] bg-white text-[#1E1B4B] hover:bg-[#F5F3FF]')}>{flags[props.activeLanguage.code] ?? '🌐'} {props.activeLanguage.name}</button>}
             </div>
