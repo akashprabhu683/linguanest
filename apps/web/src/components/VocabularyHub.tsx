@@ -4,6 +4,7 @@ import { BookOpenTextIcon as BookOpenText, MagnifyingGlassIcon as MagnifyingGlas
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 import { speakText } from '../lib/speech'
+import { SpeechHelp } from './SpeechHelp'
 
 type VocabularyItem = {
   id: string; language_code: string; category_code: string; level: string
@@ -22,6 +23,7 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
+  const [speechHelp, setSpeechHelp] = useState<{ message: string; text: string; item: VocabularyItem } | null>(null)
   const reviewRequestId = useRef(0)
 
   useEffect(() => { setLevel(preferredLevel) }, [preferredLevel])
@@ -110,8 +112,13 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
   }
 
   async function speakTextForItem(text: string, item: VocabularyItem) {
+    setSpeechHelp(null)
     const result = await speakText(text, item.language_code)
-    if (!result.ok) showError(result.message, 'vocabulary-area', 'Vocabulary pronunciation')
+    if (!result.ok && result.reason === 'missing-voice') {
+      setSpeechHelp({ message: result.message, text, item })
+    } else if (!result.ok) {
+      showError(result.message, 'vocabulary-area', 'Vocabulary pronunciation')
+    }
   }
 
   function speak(item: VocabularyItem) {
@@ -124,6 +131,7 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
         <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Word builder</p><h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Vocabulary practice</h2><p className="mt-1 text-sm text-[#4C477A]">Learn useful words, reveal their meanings and track what you know.</p></div>
         <div className="border-2 border-[#1E1B4B] bg-[#F0E100] px-5 py-3 text-[#1E1B4B]"><p className="text-xs font-extrabold uppercase tracking-wider">Known in this level</p><p className="font-mono text-xl font-bold">{knownCount} <span className="text-sm font-semibold">/ {items.length}</span></p></div>
       </div>
+      {speechHelp && <SpeechHelp languageCode={speechHelp.item.language_code} message={speechHelp.message} onRetry={() => { void speakTextForItem(speechHelp.text, speechHelp.item) }} />}
       <div className="grid items-center gap-3 border-2 border-[#1E1B4B] bg-white p-4 sm:grid-cols-[minmax(0,1fr)_180px_220px]">
         <label className="relative block self-center text-sm font-bold text-[#1E1B4B]"><span className="sr-only">Search vocabulary</span><MagnifyingGlass size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#4C477A]" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search words or meanings" className="w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] py-3 pl-10 pr-3 font-normal text-[#1E1B4B]" /></label>
         <label className="block text-sm font-bold text-[#1E1B4B]">Learning level<div className="mt-1"><CustomSelect ariaLabel="Learning level" value={level} onChange={setLevel} options={['beginner','elementary','intermediate','advanced'].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} /></div></label>
