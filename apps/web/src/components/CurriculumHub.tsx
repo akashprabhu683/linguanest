@@ -5,6 +5,7 @@ import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIc
 import { filterCurriculumLessons, curriculumSearchMatches } from '../lib/curriculumSearch'
 import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
+import { SpeechHelp } from './SpeechHelp'
 import { useToast } from './ToastProvider'
 import { OnScreenKeyboard } from './OnScreenKeyboard'
 import { LessonIntroCard } from './LessonIntroCard'
@@ -58,6 +59,7 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
   const [showHint, setShowHint] = useState(false)
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
+  const [speechHelp, setSpeechHelp] = useState<{ message: string; phrase: string } | null>(null)
   const [lessonSearch, setLessonSearch] = useState('')
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [lessonStartedAt, setLessonStartedAt] = useState<number | null>(null)
@@ -311,8 +313,11 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
     }
     const phrase = target ?? listeningText[activeLesson.slug] ?? activeLesson.content.sections?.flatMap(section => section.examples ?? []).map(example => typeof example === 'string' ? example : example.target).find(Boolean)
     if (!phrase) return
+    setSpeechMessage('')
+    setSpeechHelp(null)
     const result = await speakText(phrase, activeLesson.language_code)
-    setSpeechMessage(result.ok ? '' : result.message)
+    if (!result.ok && result.reason === 'missing-voice') setSpeechHelp({ message: result.message, phrase })
+    else if (!result.ok) setSpeechMessage(result.message)
   }
 
   useEffect(() => {
@@ -340,13 +345,14 @@ export function CurriculumHub({ languageCode, autoplayPronunciation = false }: {
 
   if (activeLesson) return (
     <section id="curriculum-map" className="mt-10 border-2 border-[#1E1B4B] bg-white p-6 sm:p-8">
-      <button type="button" onClick={() => { setActiveLesson(null); setExercises([]); setFeedback(null); setAnswer(''); setMatchingAnswer({}); setOrderedAnswer([]); setShowHint(false); setSpeechMessage('') }} className="inline-flex items-center gap-2 text-sm font-bold text-[#834DFB] hover:underline"><ArrowLeft size={17} /> Back to {activeModule?.title ?? 'module'}</button>
+      <button type="button" onClick={() => { setActiveLesson(null); setExercises([]); setFeedback(null); setAnswer(''); setMatchingAnswer({}); setOrderedAnswer([]); setShowHint(false); setSpeechMessage(''); setSpeechHelp(null) }} className="inline-flex items-center gap-2 text-sm font-bold text-[#834DFB] hover:underline"><ArrowLeft size={17} /> Back to {activeModule?.title ?? 'module'}</button>
       <LessonIntroCard
         intro={buildLessonIntro(activeLesson, { totalExercises: exercises.length, prerequisiteTitle: previousLessonTitle })}
         eyebrow={stages.find(stage => stage.stage_code === activeModule?.stage_code)?.title ?? 'Learning'}
       />
       <div className="mt-6"><LessonContentRenderer sections={activeLesson.content.sections} onSpeak={(target) => { void play(target) }} /></div>
       {speechMessage && <p role="status" className="mt-4 border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#991B1B]">{speechMessage}</p>}
+      {speechHelp && <SpeechHelp languageCode={activeLesson.language_code} message={speechHelp.message} onRetry={() => { void play(speechHelp.phrase) }} />}
       {exercise && !feedback?.lesson_completed && <section className="mt-7 border-2 border-[#1E1B4B] bg-[#F9F8FF] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]"><Target size={16}/> Practice</span><span className="font-mono text-xs font-bold text-[#1E1B4B]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
         <div className="mt-4" aria-label={`Question ${exerciseIndex + 1} of ${exercises.length}`}>
