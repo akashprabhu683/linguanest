@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 type SpeechPlatform = 'windows' | 'macos' | 'android' | 'ios' | 'linux' | 'other'
 
@@ -70,14 +70,15 @@ export function SpeechHelp({
   onRetry: () => void
 }) {
   const [platform, setPlatform] = useState<SpeechPlatform>(detectPlatform)
+  const titleId = useId()
   const language = languageNames[languageCode] ?? languageCode.toUpperCase()
 
   return (
-    <section className="mt-4 border-2 border-[#1E1B4B] bg-[#F5F3FF] p-4 sm:p-5" aria-labelledby="speech-help-title">
+    <section className="mt-4 border-2 border-[#1E1B4B] bg-[#F5F3FF] p-4 sm:p-5" aria-labelledby={titleId}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Pronunciation setup</p>
-          <h3 id="speech-help-title" className="mt-1 text-base font-extrabold text-[#1E1B4B]">{language} voice not available</h3>
+          <h3 id={titleId} className="mt-1 text-base font-extrabold text-[#1E1B4B]">{language} voice not available</h3>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-[#4C477A]">{message} Voice availability depends on your device, installed speech voices, and browser support. LinguaNest will not substitute an unrelated voice.</p>
         </div>
       </div>
