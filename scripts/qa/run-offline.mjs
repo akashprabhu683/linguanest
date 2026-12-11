@@ -21,6 +21,7 @@ const offlineScripts = [
   'scripts/qa/verify_learner_feedback_center.mjs',
   'scripts/qa/verify_curriculum_search.mjs',
   'scripts/qa/verify_learning_hub_search.mjs',
+  'scripts/qa/verify_learning_hub_lifecycle.mjs',
 ]
 
 console.log(`Running ${offlineScripts.length} offline QA scripts...\n`)
