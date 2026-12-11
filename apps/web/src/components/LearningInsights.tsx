@@ -55,25 +55,30 @@ export function LearningInsights({
         { data: progressData, error: progressError },
         { data: lessonsData, error: lessonsError },
         { data: modulesData, error: modulesError },
+        { data: moduleLessonsData, error: moduleLessonsError },
         { data: exercisesData, error: exercisesError },
         { data: vocabProgressData, error: vocabProgressError },
       ] = await Promise.all([
         supabase
           .from('lesson_attempts')
-          .select('exercise_id, is_correct, created_at')
-          .gte('created_at', new Date(Date.now() - 183 * 24 * 60 * 60 * 1000).toISOString())
-          .order('created_at', { ascending: false })
+          .select('exercise_id, is_correct, created_at:attempted_at')
+          .gte('attempted_at', new Date(Date.now() - 183 * 24 * 60 * 60 * 1000).toISOString())
+          .order('attempted_at', { ascending: false })
           .limit(2000),
         supabase
           .from('lesson_progress')
-          .select('lesson_id, completed, completed_at'),
+          .select('lesson_id, status, completed_at'),
         supabase
           .from('lessons')
-          .select('id, title, language_code, module_id')
+          .select('id, title, language_code')
           .eq('is_published', true),
         supabase
-          .from('learning_modules')
-          .select('id, title, stage_code'),
+          .from('curriculum_modules')
+          .select('id, title, stage_code, language_code'),
+        supabase
+          .from('curriculum_module_lessons')
+          .select('lesson_id, module_id, sort_order')
+          .order('sort_order'),
         supabase
           .from('lesson_exercises')
           .select('id, lesson_id, exercise_type, prompt'),
@@ -85,30 +90,39 @@ export function LearningInsights({
 
       if (requestId !== loadRequestId.current) return
 
-      if (attemptsError || progressError || lessonsError || modulesError || exercisesError || vocabProgressError) {
+      if (attemptsError || progressError || lessonsError || modulesError || moduleLessonsError || exercisesError || vocabProgressError) {
         setError('We could not load your learning insights. Please refresh and try again.')
         return
       }
 
-      const moduleMap = new Map<string, { title: string; stage_code: string | null }>()
-      for (const m of (modulesData ?? []) as { id: string; title: string; stage_code: string | null }[]) {
-        moduleMap.set(m.id, { title: m.title, stage_code: m.stage_code })
+      const moduleMap = new Map<string, { title: string; stage_code: string | null; language_code: string }>()
+      for (const m of (modulesData ?? []) as { id: string; title: string; stage_code: string | null; language_code: string }[]) {
+        moduleMap.set(m.id, { title: m.title, stage_code: m.stage_code, language_code: m.language_code })
+      }
+
+      const moduleLinksByLesson = new Map<string, { module_id: string }[]>()
+      for (const link of (moduleLessonsData ?? []) as { lesson_id: string; module_id: string }[]) {
+        const links = moduleLinksByLesson.get(link.lesson_id) ?? []
+        links.push({ module_id: link.module_id })
+        moduleLinksByLesson.set(link.lesson_id, links)
       }
 
       const mappedLessons: InsightLessonMeta[] = ((lessonsData ?? []) as {
         id: string
         title: string
         language_code: string
-        module_id: string | null
-      }[]).map((l) => {
-        const mod = l.module_id ? moduleMap.get(l.module_id) : undefined
+      }[]).map((lesson) => {
+        const moduleLink = (moduleLinksByLesson.get(lesson.id) ?? []).find((link) =>
+          moduleMap.get(link.module_id)?.language_code === lesson.language_code,
+        )
+        const module = moduleLink ? moduleMap.get(moduleLink.module_id) : undefined
         return {
-          id: l.id,
-          title: l.title,
-          language_code: l.language_code,
-          module_id: l.module_id,
-          module_title: mod?.title ?? null,
-          stage_code: mod?.stage_code ?? null,
+          id: lesson.id,
+          title: lesson.title,
+          language_code: lesson.language_code,
+          module_id: moduleLink?.module_id ?? null,
+          module_title: module?.title ?? null,
+          stage_code: module?.stage_code ?? null,
         }
       })
 
@@ -118,7 +132,11 @@ export function LearningInsights({
       }
 
       setAttempts((attemptsData ?? []) as InsightAttempt[])
-      setLessonProgress((progressData ?? []) as InsightLessonProgress[])
+      setLessonProgress(((progressData ?? []) as { lesson_id: string; status: string; completed_at: string | null }[]).map((progress) => ({
+        lesson_id: progress.lesson_id,
+        completed: progress.status === 'completed',
+        completed_at: progress.completed_at,
+      })) as InsightLessonProgress[])
       setLessons(mappedLessons)
       setExercisesById(exMap)
       setLearningVocabCount((vocabProgressData ?? []).length)
