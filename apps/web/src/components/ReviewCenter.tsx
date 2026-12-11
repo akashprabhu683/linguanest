@@ -90,26 +90,26 @@ export function ReviewCenter({
       ] = await Promise.all([
         supabase
           .from('lesson_attempts')
-          .select('exercise_id, is_correct, created_at')
-          .order('created_at', { ascending: false })
+          .select('exercise_id, is_correct, created_at:attempted_at')
+          .order('attempted_at', { ascending: false })
           .limit(500),
         supabase
           .from('lessons')
-          .select('id, title, language_code, category_id')
+          .select('id, title, language_code, category_code')
           .eq('language_code', languageCode)
           .eq('is_published', true),
         supabase
           .from('learning_categories')
-          .select('id, name'),
+          .select('code, name'),
         supabase
           .from('lesson_exercises')
           .select('id, lesson_id, exercise_type, prompt, options, hint, position'),
         supabase
           .from('lesson_progress')
-          .select('lesson_id, completed'),
+          .select('lesson_id, status'),
         supabase
           .from('vocabulary_items')
-          .select('id, word, translation, pronunciation, example_sentence')
+          .select('id, term, translation, pronunciation, example_target')
           .eq('language_code', languageCode)
           .eq('is_published', true),
         supabase
@@ -125,21 +125,21 @@ export function ReviewCenter({
       }
 
       const categoryMap = new Map<string, string>()
-      for (const cat of (categoriesData ?? []) as { id: string; name: string }[]) {
-        categoryMap.set(cat.id, cat.name)
+      for (const cat of (categoriesData ?? []) as { code: string; name: string }[]) {
+        categoryMap.set(cat.code, cat.name)
       }
 
       const completedLessonIds = new Set<string>()
-      for (const prog of (progressData ?? []) as { lesson_id: string; completed: boolean }[]) {
-        if (prog.completed) completedLessonIds.add(prog.lesson_id)
+      for (const prog of (progressData ?? []) as { lesson_id: string; status: string }[]) {
+        if (prog.status === 'completed') completedLessonIds.add(prog.lesson_id)
       }
 
       const lessonMap = new Map<string, { title: string; language_code: string; category_name: string }>()
-      for (const lesson of (lessonsData ?? []) as { id: string; title: string; language_code: string; category_id: string }[]) {
+      for (const lesson of (lessonsData ?? []) as { id: string; title: string; language_code: string; category_code: string }[]) {
         lessonMap.set(lesson.id, {
           title: lesson.title,
           language_code: lesson.language_code,
-          category_name: categoryMap.get(lesson.category_id) ?? 'General',
+          category_name: categoryMap.get(lesson.category_code) ?? 'General',
         })
       }
 
@@ -184,16 +184,20 @@ export function ReviewCenter({
 
       const mergedVocab: VocabularyReviewItem[] = ((vocabData ?? []) as {
         id: string
-        word: string
+        term: string
         translation: string
         pronunciation: string | null
-        example_sentence: string | null
+        example_target: string
       }[])
         .filter((item) => vocabProgressMap.has(item.id))
         .map((item) => {
           const vp = vocabProgressMap.get(item.id)!
           return {
-            ...item,
+            id: item.id,
+            word: item.term,
+            translation: item.translation,
+            pronunciation: item.pronunciation,
+            example_sentence: item.example_target,
             status: vp.status,
             review_count: vp.review_count ?? 0,
           }
