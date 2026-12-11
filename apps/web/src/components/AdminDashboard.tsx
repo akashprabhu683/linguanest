@@ -148,6 +148,25 @@ export function AdminDashboard() {
     setMessage('')
     setFieldErrors({})
     try {
+      const originalLesson = draft.id ? lessons.find((lesson) => lesson.id === draft.id) : null
+      if (originalLesson && originalLesson.language_code !== draft.language_code) {
+        const { data: curriculumLinks, error: curriculumLinkError } = await supabase
+          .from('curriculum_module_lessons')
+          .select('module_id')
+          .eq('lesson_id', draft.id)
+          .limit(1)
+        if (curriculumLinkError) throw curriculumLinkError
+        if (curriculumLinks?.length) {
+          setFieldErrors({ language_code: 'linked' })
+          showError(
+            'This lesson belongs to a curriculum module. Remove or reassign its module link before changing the lesson language.',
+            'lesson-language',
+            'Lesson language',
+          )
+          return
+        }
+      }
+
       const parsedContent = draft.content
       const sections = parsedContent.sections
       if (!Array.isArray(sections) || sections.some((section) => !section || typeof section !== 'object' || typeof (section as { heading?: unknown }).heading !== 'string' || !(section as { heading: string }).heading.trim())) {
@@ -286,7 +305,7 @@ export function AdminDashboard() {
             <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setShowLessonPreview((value) => !value)} className="border-2 border-[#834DFB] bg-[#F5F3FF] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B]">{showLessonPreview ? "Hide preview" : "Preview lesson"}</button><button onClick={() => setDraft(null)} className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F5F3FF]"><ArrowLeft size={16} /> Back to lessons</button></div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="text-sm font-bold text-[#1E1B4B]">Language<div className="mt-2"><CustomSelect value={draft.language_code} onChange={(value) => { updateDraft('language_code', value); updateDraft('sort_order', nextLessonOrder(value, draft.category_code, draft.id)) }} options={languages.map(item => ({ value: item.code, label: item.name + ' · ' + item.native_name }))} /></div></label>
+            <label id="lesson-language" className="text-sm font-bold text-[#1E1B4B]">Language<div className="mt-2"><CustomSelect value={draft.language_code} onChange={(value) => { updateDraft('language_code', value); updateDraft('sort_order', nextLessonOrder(value, draft.category_code, draft.id)) }} options={languages.map(item => ({ value: item.code, label: item.name + ' · ' + item.native_name }))} /></div>{fieldErrors.language_code && <span role="alert" className="mt-1 block text-xs font-bold text-[#B91C1C]">This lesson is linked to a curriculum module. Reassign the module link before changing its language.</span>}</label>
             <label className="text-sm font-bold text-[#1E1B4B]">Category<div className="mt-2"><CustomSelect value={draft.category_code} onChange={(value) => { updateDraft('category_code', value); updateDraft('sort_order', nextLessonOrder(draft.language_code, value, draft.id)) }} options={categories.map(item => ({ value: item.code, label: item.name }))} /></div></label>
             <label className="text-sm font-bold text-[#1E1B4B]">Level<div className="mt-2"><CustomSelect value={draft.level} onChange={(value) => updateDraft('level', value as Lesson['level'])} options={['beginner','elementary','intermediate','advanced'].map(level => ({ value: level, label: level[0].toUpperCase() + level.slice(1) }))} /></div></label>
             <label className="text-sm font-bold text-[#1E1B4B] sm:col-span-2">Lesson title<input id="lesson-title" value={draft.title} onChange={(e) => updateDraft('title', e.target.value)} maxLength={160} aria-invalid={!!fieldErrors.title} className={`mt-2 w-full border-2 p-3 ${fieldErrors.title ? 'border-[#DC2626]' : 'border-[#1E1B4B]'}`} />{fieldError('title')}</label>
