@@ -482,7 +482,38 @@ export default function App() {
         </section>
       ) : (
         <div className="mx-auto max-w-[1600px] px-5 py-3 sm:px-8">
-          {isAdmin ? <AdminDashboard /> : (
+          {isAdmin ? <AdminDashboard /> : !activeLanguage ? (
+            <section className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-16">
+              <div className="border-2 border-[#1E1B4B] bg-white p-6 shadow-[8px_8px_0_0_#834DFB] sm:p-10">
+                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Learner onboarding</p>
+                <h1 className="font-display mt-3 text-3xl font-semibold text-[#1E1B4B] sm:text-4xl">Choose your additional language</h1>
+                <p className="mt-4 max-w-3xl text-sm leading-7 text-[#4C477A]">English is automatically included as your default learning language. Choose one additional language to complete your setup. You can change it later without losing your learning history.</p>
+                <div className="mt-6 flex items-center gap-3 border-2 border-[#1E1B4B] bg-[#F5F3FF] p-4">
+                  <span className="text-2xl" aria-hidden="true">🇬🇧</span>
+                  <div><p className="font-bold text-[#1E1B4B]">English</p><p className="text-xs text-[#4C477A]">Included automatically · Default course</p></div>
+                  <span className="ml-auto border border-[#1E1B4B] bg-white px-3 py-1 text-xs font-bold text-[#1E1B4B]">Included</span>
+                </div>
+                {message && <p role="status" className="mt-5 border-2 border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-semibold text-[#1E1B4B]">{message}</p>}
+                <h2 className="font-display mt-8 text-xl font-semibold text-[#1E1B4B]">Available additional languages</h2>
+                {loadingLearning ? <p className="mt-4 text-sm text-[#4C477A]">Loading available languages…</p> : languages.length ? (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {languages.map(language => (
+                      <button key={language.code} type="button" onClick={() => void chooseLanguage(language.code)} disabled={busy} className="border-2 border-[#1E1B4B] bg-white p-4 text-left transition hover:bg-[#F5F3FF] hover:shadow-[4px_4px_0_0_#834DFB] disabled:cursor-not-allowed disabled:opacity-60">
+                        <span className="font-display text-lg font-semibold text-[#1E1B4B]">{language.name}</span>
+                        <span className="mt-1 block text-sm text-[#4C477A]">{language.native_name}</span>
+                        <span className="mt-4 block text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">{busy ? 'Saving…' : 'Choose language →'}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-4 border border-[#D4CCF7] bg-[#F5F3FF] p-4">
+                    <p className="text-sm text-[#4C477A]">The language list could not be loaded. Check your connection and try again.</p>
+                    <button type="button" onClick={() => window.location.reload()} className="mt-3 border-2 border-[#1E1B4B] bg-white px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F0E100]">Retry</button>
+                  </div>
+                )}
+              </div>
+            </section>
+          ) : (
             <LearnerWorkspace
               session={session}
               profileName={profileName}
