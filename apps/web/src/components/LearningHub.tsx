@@ -8,6 +8,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
 import { speakText } from '../lib/speech'
+import { SpeechHelp } from './SpeechHelp'
 import { OnScreenKeyboard } from './OnScreenKeyboard'
 import { LessonIntroCard } from './LessonIntroCard'
 import { LessonCompletionPanel } from './LessonCompletionPanel'
@@ -111,6 +112,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [speechMessage, setSpeechMessage] = useState('')
+  const [speechHelp, setSpeechHelp] = useState<{ message: string; phrase: string } | null>(null)
   const [selectedLevel, setSelectedLevel] = useState(preferredLevel)
   const [lessonSearch, setLessonSearch] = useState('')
   const [showKeyboard, setShowKeyboard] = useState(false)
@@ -268,8 +270,10 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       return
     }
     setSpeechMessage('')
+    setSpeechHelp(null)
     const result = await speakText(phrase, selectedLesson.language_code)
-    if (!result.ok) setSpeechMessage(result.message)
+    if (!result.ok && result.reason === 'missing-voice') setSpeechHelp({ message: result.message, phrase })
+    else if (!result.ok) setSpeechMessage(result.message)
   }
 
   useEffect(() => {
@@ -369,7 +373,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     const hasNextLevel = Boolean(nextLevel && lessons.some(lesson => lesson.level === nextLevel))
     return (
       <section id="lesson-content-area" tabIndex={-1} className="mt-10 border-2 border-[#1E1B4B] bg-white p-6 sm:p-8">
-        <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage('') }} className="inline-flex items-center gap-2 text-sm font-bold text-[#834DFB] hover:underline">
+        <button onClick={() => { setSelectedLesson(null); setExercises([]); setExerciseIndex(0); setFeedback(null); setShowHint(false); setSpeechMessage(''); setSpeechHelp(null) }} className="inline-flex items-center gap-2 text-sm font-bold text-[#834DFB] hover:underline">
           <ArrowLeft size={17} /> Back to learning paths
         </button>
         <div className="mt-6 border-2 border-[#1E1B4B] bg-[#F5F3FF] p-4 sm:p-5">
@@ -393,6 +397,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         />
         <div className="mt-7"><LessonContentRenderer sections={sections} onSpeak={(target) => { void playPronunciation(target) }} /></div>
         {speechMessage && <p role="status" className="mt-4 border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#991B1B]">{speechMessage}</p>}
+        {speechHelp && <SpeechHelp languageCode={selectedLesson.language_code} message={speechHelp.message} onRetry={() => { void playPronunciation(speechHelp.phrase) }} />}
         {exercise && !feedback?.lesson_completed && (
           <section id="lesson-exercise" tabIndex={-1} className="mt-8 border-2 border-[#1E1B4B] bg-[#F9F8FF] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]"><Target size={17} /> Check your understanding</div><span className="font-mono text-xs font-bold text-[#1E1B4B]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
