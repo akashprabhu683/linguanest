@@ -50,7 +50,7 @@ function friendlyAppError(error: unknown, fallback: string): string {
 
 
 export default function App() {
-  const { showError } = useToast()
+  const { showError, showSuccess } = useToast()
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [mode, setMode] = useState<'signin' | 'signup'>(() => new URLSearchParams(window.location.search).get('audience') === 'admin' || new URLSearchParams(window.location.search).get('auth') === 'signin' ? 'signin' : 'signup')
@@ -276,8 +276,13 @@ export default function App() {
           options: { data: { display_name: displayName.trim(), age: parsedAge, mobile_number: normalizedMobile } },
         })
         if (authError) throw authError
-        if (!data.session) setMessage('Student account created. Check your email for the confirmation link, then sign in.')
-        else setMessage('Your student account is ready. Choose your learning language below.')
+        if (!data.session) {
+          setMessage('Student account created. Check your email for the confirmation link, then sign in.')
+          showSuccess('Check your inbox to confirm your email address.', 'Account created')
+        } else {
+          setMessage('Your student account is ready. Choose your additional language to continue.')
+          showSuccess('Your account is ready. Choose your additional language to continue.', 'Account created')
+        }
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
         if (authError) throw authError
@@ -289,6 +294,7 @@ export default function App() {
           await supabase.auth.signOut()
           throw new Error(authAudience === 'admin' ? 'This account is not authorized for administrator access.' : 'This is an administrator account. Use the administrator login instead.')
         }
+        showSuccess('You are now signed in to your learning space.', 'Welcome back')
       }
     } catch (cause) {
       showError(friendlyAppError(cause, 'We couldn’t complete sign-in. Check your details and try again.'), 'auth-form', 'Sign-in form')
@@ -308,6 +314,7 @@ export default function App() {
       })
       if (error) throw error
       setMessage('If an account exists for this email, a password reset link will be sent. Check your inbox.')
+      showSuccess('If an account exists for this email, a reset link has been sent.', 'Check your email')
     } catch (cause) {
       showError(friendlyAppError(cause, 'We couldn’t send the password reset email. Please try again.'), 'auth-form', 'Password reset')
     } finally {
@@ -337,6 +344,7 @@ export default function App() {
       setMode('signin')
       setForgotPassword(false)
       setMessage('Your password has been updated. Sign in with your new password.')
+      showSuccess('Your password has been updated. Sign in with your new password.', 'Password updated')
     } catch (cause) {
       showError(friendlyAppError(cause, 'We couldn’t update your password. Request a new reset link and try again.'), 'auth-form', 'Password reset')
     } finally {
@@ -365,6 +373,7 @@ export default function App() {
       setSelectedCourseCode(code)
       setShowLanguagePicker(false)
       setMessage('Your learning language has been saved.')
+      showSuccess('Your additional learning language has been changed. Your previous progress is retained.', 'Language changed')
     } catch {
       showError('We couldn’t change your learning language. Please try again.', 'language-picker', 'Language selection')
     } finally {
