@@ -58,7 +58,7 @@ new_exercises as (
 insert into private.lesson_exercise_answers (exercise_id, expected_answer, explanation)
 select
   id,
-  to_jsonb(content.expected_answer),
+  content.expected_answer::jsonb,
   content.explanation
 from new_exercises added
 join (values
