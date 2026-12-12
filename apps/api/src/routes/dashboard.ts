@@ -5,12 +5,12 @@ import { requireAuth, type AuthenticatedRequest } from '../middleware/require-au
 
 export const dashboardRouter = Router()
 
-const querySchema = z.object({
+export const dashboardQuerySchema = z.object({
   language_code: z.enum(['en', 'fr', 'de', 'es', 'ja', 'ko', 'ta', 'hi', 'zh', 'ar']),
 })
 
 dashboardRouter.get('/overview', requireAuth, async (request, response) => {
-  const parsed = querySchema.safeParse(request.query)
+  const parsed = dashboardQuerySchema.safeParse(request.query)
   if (!parsed.success) {
     response.status(400).json({
       error: 'A supported language_code query parameter is required.',
