@@ -4,7 +4,7 @@ test.describe('public learner entry points', () => {
   test('landing page renders and its primary action opens student registration', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page.getByRole('heading', { name: /learn a language\\./i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /learn a language\./i })).toBeVisible()
     await expect(page.getByRole('button', { name: /start learning/i })).toBeVisible()
 
     await page.getByRole('button', { name: /start learning/i }).click()
@@ -40,7 +40,7 @@ test.describe('public learner entry points', () => {
     test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile viewport coverage runs in the mobile Chromium project')
 
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: /learn a language\\./i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /learn a language\./i })).toBeVisible()
     await expect(page.getByRole('button', { name: /start learning/i })).toBeVisible()
 
     const documentWidth = await page.locator('body').evaluate(element => element.scrollWidth)
