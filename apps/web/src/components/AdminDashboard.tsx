@@ -12,6 +12,7 @@ import { auditLessonQuality } from '../lib/curriculumQuality'
 import type { LessonAuditResult } from '../lib/curriculumQuality'
 import { validateLessonContentStructure } from '../lib/lessonContentValidation'
 import { AdminLessonIssueReports } from './AdminLessonIssueReports'
+import { AdminWorkspaceOverview } from './AdminWorkspaceOverview'
 
 type Language = { code: string; name: string; native_name: string }
 type Category = { code: string; name: string }
@@ -90,7 +91,7 @@ export function AdminDashboard() {
   const { showError } = useToast()
   const [message, setMessage] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [activeSection, setActiveSection] = useState<'lessons' | 'vocabulary' | 'issues'>('lessons')
+  const [activeSection, setActiveSection] = useState<'overview' | 'lessons' | 'vocabulary' | 'issues'>('overview')
 
   async function loadContent(): Promise<Lesson[]> {
     if (!supabase) return []
@@ -294,7 +295,13 @@ export function AdminDashboard() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-2 border-[#1E1B4B] bg-white p-2"><button onClick={() => setActiveSection('lessons')} className={`px-4 py-2 text-xs font-extrabold uppercase tracking-wider ${activeSection === 'lessons' ? 'bg-[#834DFB] text-white' : 'text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Lessons</button><button onClick={() => setActiveSection('vocabulary')} className={`px-4 py-2 text-xs font-extrabold uppercase tracking-wider ${activeSection === 'vocabulary' ? 'bg-[#834DFB] text-white' : 'text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Vocabulary</button><button onClick={() => setActiveSection('issues')} className={`px-4 py-2 text-xs font-extrabold uppercase tracking-wider ${activeSection === 'issues' ? 'bg-[#834DFB] text-white' : 'text-[#1E1B4B] hover:bg-[#F5F3FF]'}`}>Issue reports</button></div>
+      <div className="flex flex-wrap gap-2 border-2 border-[#1E1B4B] bg-white p-2">
+<button onClick={() => setActiveSection('overview')} aria-pressed={activeSection === 'overview'} className="px-4 py-2 text-xs font-extrabold uppercase tracking-wider">Overview</button>
+<button onClick={() => setActiveSection('lessons')} aria-pressed={activeSection === 'lessons'} className="px-4 py-2 text-xs font-extrabold uppercase tracking-wider">Lessons</button>
+<button onClick={() => setActiveSection('vocabulary')} aria-pressed={activeSection === 'vocabulary'} className="px-4 py-2 text-xs font-extrabold uppercase tracking-wider">Vocabulary</button>
+<button onClick={() => setActiveSection('issues')} aria-pressed={activeSection === 'issues'} className="px-4 py-2 text-xs font-extrabold uppercase tracking-wider">Issue reports</button>
+</div>
+      {activeSection === 'overview' && <AdminWorkspaceOverview />}
       <div className={activeSection === 'lessons' ? 'space-y-6' : 'hidden'}>
       {message && <p role="status" className="border-2 border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-bold text-[#1E1B4B]">{message}</p>}
 
