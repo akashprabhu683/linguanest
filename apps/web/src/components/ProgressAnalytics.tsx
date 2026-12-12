@@ -174,7 +174,10 @@ export function ProgressAnalytics({ languageCode }: { languageCode: string }) {
             </section>
           </div>
           <section className="border-2 border-[#1E1B4B] bg-white p-6">
-            <div className="border-b border-[#D4CCF7] pb-4"><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Weekly activity</h3><p className="mt-1 text-xs text-[#4C477A]">Current week and previous three weeks</p></div>
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#D4CCF7] pb-4">
+              <div><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Weekly activity</h3><p className="mt-1 text-xs text-[#4C477A]">Current week and previous three weeks · includes today’s activity</p></div>
+              <p className="border border-[#D4CCF7] bg-[#F5F3FF] px-3 py-2 text-xs font-bold text-[#1E1B4B]">Today: <span className="font-mono">{analytics.daily_activity[analytics.daily_activity.length - 1]?.activity_count ?? 0}</span> activities</p>
+            </div>
             <div className="mt-5 space-y-4">
               {analytics.weekly_activity.map((week) => (
                 <div key={week.week_start} className="grid grid-cols-[90px_minmax(0,1fr)_48px] items-center gap-3 text-sm">

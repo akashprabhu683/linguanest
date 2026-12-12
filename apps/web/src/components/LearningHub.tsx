@@ -3,7 +3,7 @@ import { LessonContentRenderer, type TeachingSection } from './LessonContentRend
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, BookOpenTextIcon as BookOpenText, CheckCircleIcon as CheckCircle, HeadphonesIcon as Headphones,
-  KeyboardIcon, MagnifyingGlassIcon as MagnifyingGlass, PlayIcon as Play, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target, XIcon as X,
+  KeyboardIcon, MagnifyingGlassIcon as MagnifyingGlass, SpeakerHighIcon as SpeakerHigh, TargetIcon as Target, TextTIcon as TextT, XIcon as X,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from './ToastProvider'
@@ -37,7 +37,7 @@ type SubmissionResult = {
   total_exercises: number; lesson_completed: boolean; correct_answer?: unknown
 }
 
-const categoryIcons = [Target, BookOpenText, ArrowRight, SpeakerHigh, BookOpenText, Headphones]
+const categoryIcons = [Target, BookOpenText, TextT, SpeakerHigh, BookOpenText, Headphones]
 
 function formatCorrectAnswer(value: unknown): string {
   if (typeof value === 'string') {
@@ -541,7 +541,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                 onClick={() => void playPronunciation()}
                 className="mt-4 inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-4 py-2 text-sm font-bold text-[#1E1B4B] hover:bg-[#ECE8FF]"
               >
-                <Play size={16} weight="fill" /> Play pronunciation
+                <SpeakerHigh size={16} weight="fill" /> Play pronunciation
               </button>
             )}
 
