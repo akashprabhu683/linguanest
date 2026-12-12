@@ -4,7 +4,7 @@ test.describe('public learner entry points', () => {
   test('landing page renders and its primary action opens student registration', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page.getByRole('heading', { name: /learn a language\./i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /learn a language\\./i })).toBeVisible()
     await expect(page.getByRole('button', { name: /start learning/i })).toBeVisible()
 
     await page.getByRole('button', { name: /start learning/i }).click()
@@ -36,12 +36,32 @@ test.describe('public learner entry points', () => {
     await expect(page.getByLabel(/^password$/i)).toBeVisible()
   })
 
-  test('landing page remains usable at the mobile viewport', async ({ page, isMobile }) => {
-    test.skip(!isMobile, 'Mobile viewport coverage runs in the mobile Chromium project')
+  test('landing page remains usable at the mobile viewport', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-chromium', 'Mobile viewport coverage runs in the mobile Chromium project')
 
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: /learn a language\./i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /learn a language\\./i })).toBeVisible()
     await expect(page.getByRole('button', { name: /start learning/i })).toBeVisible()
+
+    const documentWidth = await page.locator('body').evaluate(element => element.scrollWidth)
+    const viewportWidth = page.viewportSize()?.width ?? 0
+    expect(documentWidth).toBeLessThanOrEqual(viewportWidth)
+  })
+
+  test('tablet navigation opens and the registration layout has no horizontal overflow', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'tablet-chromium', 'Tablet coverage runs in the tablet Chromium project')
+
+    await page.goto('/')
+    const menuButton = page.getByRole('button', { name: /open site navigation/i })
+    await expect(menuButton).toBeVisible()
+    await menuButton.click()
+    await expect(page.getByRole('navigation', { name: /mobile navigation/i })).toBeVisible()
+    await expect(page.getByRole('link', { name: /learning path/i })).toBeVisible()
+
+    await page.getByRole('button', { name: /student registration/i }).click()
+    await expect(page.getByRole('heading', { name: /student registration/i })).toBeVisible()
+    await expect(page.getByLabel(/full name/i)).toBeVisible()
+    await expect(page.getByLabel(/email address/i)).toBeVisible()
 
     const documentWidth = await page.locator('body').evaluate(element => element.scrollWidth)
     const viewportWidth = page.viewportSize()?.width ?? 0
