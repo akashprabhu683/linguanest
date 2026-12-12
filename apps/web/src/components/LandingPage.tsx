@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CustomSelect } from './CustomSelect'
+import { LanguageFlag } from './LanguageFlag'
 import {
   ArrowRightIcon as ArrowRight,
   BookOpenTextIcon as BookOpenText,
@@ -27,15 +28,15 @@ type LandingPageProps = {
 }
 
 const languages = [
-  { flag: '🇫🇷', code: 'fr', name: 'French', native: 'Français' },
-  { flag: '🇩🇪', code: 'de', name: 'German', native: 'Deutsch' },
-  { flag: '🇪🇸', code: 'es', name: 'Spanish', native: 'Español' },
-  { flag: '🇯🇵', code: 'ja', name: 'Japanese', native: '日本語' },
-  { flag: '🇰🇷', code: 'ko', name: 'Korean', native: '한국어' },
-  { flag: '🇮🇳', code: 'ta', name: 'Tamil', native: 'தமிழ்' },
-  { flag: '🇮🇳', code: 'hi', name: 'Hindi', native: 'हिन्दी' },
-  { flag: '🇨🇳', code: 'zh', name: 'Chinese', native: '中文' },
-  { flag: '🇸🇦', code: 'ar', name: 'Arabic', native: 'العربية' },
+  { flagCode: 'fr', code: 'fr', name: 'French', native: 'Français' },
+  { flagCode: 'de', code: 'de', name: 'German', native: 'Deutsch' },
+  { flagCode: 'es', code: 'es', name: 'Spanish', native: 'Español' },
+  { flagCode: 'jp', code: 'ja', name: 'Japanese', native: '日本語' },
+  { flagCode: 'kr', code: 'ko', name: 'Korean', native: '한국어' },
+  { flagCode: 'in', code: 'ta', name: 'Tamil', native: 'தமிழ்' },
+  { flagCode: 'in', code: 'hi', name: 'Hindi', native: 'हिन्दी' },
+  { flagCode: 'cn', code: 'zh', name: 'Chinese', native: '中文' },
+  { flagCode: 'sa', code: 'ar', name: 'Arabic', native: 'العربية' },
 ]
 
 const stepperSteps = [
@@ -264,7 +265,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                   key={language.code}
                   className="flex shrink-0 items-center gap-3 border border-[#1E1B4B] bg-white px-5 py-3"
                 >
-                  <span className="text-xl" aria-hidden="true">{language.flag}</span>
+                  <LanguageFlag code={language.flagCode} />
                   <div>
                     <p className="text-sm font-extrabold text-[#1E1B4B]">{language.name}</p>
                     <p className="text-xs font-medium text-[#4C477A]">{language.native}</p>
@@ -279,7 +280,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                   key={`dup-${language.code}`}
                   className="flex shrink-0 items-center gap-3 border border-[#1E1B4B] bg-white px-5 py-3"
                 >
-                  <span className="text-xl">{language.flag}</span>
+                  <img src={`/flags/${language.flagCode}.svg`} alt="" className="h-5 w-7 shrink-0 object-cover" loading="eager" decoding="async" />
                   <div>
                     <p className="text-sm font-extrabold text-[#1E1B4B]">{language.name}</p>
                     <p className="text-xs font-medium text-[#4C477A]">{language.native}</p>
@@ -299,7 +300,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                   key={`grid-${language.code}`}
                   className="border border-[#1E1B4B] bg-[#F5F3FF] px-3 py-3 text-center"
                 >
-                  <span className="text-2xl" aria-hidden="true">{language.flag}</span>
+                  <LanguageFlag code={language.flagCode} />
                   <p className="mt-1.5 text-xs font-extrabold text-[#1E1B4B]">{language.name}</p>
                   <p className="text-[11px] text-[#4C477A]">{language.native}</p>
                 </div>
@@ -378,7 +379,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xl" aria-hidden="true">{lang.flag}</span>
+                        <LanguageFlag code={lang.flagCode} />
                         {idx === 0 && <CheckCircle size={18} weight="fill" className="text-[#834DFB]" />}
                       </div>
                       <p className="mt-2 text-sm font-extrabold text-[#1E1B4B]">{lang.name}</p>
@@ -897,7 +898,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                 key={`cta-${lang.code}`}
                 className="inline-flex items-center gap-1.5 border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#D4CCF7]"
               >
-                <span aria-hidden="true">{lang.flag}</span> {lang.name}
+                <LanguageFlag code={lang.flagCode} /> {lang.name}
               </span>
             ))}
           </div>
@@ -929,7 +930,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                     title={lang.name}
                     className="inline-flex items-center gap-1 border border-white/20 bg-white/5 px-2 py-1 text-xs font-medium text-[#D4CCF7]"
                   >
-                    <span aria-hidden="true">{lang.flag}</span>
+                    <LanguageFlag code={lang.flagCode} />
                     <span className="sr-only">{lang.name}</span>
                   </span>
                 ))}
