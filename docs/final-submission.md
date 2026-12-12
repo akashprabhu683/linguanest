@@ -60,7 +60,7 @@ English is the default course. Each learner can choose one additional language f
 | 7. Gamification | Implemented | Reward/leaderboard migration applied and security checked; manual learner verification of challenges, duplicate prevention, leaderboard, and language switching remains outstanding. |
 | 8. Admin dashboard | Implemented | Admin overview, users, learner progress, and course statistics delivered. Full manual admin acceptance remains outstanding. |
 | 9. Testing and responsiveness | Implemented | PR #73 merged after CI passed. Playwright checks cover public entry points at desktop, mobile, and tablet viewports. This is not a complete authenticated-screen responsive audit. |
-| 10. Documentation | In progress | This documentation batch is being reviewed and validated in CI. |
+| 10. Documentation | Completed | Documentation package merged in PR #74 after all required CI checks passed. Remaining manual acceptance and deployment items are release gates, not unfinished documentation. |
 
 ## Automated validation
 
@@ -73,9 +73,9 @@ The repository root provides:
 
 GitHub Actions currently runs TypeScript checks, offline QA, production builds, and Playwright browser tests for pushes to main and pull requests targeting main.
 
-The public browser tests cover landing, sign-in, administrator sign-in, and responsive public-entry behavior. An authenticated learner journey is present but skips unless a dedicated non-production Supabase project, test learner credentials, and explicit mutation opt-in are configured. Never enable mutation tests against the production project.
+The public browser tests cover landing, sign-in, administrator sign-in, and responsive public-entry behavior. The authenticated learner journey is present but skips unless a dedicated non-production Supabase project, test learner credentials, and explicit mutation opt-in are configured. On the final Phase 10 PR run (#222), Playwright reported 11 passed and 7 skipped, with no failures. The skipped cases include project-specific viewport variants and the authenticated journey when its safe test environment is not configured. Never enable mutation tests against the production project.
 
-Latest Phase 9 verification:
+Latest merged verification:
 - Typecheck and build: passed.
 - Offline QA: passed.
 - Browser acceptance: passed.
