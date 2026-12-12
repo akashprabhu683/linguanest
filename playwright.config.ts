@@ -18,7 +18,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'tablet-chromium', use: { ...devices['iPad (gen 7)'] } },
+    // Keep the iPad viewport/touch characteristics while using the Chromium
+    // engine installed by CI (the iPad device preset defaults to WebKit).
+    { name: 'tablet-chromium', use: { ...devices['iPad (gen 7)'], browserName: 'chromium' } },
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
