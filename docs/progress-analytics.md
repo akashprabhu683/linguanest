@@ -1,41 +1,35 @@
-# Progress analytics — Phase 15
+# Learning progress and analytics
 
 ## Learner-facing scope
 
-Analytics are scoped to the authenticated learner's currently active learning language. Switching languages reloads the analytics for that language; records from different languages are not combined.
+Analytics are scoped to the selected learning language. Switching languages reloads that language's records; English and the additional language are not combined.
 
-The learner dashboard provides:
+The analytics experience includes:
 
-- **Lesson completion:** completed published lessons divided by the published lesson count for the active language.
-- **Quiz accuracy:** correct exercise submissions divided by all recorded submissions. Incorrect attempts and retries are included in the denominator. When there are no attempts, accuracy is shown as unavailable rather than 0%.
-- **Practice attempts:** total recorded exercise submissions for the active language.
-- **Vocabulary knowledge:** reviewed vocabulary items and items currently marked as known, plus the cumulative review counter.
-- **Category performance:** attempt count and accuracy for each of the six learning categories. Categories without attempts remain visible as not yet practised.
-- **Daily activity:** the previous seven local calendar days, including exercise submissions and lesson completions.
-- **Weekly activity:** the current calendar week and previous three weeks, using Monday as the week start.
+- Lesson completion: completed published lessons divided by the published lesson count for the selected language.
+- Exercise accuracy: correct submissions divided by recorded submissions, including incorrect attempts and retries. With no attempts, accuracy is unavailable rather than a misleading 0%.
+- Practice attempts and category-level activity/accuracy across the six learning categories.
+- Vocabulary review and known-word status.
+- Daily activity and weekly activity, with Monday as the week start.
+- A 26-week activity calendar.
+- Learning insights and recommendations based on the selected language's records.
 
-Daily and weekly activity counts represent lesson exercise submissions plus lesson completions. Vocabulary review history is currently stored as per-item aggregate counters and the latest review timestamp, not as individual review events, so it is summarized separately and is not included in the activity charts.
+Daily and weekly activity counts represent exercise submissions plus lesson completions. Vocabulary review aggregates are displayed separately where the underlying data stores item-level review counters rather than individual review events.
 
 ## Database and security
 
-- Migration: `20261129100000_progress_analytics.sql`.
-- RPC: `public.get_learning_analytics(p_language_code text, p_timezone text)`.
-- The function uses `SECURITY INVOKER`, an empty search path, and the existing RLS policies on learner-owned progress and attempt records.
-- The function requires an authenticated user and verifies that the requested language is the user's active enrolment.
-- The browser supplies its IANA time-zone identifier. The database validates it against `pg_timezone_names` before building daily and weekly buckets.
-- Execute permission is granted to `authenticated`; `anon` and `PUBLIC` cannot execute it.
-- The function returns aggregate JSON only; it does not expose submitted answer contents or protected answer keys.
+The analytics RPC returns aggregate data for the authenticated learner. It validates the requested language and uses RLS-protected learner records. It does not expose submitted answer contents or protected answer keys.
 
-## Acceptance checklist
+Learning insights filter lesson attempts and lesson progress through the selected language's lessons. Vocabulary review queries are also filtered by the selected language. This prevents cross-language activity from affecting consistency or review recommendations.
 
-1. Sign in as a learner with an active language and verify the analytics section loads.
-2. Complete at least one exercise correctly and one incorrectly; verify attempts and accuracy update.
-3. Complete a lesson; verify completed lessons and completion percentage update.
-4. Practise exercises in at least two categories; verify category counts and accuracy remain separate.
-5. Verify the daily activity bucket changes after a submission and the weekly total includes it.
-6. Switch to another learning language; verify the numbers change to that language's records and do not include the previous language.
-7. Sign in as a second learner; verify the first learner's metrics are not visible.
-8. Verify a learner with no activity sees zero counts and an unavailable accuracy value, without a false 0% score.
-9. Verify the dashboard remains usable on a narrow mobile viewport.
+## Verification record
 
-Local typecheck, production build, and learner browser acceptance are required before marking Phase 15 complete.
+- [x] Analytics RPC security was inspected: SECURITY INVOKER, authenticated execution allowed, anonymous/public execution denied.
+- [x] Automated regression tests cover selected-language filtering for learning activity and vocabulary review counts.
+- [x] PR #69 merged with language-scoped insight fixes.
+- [ ] Manual learner verification of English versus the additional-language Insights pages remains outstanding.
+- [ ] Recheck cross-user isolation and empty-activity states with dedicated test accounts before public launch.
+
+## Interpretation
+
+Progress percentages and accuracy are derived from stored learning records. They are not language-proficiency certifications. The activity calendar and charts describe recorded application activity, not independent evidence of fluency.
