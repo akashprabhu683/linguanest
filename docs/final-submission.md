@@ -29,6 +29,7 @@ English is the default course. Each learner can choose one additional language f
 ## Implemented capabilities
 
 ### Learners
+
 - Registration, email confirmation flow, sign-in, password recovery and reset, session restoration, and profile/preferences.
 - English default course plus one active additional language, with retained history when the additional language changes.
 - Six learning categories and structured lesson content.
@@ -40,6 +41,7 @@ English is the default course. Each learner can choose one additional language f
 - Learner issue reporting and feedback status.
 
 ### Administrators
+
 - Admin overview and learning-content statistics.
 - Searchable user directory.
 - Learner progress and course statistics.
@@ -62,6 +64,12 @@ English is the default course. Each learner can choose one additional language f
 | 9. Testing and responsiveness | Implemented | PR #73 merged after CI passed. Playwright checks cover public entry points at desktop, mobile, and tablet viewports. This is not a complete authenticated-screen responsive audit. |
 | 10. Documentation | Completed | Documentation package merged in PR #74 after all required CI checks passed. Remaining manual acceptance and deployment items are release gates, not unfinished documentation. |
 
+## Backend API integration
+
+The Express API provides the authenticated learner dashboard overview through `GET /api/dashboard/overview?language_code=<code>`. Express verifies the Supabase access token, validates the language code, then forwards the same user JWT to the existing SECURITY INVOKER dashboard RPC. This preserves the existing database RLS and language-access checks. No service-role key is used.
+
+The frontend dashboard is configured to call the Express endpoint. Local Vite development proxies `/api` to the API server. The integration is covered by language-query validation unit tests and repository CI. The Express API has not yet been deployed to a production host; therefore, the live frontend is not yet confirmed to use this API. Production requires a separately hosted API, its health check, and the frontend `VITE_API_BASE_URL` configuration.
+
 ## Automated validation
 
 The repository root provides:
@@ -71,16 +79,13 @@ The repository root provides:
     npm run build
     npm run test:e2e
 
-GitHub Actions currently runs TypeScript checks, offline QA, production builds, and Playwright browser tests for pushes to main and pull requests targeting main.
+The API workspace also provides:
 
-The public browser tests cover landing, sign-in, administrator sign-in, and responsive public-entry behavior. The authenticated learner journey is present but skips unless a dedicated non-production Supabase project, test learner credentials, and explicit mutation opt-in are configured. On the final Phase 10 PR run (#222), Playwright reported 11 passed and 7 skipped, with no failures. The skipped cases include project-specific viewport variants and the authenticated journey when its safe test environment is not configured. Never enable mutation tests against the production project.
+    npm run test --workspace @linguanest/api
 
-Latest merged verification:
-- Typecheck and build: passed.
-- Offline QA: passed.
-- Browser acceptance: passed.
-- Desktop, mobile, and tablet public-entry projects: included.
-- PR #73 merged to main as commit dba24a4de412709ade13e02d3f47edfd67b4c06a.
+GitHub Actions runs TypeScript checks, offline QA, production builds, and Playwright browser tests for pushes to main and pull requests targeting main. API language-query tests use Node's built-in test runner through the existing `tsx` dependency.
+
+The public browser tests cover landing, sign-in, administrator sign-in, and responsive public-entry behavior. The authenticated learner journey is present but skips unless a dedicated non-production Supabase project, test learner credentials, and explicit mutation opt-in are configured. On the final Phase 10 PR run (#222), Playwright reported 11 passed and 7 skipped, with no failures. Never enable mutation tests against the production project.
 
 ## Database and security
 
@@ -96,12 +101,12 @@ The application uses RLS, least-privilege grants, protected answer storage in th
 - Run authenticated end-to-end tests using a dedicated non-production Supabase project and isolated learner/admin fixtures.
 - Complete responsive checks on authenticated learner and administrator screens, not only public pages.
 - Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
-- Verify production Supabase Auth Site URL, redirect allowlist, email templates/delivery, and the server-side minimum password length (the registration and password-reset forms require at least 8 characters). The 2026-12-12 Auth security check found built-in leaked-password protection disabled. Supabase documents this feature as Pro-plan-and-above; the linked organization is on the Free plan. It remains intentionally disabled to honor the no-paid-services constraint. Do not upgrade the plan or add a paid password-checking service. Treat this as a documented Free-plan limitation, not an uncompleted configuration step.
-- Verify the actual hosting project, deployment state, environment variables, and public URL.
+- Verify production Supabase Auth Site URL, redirect allowlist, email templates/delivery, and the server-side minimum password length (the registration and password-reset forms require at least 8 characters). The 2026-12-12 Auth security check found built-in leaked-password protection disabled. Supabase documents this feature as Pro-plan-and-above; the linked organization is on the Free plan. It remains intentionally disabled to honor the no-paid-services constraint. Do not upgrade the plan or add a paid password-checking service.
+- Deploy the Express API on a free-tier host, configure its environment and allowed frontend origin, set the Vercel `VITE_API_BASE_URL`, redeploy the frontend, and verify an authenticated dashboard request end to end.
 
 ## Deployment status
 
-A production deployment and public live URL have not been verified as part of this delivery workflow. The Vercel account's Git-linked project list did not contain a LinguaNest project at the time of the documentation audit. No deployment was created during this phase. Do not publish a guessed URL or describe the application as production-deployed.
+The frontend is deployed on Vercel at https://linguanest-beige.vercel.app/. The verified production deployment at the time of this record used commit `e7876595ba65f593205c301900e17354cda28e30`. This does not mean the Express API is deployed. The API remains a separate pending hosting and integration step. Supabase Auth Site URL and redirect allowlist configuration also remain to be verified in the Supabase Dashboard.
 
 ## Submission links
 
@@ -113,4 +118,4 @@ A production deployment and public live URL have not been verified as part of th
 
 ## Scope exclusions
 
-No paid TTS provider, paid speech API, subscription, payment processing, AI tutor, or other paid external service is part of this implementation. No production deployment or production-data mutation is implied by documentation changes.
+No paid TTS provider, paid speech API, subscription, payment processing, AI tutor, or other paid external service is part of this implementation. No paid hosting plan or paid provider is required for the pending API deployment.

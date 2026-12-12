@@ -38,12 +38,19 @@ export function DashboardOverview({ languageCode, languageName }: Props) {
 
     setLoading(true)
     try {
-      const { data, error } = await supabase.rpc('get_dashboard_overview', {
-        p_language_code: languageCode,
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+      if (sessionError) throw sessionError
+      const accessToken = sessionData.session?.access_token
+      if (!accessToken) throw new Error('Your session has expired. Sign in again.')
+
+      const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
+      const response = await fetch(`${apiBaseUrl.replace(/\/$/, '')}/dashboard/overview?language_code=${encodeURIComponent(languageCode)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
       })
+      const payload = await response.json() as { data?: Overview; error?: string }
       if (currentRequest !== requestId.current) return
-      if (error) throw error
-      setOverview(data as unknown as Overview)
+      if (!response.ok || !payload.data) throw new Error(payload.error || 'Dashboard request failed.')
+      setOverview(payload.data)
     } catch {
       if (currentRequest === requestId.current) {
         setOverview(null)

@@ -31,6 +31,19 @@ English is served through the English Learning Hub; the nine additional-language
 6. Protected reward functions write XP and challenge rewards only after validating the underlying learning action.
 7. Admin RPCs verify trusted administrator roles before privileged management operations.
 
+## Express API integration
+
+The Express API is the application-specific Node backend. The learner dashboard overview is routed through `GET /api/dashboard/overview?language_code=<code>`.
+
+1. The browser obtains the current Supabase session access token and sends it as a Bearer token to Express.
+2. Express verifies the token with Supabase Auth before entering the route.
+3. Zod validates the requested language code against the supported course codes.
+4. Express creates a Supabase client carrying the same user's access token and calls `get_dashboard_overview`.
+5. The database evaluates the SECURITY INVOKER RPC and existing RLS/language-access rules as the signed-in user; the API does not use a service-role key.
+6. Express returns the dashboard data or a structured error response.
+
+Local Vite development proxies `/api` to the Express server on port 5000. Production integration requires a separately hosted API URL configured through `VITE_API_BASE_URL`; a merged API route alone does not make the hosted dashboard use it.
+
 ## Visual system
 
 The current interface uses Electric Violet #834DFB, hover violet #6D28D9, Blue Chalk #F5F3FF, Midnight Indigo #1E1B4B, and Turbo Yellow #F0E100 with dark-indigo text for contrast. The design uses compact, sharp-edged components, thin borders, and offset shadows rather than pill-shaped cards.
@@ -44,9 +57,10 @@ Typography: Fraunces for display, Plus Jakarta Sans for interface text, and JetB
 - Public-schema tables require explicit least-privilege grants and RLS policies.
 - Never authorize using user-editable auth user metadata.
 - Express endpoints validate input and verify identity with Supabase Auth before user-specific operations.
+- User-specific API database calls forward the verified user's JWT, preserving RLS and SECURITY INVOKER behavior.
 - Protected answer keys live in the non-exposed private schema.
 - Privileged RPCs explicitly check authentication, language access, and/or administrator role as appropriate.
 
 ## Deployment boundary
 
-The repository and database implementation are documented separately from hosting. Do not infer that a Git merge or successful CI run deployed the website. Verify the actual hosting project, production deployment, environment variables, authentication redirect URLs, and public URL before recording a live deployment.
+The frontend Vercel deployment and the Express API hosting are separate. Verify the actual hosting project, production deployment, environment variables, authentication redirect URLs, API health endpoint, and authenticated dashboard request before recording the API integration as live. A Git merge or successful CI run does not deploy either service.

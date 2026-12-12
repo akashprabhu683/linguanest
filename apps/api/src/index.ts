@@ -3,6 +3,8 @@ import cors from 'cors'
 import express from 'express'
 import helmet from 'helmet'
 import { meRouter } from './routes/me.js'
+import { dashboardRouter } from './routes/dashboard.js'
+import { errorHandler } from './middleware/error-handler.js'
 
 const app = express()
 const port = Number(process.env.PORT ?? 5000)
@@ -24,6 +26,8 @@ app.get('/api/health', (_request, response) => {
 })
 
 app.use('/api/me', meRouter)
+app.use('/api/dashboard', dashboardRouter)
+app.use(errorHandler)
 
 app.listen(port, () => {
   console.info(`LinguaNest API listening on http://localhost:${port}`)
