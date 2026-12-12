@@ -1,62 +1,67 @@
-# Database foundation — Phase 5
+# LinguaNest database and migrations
 
-Project: LinguaNest  
-Supabase project ref: `kerjjriefofofqtlkfcx`  
-Region: Mumbai (`ap-south-1`)  
-PostgreSQL: 17
+## Hosted project
 
-## Applied migrations
+- Supabase project: LinguaNest
+- Project reference: kerjjriefofofqtlkfcx
+- Region: Mumbai (ap-south-1)
+- PostgreSQL: 17 (as recorded in the database foundation verification)
 
-1. `20261128133000_identity_and_language_enrolment.sql`
-   - `profiles`: one profile per Supabase Auth user.
-   - `user_roles`: trusted role assignments; clients can read their own roles but cannot assign or edit roles.
-   - `languages`: catalogue of the nine selectable additional languages.
-   - `user_languages`: learner enrolment history with at most one active language per user.
-   - Auth trigger creates a profile and the default `learner` role for new users.
-   - RLS enabled on all four public tables.
+The MEDISLOT Supabase project is a different application and must never be used for LinguaNest migrations.
 
-2. `20261128134000_lock_down_default_data_api_grants.sql`
-   - Removes broad default table privileges from `anon` and `authenticated`.
-   - Grants only the table operations required by the current client flows.
-   - Revokes default privileges for future public-schema tables, sequences, and functions so new objects are not exposed accidentally.
+## Migration source of truth
 
-3. `20261128135000_add_atomic_language_switch.sql`
-   - Adds `switch_learning_language(text)`, an authenticated RPC that switches enrolment in one transaction.
-   - The RPC validates that the requested language is active, deactivates the previous enrolment, and inserts the new enrolment while retaining history.
+Versioned SQL migrations live in supabase/migrations/. They define the physical schema, grants, RLS policies, private functions, RPCs, indexes, and seeded curriculum content.
 
-4. `20261128140000_use_invoker_for_language_switch.sql`
-   - Changes the RPC to `SECURITY INVOKER`; existing RLS policies authorize its row operations.
-   - Keeps the fixed empty `search_path`, explicit `auth.uid()` check, and EXECUTE grant only for `authenticated`.
+A migration committed to Git is not automatically applied to the hosted database. Before applying a migration:
 
-## Language rules
+1. Confirm the target project reference is kerjjriefofofqtlkfcx.
+2. Read and review the complete migration and any dependent migrations.
+3. Check whether the change is already present in the hosted schema and migration history.
+4. Apply only the required migration to the intended project.
+5. Verify the resulting objects, grants, RLS policies, function privileges, and data invariants.
+6. Notify/reload the PostgREST schema cache when an API-visible function or schema change requires it.
+7. Record the migration name/version and verification outcome in the relevant documentation or delivery record.
 
-English is the default interface language and is not an enrolment row. Each learner can have one active additional learning language selected from French, German, Spanish, Japanese, Korean, Tamil, Hindi, Chinese, and Arabic.
+Do not use the presence or absence of a local config file as proof of the linked remote project. Explicitly select and verify the remote target for hosted database operations.
 
-A partial unique index on `user_languages(user_id) where is_active` enforces the one-active-language rule at database level. The language-switch RPC changes the active row atomically; prior enrolment rows are retained for future per-language progress history.
+## Identity and language rules
 
-## Security model
+- auth.users is the Supabase Auth identity source.
+- public.profiles stores learner profile data.
+- public.user_roles stores trusted learner/administrator roles.
+- public.languages contains the selectable additional-language catalogue.
+- public.user_languages stores additional-language enrolment history.
+- English is the implicit default course and does not require an active additional-language row.
+- Each learner may have at most one active additional-language enrolment.
+- Language switching is transactional and retains previous enrolment history.
 
-- RLS is enabled on every table in the public schema created by this phase.
-- Learners can read and update only their own profile.
-- Learners can read only their own role assignments. Role mutation is not granted to browser roles.
-- Active language catalogue entries are readable without sign-in.
-- Learners can read and manage only their own language enrolments.
-- Role assignments are created by a database trigger on Auth user creation. The trigger function lives in the non-exposed `private` schema, uses an empty `search_path`, and is not executable by browser roles.
-- The language-switch RPC runs as SECURITY INVOKER, so it remains subject to the caller's RLS policies. It derives the target user exclusively from `auth.uid()`, validates the requested language against the active catalogue, and is executable only by authenticated users.
-- The frontend must use a Supabase publishable key only. Never expose a secret or service-role key.
+## Learning and progress records
 
-## Verification performed
+The implementation uses language-aware learning tables including public.lessons, public.lesson_exercises, public.lesson_progress, public.lesson_attempts, public.vocabulary_items, and public.vocabulary_progress.
 
-- Four public tables present.
-- RLS enabled on all four tables.
-- Nine active language catalogue entries seeded.
-- Seven RLS policies present.
-- One-active-language partial unique index present.
-- Auth user creation trigger and private trigger function present.
-- Data API grants inspected after hardening: only the intended table/operation grants remain for `anon` and `authenticated`.
-- RPC privilege check: `anon` cannot execute; `authenticated` can execute; function is not SECURITY DEFINER.
-- Supabase security advisor returned no findings after the final RPC correction.
+Protected exercise answers and explanations are stored in private.lesson_exercise_answers, not returned as ordinary published exercise content. Authenticated RPCs validate answers and write progress/attempt records.
 
-## Next work
+## Analytics and gamification records
 
-Connect the React onboarding flow and Express API to authenticated Supabase users, then test sign-up, sign-in, profile creation, language selection, and language switching with a real test account. Add learning content/progress tables in separate reviewed migrations.
+- public.gamification_xp_events is the append-only reward ledger.
+- public.gamification_settings stores per-language daily XP goals.
+- public.daily_challenge_progress stores challenge progress.
+- Analytics and gamification RPCs calculate values from persisted learner records and the selected language.
+
+Reward uniqueness is enforced by database constraints/indexes and protected functions; the browser cannot directly write XP rewards.
+
+## Security requirements
+
+- Enable RLS on exposed learner/content tables.
+- Grant only the table operations required by each client flow.
+- Revoke default broad grants for future public objects.
+- Keep protected answer keys in the private schema.
+- Use fixed/empty search paths for privileged functions and explicitly validate auth.uid().
+- Grant sensitive RPC execution only to the intended role; anonymous access must be denied.
+- Admin operations must verify the trusted role table, not client-provided role claims.
+- Never place Supabase secret/service-role keys in browser configuration.
+
+## Verification notes
+
+The project has received phase-specific schema, RPC, RLS, and migration verification throughout implementation. Individual migration application status must be checked against the live project's migration history and current schema before making further changes; this page intentionally does not treat a historical migration list as a current deployment attestation.
