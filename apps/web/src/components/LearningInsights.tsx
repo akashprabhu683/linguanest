@@ -15,6 +15,7 @@ import {
   buildActivityCalendar,
   buildLearningHistory,
   computeConsistencyMetrics,
+  filterLearningActivityByLanguage,
   computeLanguageProgressSummary,
   generateActionableRecommendations,
   type InsightAttempt,
@@ -84,8 +85,9 @@ export function LearningInsights({
           .select('id, lesson_id, exercise_type, prompt'),
         supabase
           .from('vocabulary_progress')
-          .select('status')
-          .eq('status', 'learning'),
+          .select('status, vocabulary_items!inner(language_code)')
+          .eq('status', 'learning')
+          .eq('vocabulary_items.language_code', languageCode),
       ])
 
       if (requestId !== loadRequestId.current) return
@@ -149,7 +151,7 @@ export function LearningInsights({
         setLoading(false)
       }
     }
-  }, [])
+  }, [languageCode])
 
   useEffect(() => {
     void loadInsights()
@@ -167,9 +169,14 @@ export function LearningInsights({
     return map
   }, [lessons])
 
+  const languageActivity = useMemo(
+    () => filterLearningActivityByLanguage(languageCode, attempts, lessonProgress, exercisesById, lessonsById),
+    [languageCode, attempts, lessonProgress, exercisesById, lessonsById],
+  )
+
   const consistency = useMemo(
-    () => computeConsistencyMetrics(attempts, lessonProgress),
-    [attempts, lessonProgress],
+    () => computeConsistencyMetrics(languageActivity.attempts, languageActivity.lessonProgress),
+    [languageActivity],
   )
 
   const languageSummaries = useMemo(
