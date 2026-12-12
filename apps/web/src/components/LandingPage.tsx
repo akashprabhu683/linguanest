@@ -27,15 +27,15 @@ type LandingPageProps = {
 }
 
 const languages = [
-  { flag: '🇫🇷', code: 'fr', name: 'French', native: 'Français' },
-  { flag: '🇩🇪', code: 'de', name: 'German', native: 'Deutsch' },
-  { flag: '🇪🇸', code: 'es', name: 'Spanish', native: 'Español' },
-  { flag: '🇯🇵', code: 'ja', name: 'Japanese', native: '日本語' },
-  { flag: '🇰🇷', code: 'ko', name: 'Korean', native: '한국어' },
-  { flag: '🇮🇳', code: 'ta', name: 'Tamil', native: 'தமிழ்' },
-  { flag: '🇮🇳', code: 'hi', name: 'Hindi', native: 'हिन्दी' },
-  { flag: '🇨🇳', code: 'zh', name: 'Chinese', native: '中文' },
-  { flag: '🇸🇦', code: 'ar', name: 'Arabic', native: 'العربية' },
+  { flagCode: 'fr', code: 'fr', name: 'French', native: 'Français' },
+  { flagCode: 'de', code: 'de', name: 'German', native: 'Deutsch' },
+  { flagCode: 'es', code: 'es', name: 'Spanish', native: 'Español' },
+  { flagCode: 'jp', code: 'ja', name: 'Japanese', native: '日本語' },
+  { flagCode: 'kr', code: 'ko', name: 'Korean', native: '한국어' },
+  { flagCode: 'in', code: 'ta', name: 'Tamil', native: 'தமிழ்' },
+  { flagCode: 'in', code: 'hi', name: 'Hindi', native: 'हिन्दी' },
+  { flagCode: 'cn', code: 'zh', name: 'Chinese', native: '中文' },
+  { flagCode: 'sa', code: 'ar', name: 'Arabic', native: 'العربية' },
 ]
 
 const stepperSteps = [
@@ -264,7 +264,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                   key={language.code}
                   className="flex shrink-0 items-center gap-3 border border-[#1E1B4B] bg-white px-5 py-3"
                 >
-                  <span className="text-xl" aria-hidden="true">{language.flag}</span>
+                  <img src={`/flags/${language.flagCode}.svg`} alt="" aria-hidden="true" className="h-5 w-7 shrink-0 object-cover" loading="eager" decoding="async" />
                   <div>
                     <p className="text-sm font-extrabold text-[#1E1B4B]">{language.name}</p>
                     <p className="text-xs font-medium text-[#4C477A]">{language.native}</p>
@@ -279,7 +279,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                   key={`dup-${language.code}`}
                   className="flex shrink-0 items-center gap-3 border border-[#1E1B4B] bg-white px-5 py-3"
                 >
-                  <span className="text-xl">{language.flag}</span>
+                  <img src={`/flags/${language.flagCode}.svg`} alt="" className="h-5 w-7 shrink-0 object-cover" loading="eager" decoding="async" />
                   <div>
                     <p className="text-sm font-extrabold text-[#1E1B4B]">{language.name}</p>
                     <p className="text-xs font-medium text-[#4C477A]">{language.native}</p>
@@ -378,7 +378,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xl" aria-hidden="true">{lang.flag}</span>
+                        <img src={`/flags/${lang.flagCode}.svg`} alt="" aria-hidden="true" className="h-5 w-7 shrink-0 object-cover" loading="eager" decoding="async" />
                         {idx === 0 && <CheckCircle size={18} weight="fill" className="text-[#834DFB]" />}
                       </div>
                       <p className="mt-2 text-sm font-extrabold text-[#1E1B4B]">{lang.name}</p>
