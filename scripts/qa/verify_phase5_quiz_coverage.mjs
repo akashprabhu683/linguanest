@@ -11,7 +11,7 @@ assert.match(migration, /language_code = 'en'/)
 assert.match(migration, /'introducing-yourself'[\s\S]*?'matching'/)
 assert.match(migration, /'basic-word-order'[\s\S]*?'sentence_order'/)
 assert.match(migration, /insert into private\.lesson_exercise_answers/)
-assert.match(migration, /to_jsonb\(content\.expected_answer\)/)
+assert.match(migration, /content\.expected_answer::jsonb/)
 assert.match(migration, /where not exists[\s\S]*?existing\.exercise_type = content\.exercise_type/)
 console.log('[PASS] English matching and sentence-order seed is idempotent and stores protected answer keys.')
 
