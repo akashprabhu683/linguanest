@@ -1,0 +1,116 @@
+# LinguaNest — final submission and verification record
+
+## Project
+
+- Repository: https://github.com/akashprabhu683/linguanest
+- Application: LinguaNest multilingual learning website
+- Frontend: React 19, TypeScript, Vite 7
+- Backend: Node.js 22, Express 5
+- Database/authentication: Supabase PostgreSQL and Supabase Auth
+- Hosted database project reference: kerjjriefofofqtlkfcx (Mumbai, ap-south-1)
+
+## Delivery scope
+
+The implementation follows the agreed ten phases:
+
+1. Authentication and additional-language selection.
+2. Learner dashboard.
+3. Structured learning lessons.
+4. Vocabulary practice and pronunciation support.
+5. Quizzes and assessments.
+6. Learning progress tracking.
+7. Gamification.
+8. Administrator dashboard and content management.
+9. Testing and responsiveness.
+10. Documentation and final submission.
+
+English is the default course. Each learner can choose one additional language from French, German, Spanish, Japanese, Korean, Tamil, Hindi, Simplified Chinese, and Modern Standard Arabic. Progress and rewards remain scoped by learner and language.
+
+## Implemented capabilities
+
+### Learners
+- Registration, email confirmation flow, sign-in, password recovery and reset, session restoration, and profile/preferences.
+- English default course plus one active additional language, with retained history when the additional language changes.
+- Six learning categories and structured lesson content.
+- Multiple choice, fill-in-the-blank, listening, matching, and sentence-order exercises.
+- Protected answer evaluation, hints, feedback, retries, and persistent completion.
+- Vocabulary search/filtering, flashcards, review tracking, and browser-based pronunciation.
+- Per-language progress analytics, category accuracy, daily/weekly activity, and activity calendar.
+- Daily goals, XP, levels, streaks, achievements, daily challenges, and weekly language-specific leaderboard.
+- Learner issue reporting and feedback status.
+
+### Administrators
+- Admin overview and learning-content statistics.
+- Searchable user directory.
+- Learner progress and course statistics.
+- Lesson, exercise, and vocabulary authoring and publishing.
+- Curriculum quality/coverage tools and learner issue responses.
+- Privileged operations use trusted administrator-role checks.
+
+## Phase completion and verification
+
+| Phase | Delivery status | Verification notes |
+| --- | --- | --- |
+| 1. Authentication and language selection | Implemented | User manually tested registration/email, login, forgot password/reset, language selection, and progress retention after switching. |
+| 2. Learner dashboard | Implemented | Dashboard RPC migration applied to the correct Supabase project; RPC privileges checked; user manually confirmed the dashboard works. |
+| 3. Structured lessons | Implemented | English curriculum mapping and multilingual lesson structures delivered. Full linguistic review is not implied. |
+| 4. Vocabulary and pronunciation | Implemented | English default-course access fixed; browser voice setup guidance and retry flow included. |
+| 5. Quizzes and assessments | Implemented | Five exercise formats supported; English matching and sentence-order exercises added; protected answer rows verified. |
+| 6. Progress tracking | Implemented | Insights are language-scoped and regression-tested. Manual English/additional-language Insights verification remains outstanding. |
+| 7. Gamification | Implemented | Reward/leaderboard migration applied and security checked; manual learner verification of challenges, duplicate prevention, leaderboard, and language switching remains outstanding. |
+| 8. Admin dashboard | Implemented | Admin overview, users, learner progress, and course statistics delivered. Full manual admin acceptance remains outstanding. |
+| 9. Testing and responsiveness | Implemented | PR #73 merged after CI passed. Playwright checks cover public entry points at desktop, mobile, and tablet viewports. This is not a complete authenticated-screen responsive audit. |
+| 10. Documentation | In progress | This documentation batch is being reviewed and validated in CI. |
+
+## Automated validation
+
+The repository root provides:
+
+    npm run typecheck
+    npm run qa:offline
+    npm run build
+    npm run test:e2e
+
+GitHub Actions currently runs TypeScript checks, offline QA, production builds, and Playwright browser tests for pushes to main and pull requests targeting main.
+
+The public browser tests cover landing, sign-in, administrator sign-in, and responsive public-entry behavior. An authenticated learner journey is present but skips unless a dedicated non-production Supabase project, test learner credentials, and explicit mutation opt-in are configured. Never enable mutation tests against the production project.
+
+Latest Phase 9 verification:
+- Typecheck and build: passed.
+- Offline QA: passed.
+- Browser acceptance: passed.
+- Desktop, mobile, and tablet public-entry projects: included.
+- PR #73 merged to main as commit dba24a4de412709ade13e02d3f47edfd67b4c06a.
+
+## Database and security
+
+The intended LinguaNest Supabase project is kerjjriefofofqtlkfcx. Verify the project reference and remote migration history before any hosted database change. Migration files in Git are not, by themselves, evidence of remote application.
+
+The application uses RLS, least-privilege grants, protected answer storage in the private schema, authenticated RPCs for learning writes, and trusted role checks for administrator operations. Browser configuration must contain only the Supabase URL and publishable key. Never expose service-role or secret keys to the browser.
+
+## Outstanding acceptance before public launch
+
+- Manually verify Phase 6 Insights in English and the additional language.
+- Manually verify Phase 7 vocabulary XP, same-day duplicate prevention, daily challenges, distinct-exercise counting, leaderboard data, and language switching.
+- Manually inspect Phase 8 admin overview, user directory, learner progress, and course statistics using an authorized administrator account.
+- Run authenticated end-to-end tests using a dedicated non-production Supabase project and isolated learner/admin fixtures.
+- Complete responsive checks on authenticated learner and administrator screens, not only public pages.
+- Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
+- Verify production Supabase Auth Site URL, redirect allowlist, email templates/delivery, and leaked-password protection.
+- Verify the actual hosting project, deployment state, environment variables, and public URL.
+
+## Deployment status
+
+A production deployment and public live URL have not been verified as part of this delivery workflow. The Vercel account's Git-linked project list did not contain a LinguaNest project at the time of the documentation audit. No deployment was created during this phase. Do not publish a guessed URL or describe the application as production-deployed.
+
+## Submission links
+
+- Source repository: https://github.com/akashprabhu683/linguanest
+- Database migrations: https://github.com/akashprabhu683/linguanest/tree/main/supabase/migrations
+- Browser tests: https://github.com/akashprabhu683/linguanest/tree/main/tests/browser
+- CI workflow: https://github.com/akashprabhu683/linguanest/tree/main/.github/workflows
+- Documentation: https://github.com/akashprabhu683/linguanest/tree/main/docs
+
+## Scope exclusions
+
+No paid TTS provider, paid speech API, subscription, payment processing, AI tutor, or other paid external service is part of this implementation. No production deployment or production-data mutation is implied by documentation changes.

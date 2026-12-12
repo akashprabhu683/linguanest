@@ -1,56 +1,54 @@
-# LinguaNest data model (design baseline)
+# LinguaNest data model
 
-This is the logical model for implementation. It is not yet deployed to Supabase. Physical SQL migrations will be created and reviewed separately before application.
+This document describes the implemented data model at a logical level. The authoritative physical definitions are the SQL files in supabase/migrations/; names and columns should be checked there before writing queries or migrations.
 
 ## Identity and language selection
-- `profiles`: one profile per `auth.users` record.
-- `user_roles`: trusted role assignments (student/admin); never infer admin rights from user-editable auth metadata.
-- `languages`: supported language catalogue. English is the interface/default language, not an additional selectable target.
-- `user_languages`: learner's language enrolments, with one active additional learning language at a time. Deactivation preserves historical progress.
 
-## Learning content
-- `courses`: language-specific course catalogue and level.
-- `course_units`: ordered course sections.
-- `lessons`: lesson metadata and ordering.
-- `lesson_contents`: structured lesson blocks for vocabulary, grammar, sentence formation, pronunciation, reading, and conversations.
-- `vocabulary`: target-language terms, translations, transliterations/pronunciation hints, and examples.
-- `saved_vocabulary`: learner-owned saved words.
-- `content_assets`: optional audio/image references.
-- `exercises`: lesson practice activities.
+- auth.users: Supabase Auth identity records.
+- public.profiles: learner profile information associated with an Auth user.
+- public.user_roles: trusted role assignments.
+- public.languages: selectable additional-language catalogue.
+- public.user_languages: additional-language enrolment history, with at most one active additional language per learner.
 
-## Quizzes
-- `quizzes`, `quiz_questions`, `quiz_options`: quiz structure and question choices.
-- `quiz_answer_keys`: private answer data; never expose answer keys to student-facing queries.
-- `quiz_attempts`, `quiz_answers`: learner submissions and results.
+English is the default course and is not an additional-language enrolment. Changing the active additional language deactivates the previous enrolment rather than deleting its history.
 
-## Progress and engagement
-- `lesson_progress`: per-user lesson completion and scores.
-- `language_progress`: aggregated per-user/per-language progress.
-- `daily_activity`: learning activity by date.
-- `learning_goals`, `user_preferences`, `user_streaks`: learner settings and streak state.
-- `xp_transactions`, `achievements`, `user_achievements`, `daily_challenges`, `challenge_progress`: gamification records.
+## Learning content and activity
+
+- public.learning_categories: the six learning categories.
+- public.lessons: language-specific published and draft lessons, with category and curriculum relationships.
+- public.lesson_exercises: ordered lesson exercises and learner-visible prompts/options/hints.
+- private.lesson_exercise_answers: protected expected answers and explanations.
+- public.lesson_progress: per-user, per-language lesson completion/progress.
+- public.lesson_attempts: validated learner exercise submissions and results.
+- public.vocabulary_items: language-specific vocabulary content.
+- public.vocabulary_progress: per-user vocabulary review status and counters.
+
+Exercise formats include multiple choice, fill in the blank, listening, matching, and sentence order. Do not expose protected answer records through learner-facing queries.
+
+## Analytics and gamification
+
+- public.gamification_xp_events: append-only XP reward events.
+- public.gamification_settings: per-user/per-language daily XP goals.
+- public.daily_challenge_progress: daily challenge progress and completion.
+- Dashboard, analytics, challenge, and leaderboard results are produced by scoped database functions/RPCs.
+
+XP, streaks, goals, achievements, challenge state, analytics, and progress are scoped to the learner and language. The weekly leaderboard exposes limited weekly XP and anonymized learner labels rather than private profile details.
 
 ## Administration
-- `admin_audit_logs`: auditable records of privileged content and account-management actions.
+
+Administrator interfaces manage learner accounts/roles and learning content through role-checked database operations. Admin overview, user directory, learner progress, and course statistics are read through administrator-authorized functions. Public administrator registration is disabled; administrator access is provisioned privately.
 
 ## Required invariants
-1. English is always the application interface language.
-2. A user can have at most one active additional target language.
-3. Progress is scoped by both user and language.
-4. Changing the active target language must not delete previous enrolments, attempts, or progress.
-5. Quiz answer keys must not be readable by ordinary learners.
-6. Every table in an exposed schema must have RLS enabled and least-privilege grants/policies.
-7. Admin policies must check trusted role records, not user-editable metadata.
 
-## Implementation sequence
-1. Identity, roles, languages, enrolments, profiles.
-2. Course, unit, lesson, content, vocabulary.
-3. Quiz definitions, private answer keys, attempts and answers.
-4. Progress and activity.
-5. Gamification and audit trail.
+1. English is available as the default course for every learner.
+2. A learner has at most one active additional-language enrolment.
+3. Language switching preserves prior enrolments and learning history.
+4. Progress, attempts, vocabulary review, analytics, and rewards remain isolated by user and language.
+5. Correct answers and explanations are not exposed in public exercise rows.
+6. Every exposed table has appropriate RLS and least-privilege grants.
+7. Administrator privileges derive from trusted role records, not user-editable metadata.
+8. Browser clients cannot directly award XP or write protected completion/attempt records.
 
-## Out of scope for the first working release
-- Public social profiles and chat.
-- Payments/subscriptions.
-- AI tutor or paid speech-recognition services.
-- Complex leaderboard infrastructure (can be a carefully scoped query/view later).
+## Schema change workflow
+
+Use a new reviewed SQL migration for schema/security/data changes. Verify the exact LinguaNest Supabase project before applying it, inspect existing schema/migration history to avoid duplicates, and validate the post-migration grants, RLS, RPC execution privileges, and expected data. See database-foundation.md.

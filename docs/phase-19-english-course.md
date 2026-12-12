@@ -2,66 +2,66 @@
 
 ## Scope and architecture
 
-English is the permanent default learning course and is independent of the learner's one optional additional-language enrolment. The learner workspace uses the English `LearningHub` experience for English and the structured `CurriculumHub` for the nine additional-language courses.
+English is the permanent default learning course and is independent of the learner's one optional additional-language enrolment. Learners access the English Learning Hub when the selected course code is en. The nine additional languages use the structured Curriculum Hub.
 
-English course progress, exercise attempts, vocabulary reviews, analytics, XP, achievements, streak-related activity, and daily goals use the existing per-language data model under language code `en`.
+English progress, exercise attempts, vocabulary reviews, analytics, XP, achievements, streak-related activity, and daily goals use the shared language-aware data model under language code en.
 
-- Existing users were backfilled with an active English course record.
-- New accounts receive English through the auth-user trigger.
-- English does not count toward the one-additional-language enrolment limit.
+- English is available to every learner without an additional-language enrolment row.
+- English does not count toward the one-additional-language selection limit.
 - Learners can switch between English and their selected additional language.
+- Previous enrolments and progress are retained when the additional language changes.
 - Administrator lesson and vocabulary management includes English.
+- English lessons are included in the curriculum mapping work while retaining the dedicated English learner experience.
 
-## Current hosted database snapshot
+## Learning coverage
 
-Verified against the hosted Supabase database on 7 December 2026:
+English uses the six required learning categories:
 
-| Metric | Current value |
-|---|---:|
-| Published English lessons | 29 |
-| Beginner lessons | 23 |
-| Elementary lessons | 6 |
-| Exercises | 87 |
-| Published vocabulary entries | 12 |
+1. Vocabulary
+2. Grammar
+3. Sentence formation
+4. Pronunciation
+5. Reading comprehension
+6. Everyday conversations
 
-All 87 English exercises have corresponding protected answer-key records in the database.
+The learner exercise engine supports multiple choice, fill in the blank, listening, matching, and sentence order. English has matching and sentence-order exercises in addition to its existing formats.
 
-The English course is still delivered through `LearningHub`; it is not represented as a fully available six-stage curriculum map. The six-stage curriculum availability figures in the project README refer to the nine additional target languages.
+The vocabulary library includes English words with meanings, examples, pronunciation guidance, filters, and per-learner review status. English vocabulary review uses the same authenticated review flow and XP reward rules as the other supported languages, with explicit handling for English's implicit default access.
 
 ## Database and access model
 
 English uses the shared language-aware tables rather than a separate English-only schema:
 
-- `public.languages`
-- `public.user_languages`
-- `public.lessons`
-- `public.lesson_exercises`
-- `public.lesson_progress`
-- `public.lesson_attempts`
-- `public.vocabulary_items`
-- `public.vocabulary_progress`
-- Analytics and gamification tables
+- public.languages
+- public.lessons
+- public.lesson_exercises
+- public.lesson_progress
+- public.lesson_attempts
+- public.vocabulary_items
+- public.vocabulary_progress
+- analytics and gamification tables
 
-Correct answers and explanations remain in `private.lesson_exercise_answers`. The authenticated `submit_lesson_exercise` RPC evaluates submissions and returns feedback, completion counts, lesson-completion state, and the expected answer for feedback display.
+Correct answers and explanations remain in private.lesson_exercise_answers. Authenticated exercise/review RPCs validate submissions and persist learner-specific progress.
 
 ## Verification completed
 
-- Hosted database contains the English language catalogue entry.
-- English is available as the default course independently of the additional-language selection.
-- The current hosted snapshot contains 29 published lessons, 87 exercises, and 12 published vocabulary entries.
-- The exercise-answer integrity audit found no missing protected answer keys across the 4,044 published target-language exercises; English is maintained separately in the same answer-storage model.
-- The application uses the English LearningHub when the selected course code is `en`.
+- [x] English is available independently of the additional-language selection.
+- [x] English is excluded from the additional-language picker.
+- [x] Dashboard and vocabulary access support English without an active additional-language row.
+- [x] Matching and sentence-order exercise formats are included in English.
+- [x] Protected answer keys were verified for the new English exercise records.
+- [x] Automated typecheck, offline QA, and build checks passed in the relevant merged pull requests.
+- [x] Phase 1 language selection and Phase 2 dashboard were manually tested by the user.
 
-## Acceptance still required
+## Remaining acceptance
 
-- [ ] Sign in as a learner and open English lessons from all six learning categories.
-- [ ] Complete exercises, including incorrect answers, hints, retries, and completion persistence.
-- [ ] Verify English progress and analytics update independently of the additional language.
-- [ ] Review English vocabulary and confirm progress and XP persist.
-- [ ] Verify daily goal, XP, streak-related activity, and achievements for English.
-- [ ] Switch between English and the additional language; confirm neither course's progress is lost.
-- [ ] Verify the additional-language picker does not list English.
+- [ ] Manually complete representative English lessons across all six categories and all five exercise formats.
+- [ ] Verify incorrect answers, hints, retries, feedback, and completion persistence in the authenticated browser.
+- [ ] Verify English progress and analytics independently of the additional language.
+- [ ] Verify English vocabulary review status and XP, including same-day duplicate prevention.
+- [ ] Verify English daily goals, challenges, streaks, and leaderboard context.
+- [ ] Verify switching between English and the additional language does not lose either course's progress.
 - [ ] Verify administrators can create, edit, publish, and unpublish English lessons and vocabulary.
-- [ ] Verify responsive behavior at mobile and tablet widths.
+- [ ] Complete responsive checks on authenticated English learner screens.
 
-A comprehensive authenticated browser acceptance pass remains outstanding. Website deployment remains a separate approval-gated task.
+The Phase 6 Insights and Phase 7 gamification manual checks are still outstanding. A successful build or public-page browser smoke test is not evidence that these authenticated flows have been manually accepted.

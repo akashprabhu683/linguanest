@@ -1,37 +1,52 @@
 # LinguaNest architecture
 
 ## Runtime
-- React + TypeScript + Vite serves the responsive browser application.
-- Express provides application-specific API endpoints and server-side validation.
+
+- React 19, TypeScript, and Vite serve the browser application.
+- Express 5 provides application-specific API endpoints and server-side validation.
 - Supabase Auth handles identity and sessions.
-- PostgreSQL stores learning content, enrolments, attempts, and progress.
-- Row Level Security protects user-owned records. Admin authorization is based on trusted role records managed server-side.
+- Supabase PostgreSQL stores learning content, enrolments, attempts, progress, rewards, and administrative records.
+- Row Level Security protects learner-owned data. Administrator authorization uses trusted role records and server/database checks.
+- GitHub Actions validates TypeScript, runs offline QA, builds both workspaces, and runs the configured Playwright browser suite.
 
 ## Application areas
-1. Public: landing page, registration, sign-in.
-2. Student: onboarding, language selection, dashboard, lessons, vocabulary, quizzes, progress, achievements.
-3. Admin: user/course/lesson/vocabulary/quiz management and learning statistics.
+
+1. Public: landing page, registration, sign-in, password recovery.
+2. Learner: onboarding, language selection, dashboard, lessons, vocabulary, exercises, progress, challenges, achievements, leaderboard, feedback.
+3. Administrator: overview, user directory, learner progress, course statistics, lesson/exercise/vocabulary management, curriculum quality, issue responses.
 
 ## Language model
-English is the default interface language. Each learner may have one active additional learning language from French, German, Spanish, Japanese, Korean, Tamil, Hindi, Chinese, or Arabic. Historical enrolments and progress must be retained when the active language changes.
 
-## Initial visual system
-- Deep teal: #143F43
-- Mint: #D5F0E6
-- Warm cream: #FAF8F2
-- Coral: #E87961
-- Slate: #52616B
+English is the default course and remains available to every learner. Each learner may select one active additional learning language from French, German, Spanish, Japanese, Korean, Tamil, Hindi, Simplified Chinese, or Modern Standard Arabic. Previous enrolments and progress are retained when the active additional language changes.
+
+English is served through the English Learning Hub; the nine additional-language courses use the structured curriculum experience. Progress, analytics, vocabulary review, XP, goals, and leaderboard context are language-scoped.
+
+## Main data flow
+
+1. Supabase Auth establishes the authenticated user.
+2. The application reads the user's profile, trusted role, and active additional-language enrolment.
+3. Published lesson and vocabulary content is read from public tables under RLS.
+4. Protected exercise answers remain in the private schema. Authenticated RPCs validate submissions and persist attempts/progress.
+5. Analytics and dashboard RPCs return aggregates for the authenticated learner and selected language.
+6. Protected reward functions write XP and challenge rewards only after validating the underlying learning action.
+7. Admin RPCs verify trusted administrator roles before privileged management operations.
+
+## Visual system
+
+The current interface uses Electric Violet #834DFB, hover violet #6D28D9, Blue Chalk #F5F3FF, Midnight Indigo #1E1B4B, and Turbo Yellow #F0E100 with dark-indigo text for contrast. The design uses compact, sharp-edged components, thin borders, and offset shadows rather than pill-shaped cards.
+
+Typography: Fraunces for display, Plus Jakarta Sans for interface text, and JetBrains Mono for technical labels.
 
 ## Security boundaries
+
 - Browser receives only the Supabase project URL and publishable key.
 - Secret/service-role credentials must never be included in Vite environment variables.
-- Every public table requires RLS and explicit grants appropriate to the intended Data API access.
+- Public-schema tables require explicit least-privilege grants and RLS policies.
 - Never authorize using user-editable auth user metadata.
-- Express endpoints must validate input and verify user identity before user-specific operations.
+- Express endpoints validate input and verify identity with Supabase Auth before user-specific operations.
+- Protected answer keys live in the non-exposed private schema.
+- Privileged RPCs explicitly check authentication, language access, and/or administrator role as appropriate.
 
+## Deployment boundary
 
-## Supabase platform notes (checked 28 Nov 2026)
-- New Supabase projects no longer automatically expose newly created public tables through the Data API. Database migrations must explicitly grant only the required privileges to `anon` or `authenticated`, paired with RLS policies. A table grant controls whether a role can reach a table; RLS controls which rows it can access.
-- Supabase CLI v3 targets the local stack by default. Hosted database operations must explicitly select the remote target and use the CLI's confirmation behavior. Do not assume a linked project is the implicit target.
-- Supabase CLI 3.4.0 creates `supabase/config.jsonc` for newly initialized projects; existing `config.toml` remains supported.
-- Node.js 20 support was dropped by Supabase JS libraries in 2026; this project targets Node.js 22 or later.
+The repository and database implementation are documented separately from hosting. Do not infer that a Git merge or successful CI run deployed the website. Verify the actual hosting project, production deployment, environment variables, authentication redirect URLs, and public URL before recording a live deployment.
