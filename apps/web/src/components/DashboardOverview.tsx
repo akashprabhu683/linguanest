@@ -44,7 +44,7 @@ export function DashboardOverview({ languageCode, languageName }: Props) {
       if (!accessToken) throw new Error('Your session has expired. Sign in again.')
 
       const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
-      const response = await fetch(`${apiBaseUrl.replace(/\\/$/, '')}/dashboard/overview?language_code=${encodeURIComponent(languageCode)}`, {
+      const response = await fetch(`${apiBaseUrl.replace(/\/$/, '')}/dashboard/overview?language_code=${encodeURIComponent(languageCode)}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       })
       const payload = await response.json() as { data?: Overview; error?: string }
