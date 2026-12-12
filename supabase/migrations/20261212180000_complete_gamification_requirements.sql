@@ -150,8 +150,12 @@ begin
     )
     on conflict (user_id, language_code, challenge_date, challenge_code)
     do update set
-      progress = greatest(public.daily_challenge_progress.progress, excluded.progress),
-      completed_at = coalesce(public.daily_challenge_progress.completed_at, excluded.completed_at),
+      progress = excluded.progress,
+      completed_at = case
+        when excluded.progress >= excluded.target
+          then coalesce(public.daily_challenge_progress.completed_at, excluded.completed_at)
+        else null
+      end,
       updated_at = now()
     returning * into v_row;
 
