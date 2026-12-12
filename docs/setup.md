@@ -11,60 +11,48 @@
 
 Run from the repository root:
 
-```bash
-npm install
-```
+    npm ci
 
 ## Configure environment variables
 
 Create the web environment file:
 
-```bash
-cp apps/web/.env.example apps/web/.env.local
-```
+    cp apps/web/.env.example apps/web/.env.local
 
 Create the API environment file:
 
-```bash
-cp apps/api/.env.example apps/api/.env
-```
+    cp apps/api/.env.example apps/api/.env
 
-On Windows PowerShell, use:
+On Windows PowerShell:
 
-```powershell
-Copy-Item apps/web/.env.example apps/web/.env.local
-Copy-Item apps/api/.env.example apps/api/.env
-```
-
-Configure the variables using the Supabase project and local development settings you intend to use.
+    Copy-Item apps/web/.env.example apps/web/.env.local
+    Copy-Item apps/api/.env.example apps/api/.env
 
 ### Web application
 
 | Variable | Purpose |
-|---|---|
-| `VITE_SUPABASE_URL` | Supabase project URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
-| `VITE_API_BASE_URL` | API base path; defaults to `/api` |
+| --- | --- |
+| VITE_SUPABASE_URL | Supabase project URL |
+| VITE_SUPABASE_PUBLISHABLE_KEY | Supabase publishable key |
+| VITE_API_BASE_URL | API base path; defaults to /api |
 
 ### API
 
 | Variable | Purpose |
-|---|---|
-| `PORT` | API port; defaults to `5000` |
-| `NODE_ENV` | Runtime environment |
-| `WEB_ORIGIN` | Allowed web-app origin; local default is `http://localhost:5173` |
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key used by the API |
+| --- | --- |
+| PORT | API port; defaults to 5000 |
+| NODE_ENV | Runtime environment |
+| WEB_ORIGIN | Allowed web-app origin; local default is http://localhost:5173 |
+| SUPABASE_URL | Supabase project URL |
+| SUPABASE_PUBLISHABLE_KEY | Supabase publishable key used by the API |
 
-Never put a Supabase secret/service-role key in a `VITE_*` variable or browser-accessible environment file. Do not commit either environment file.
+Never put a Supabase secret/service-role key in a VITE_* variable or browser-accessible environment file. Do not commit either environment file.
 
 ## Start the applications
 
 From the repository root:
 
-```bash
-npm run dev
-```
+    npm run dev
 
 - Web application: http://localhost:5173
 - API health endpoint: http://localhost:5000/api/health
@@ -73,25 +61,25 @@ The root development command starts both workspaces.
 
 ## Validate changes
 
-Run the checks from the repository root:
+Run from the repository root:
 
-```bash
-npm run typecheck
-npm run qa:offline
-npm run build
-```
+    npm run typecheck
+    npm run qa:offline
+    npm run build
+    npm run test:e2e
 
-The offline QA suite runs deterministic regression scripts. It does not replace authenticated browser acceptance or a test against the intended Supabase environment.
+Playwright browser tests run against a local Vite server. The authenticated learner journey requires dedicated non-production E2E Supabase credentials and explicit mutation opt-in. Do not point mutation-enabled E2E tests at the production LinguaNest project.
 
 ## Database and authentication
 
-The repository contains versioned Supabase migrations under `supabase/migrations`. Before applying migrations, verify the linked Supabase project, review the migration contents, and confirm the target environment. The presence of a migration file in Git does not mean it has been applied to a remote database.
+The repository contains versioned Supabase migrations under supabase/migrations. Before applying migrations, verify the linked project, review the migration contents, check remote migration history, and confirm the target environment. The presence of a migration file in Git does not mean it has been applied to a remote database.
 
-Authentication email templates, redirect URLs, leaked-password protection, and other production security settings are environment-specific. Verify these settings in the intended Supabase project before a public launch.
+For LinguaNest, the expected hosted project reference is kerjjriefofofqtlkfcx. Verify it before any hosted database operation. Authentication email templates, redirect URLs, leaked-password protection, and other production security settings are environment-specific and must be checked before public launch.
 
 ## Related documentation
 
-- [Architecture](architecture.md)
-- [Database Foundation](database-foundation.md)
-- [Authentication and Onboarding](authentication-and-onboarding.md)
-- [Data Model](data-model.md)
+- architecture.md
+- database-foundation.md
+- data-model.md
+- authentication-and-onboarding.md
+- final-submission.md
