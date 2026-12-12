@@ -1,4 +1,4 @@
-# Authentication and onboarding
+# Phase 1 — Authentication and language selection
 
 ## Implemented flow
 
@@ -41,5 +41,5 @@ Configure the Supabase Auth Site URL and allowed redirect URLs for every intende
 - [x] Additional-language selection manually tested.
 - [x] Language change manually tested; previous learning progress was retained.
 - [x] Dashboard refresh after onboarding and language selection verified.
-- [ ] Re-run the complete flow against a dedicated non-production test account before any public launch.
+- [ ] Complete a real registration/email-confirmation/login/password-reset flow against a dedicated non-production test account before any public launch.
 - [ ] Verify production Site URL, redirect allowlist, email templates/delivery, and leaked-password protection in the intended hosted Supabase project.
