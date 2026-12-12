@@ -7,7 +7,10 @@ if (!supabaseUrl || !supabasePublishableKey) {
   throw new Error('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required')
 }
 
-export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+const validatedSupabaseUrl: string = supabaseUrl
+const validatedPublishableKey: string = supabasePublishableKey
+
+export const supabase = createClient(validatedSupabaseUrl, validatedPublishableKey, {
   auth: {
     autoRefreshToken: false,
     persistSession: false,
@@ -16,7 +19,7 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
 })
 
 export function createUserSupabaseClient(accessToken: string) {
-  return createClient(supabaseUrl, supabasePublishableKey, {
+  return createClient(validatedSupabaseUrl, validatedPublishableKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
