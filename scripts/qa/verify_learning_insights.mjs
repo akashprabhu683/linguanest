@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -108,6 +109,11 @@ assert.equal(englishActivity.attempts.length, 1, 'English consistency must inclu
 assert.equal(englishActivity.lessonProgress.length, 1, 'English consistency must include only English lesson progress')
 assert.equal(computeConsistencyMetrics(englishActivity.attempts, englishActivity.lessonProgress, '2026-12-09T12:00:00Z').activeDaysCount, 1)
 assert.equal(computeConsistencyMetrics(frenchActivity.attempts, frenchActivity.lessonProgress, '2026-12-09T12:00:00Z').activeDaysCount, 7)
+
+const insightsComponent = await readFile(path.join(repoRoot, 'apps/web/src/components/LearningInsights.tsx'), 'utf8')
+assert.match(insightsComponent, /vocabulary_items!inner\(language_code\)/, 'Vocabulary recommendations must join the selected language')
+assert.match(insightsComponent, /eq\('vocabulary_items\.language_code', languageCode\)/, 'Vocabulary recommendations must filter by the selected language')
+assert.match(insightsComponent, /filterLearningActivityByLanguage\(languageCode, attempts, lessonProgress, exercisesById, lessonsById\)/, 'Consistency metrics must use selected-language activity')
 const history = buildLearningHistory(richAttempts, lessonProgress, exercisesById, lessonsById, 'Merci')
 assert.equal(history.length, 4)
 assert.equal(history[0].href, '#learning-paths')
