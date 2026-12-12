@@ -55,8 +55,10 @@ test.describe('public learner entry points', () => {
     const menuButton = page.getByRole('button', { name: /open site navigation/i })
     await expect(menuButton).toBeVisible()
     await menuButton.click()
-    await expect(page.getByRole('navigation', { name: /mobile navigation/i })).toBeVisible()
-    await expect(page.getByRole('link', { name: /learning path/i })).toBeVisible()
+
+    const mobileNavigation = page.getByRole('navigation', { name: /mobile navigation/i })
+    await expect(mobileNavigation).toBeVisible()
+    await expect(mobileNavigation.getByRole('link', { name: /learning path/i })).toBeVisible()
 
     await page.getByRole('button', { name: /student registration/i }).click()
     await expect(page.getByRole('heading', { name: /student registration/i })).toBeVisible()
