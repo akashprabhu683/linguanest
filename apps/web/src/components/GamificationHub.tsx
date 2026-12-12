@@ -6,6 +6,7 @@ import { useToast } from './ToastProvider'
 
 type Achievement = { code: string; title: string; description: string; unlocked: boolean; threshold: number }
 type DailyChallenge = { code: string; title: string; description: string; progress: number; target: number; reward_xp: number; completed: boolean }
+type LeaderboardEntry = { rank: number; label: string; xp: number; is_you: boolean }
 type Summary = {
   language_code: string
   total_xp: number
@@ -24,6 +25,8 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
   const { showError, showReward, showAchievement } = useToast()
   const [summary, setSummary] = useState<Summary | null>(null)
   const [challenges, setChallenges] = useState<DailyChallenge[]>([])
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
+  const [leaderboardWeek, setLeaderboardWeek] = useState('')
   const [challengeDate, setChallengeDate] = useState('')
   const [loading, setLoading] = useState(Boolean(languageCode))
   const [savingGoal, setSavingGoal] = useState(false)
@@ -51,8 +54,11 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
       return
     }
     try {
-      const challengeResult = await supabase.rpc('get_daily_challenges', { p_language_code: languageCode })
-      const summaryResult = await supabase.rpc('get_gamification_summary', { p_language_code: languageCode })
+      const [challengeResult, summaryResult, leaderboardResult] = await Promise.all([
+        supabase.rpc('get_daily_challenges', { p_language_code: languageCode }),
+        supabase.rpc('get_gamification_summary', { p_language_code: languageCode }),
+        supabase.rpc('get_gamification_leaderboard', { p_language_code: languageCode, p_limit: 10 }),
+      ])
       if (requestId !== loadRequestId.current) return
       if (summaryResult.error) {
         showError('We couldn’t load your rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
@@ -93,6 +99,15 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
 
         previousSnapshotRef.current = { summary: nextSummary, challenges: nextChallenges }
         setSummary(nextSummary)
+        if (leaderboardResult.error) {
+          setLeaderboard([])
+          setLeaderboardWeek('')
+          showError('We couldn’t load this week’s leaderboard. Refresh the page and try again.', 'gamification-leaderboard', 'Leaderboard')
+        } else {
+          const leaderboardData = leaderboardResult.data as { entries?: LeaderboardEntry[]; week_start?: string }
+          setLeaderboard(leaderboardData.entries ?? [])
+          setLeaderboardWeek(leaderboardData.week_start ?? '')
+        }
         if (challengeResult.error) {
           showError('We couldn’t load today’s challenges. Refresh the page and try again.', 'daily-challenges', 'Daily challenges')
           setChallenges([])
@@ -105,6 +120,8 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
       if (requestId === loadRequestId.current) {
         setSummary(null)
         setChallenges([])
+        setLeaderboard([])
+        setLeaderboardWeek('')
         setChallengeDate('')
         showError('We couldn’t load your learning rewards. Refresh the page and try again.', 'gamification-hub', 'Gamification')
       }
@@ -231,6 +248,30 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
                 </article>
               })}
             </div>
+          </section>
+          <section id="weekly-leaderboard" className="border-2 border-[#1E1B4B] bg-white p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#D4CCF7] pb-4">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Weekly leaderboard</p>
+                <h3 className="font-display mt-1 text-xl font-semibold text-[#1E1B4B]">Learn together, progress together</h3>
+                <p className="mt-1 text-sm text-[#4C477A]">Ranked by XP earned this week in {languageCode.toUpperCase()}. Rankings reset every Monday (IST).</p>
+              </div>
+              {leaderboardWeek && <span className="border border-[#1E1B4B] bg-[#F5F3FF] px-3 py-1.5 font-mono text-xs font-bold text-[#1E1B4B]">Week of {leaderboardWeek}</span>}
+            </div>
+            {leaderboard.length === 0 ? (
+              <p className="mt-5 border border-dashed border-[#D4CCF7] bg-[#F9F8FF] p-5 text-sm text-[#4C477A]">No leaderboard activity is available yet.</p>
+            ) : (
+              <ol className="mt-4 divide-y divide-[#D4CCF7]">
+                {leaderboard.map(entry => (
+                  <li key={entry.rank + '-' + entry.label} className={'flex items-center gap-3 px-3 py-3 ' + (entry.is_you ? 'bg-[#F5F3FF]' : '')}>
+                    <span className="grid size-8 shrink-0 place-items-center border border-[#1E1B4B] bg-[#F0E100] font-mono text-sm font-extrabold text-[#1E1B4B]">{entry.rank}</span>
+                    <span className="min-w-0 flex-1 text-sm font-extrabold text-[#1E1B4B]">{entry.label}{entry.is_you ? ' (you)' : ''}</span>
+                    <span className="font-mono text-sm font-bold tabular-nums text-[#4C477A]">{entry.xp} XP</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="mt-3 text-xs text-[#6B668D]">Learners are shown with anonymous labels. Only weekly XP totals are shared.</p>
           </section>
           <div className="grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
             <section id="daily-xp-goal" className="border-2 border-[#1E1B4B] bg-white p-6">
