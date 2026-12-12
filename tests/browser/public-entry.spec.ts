@@ -60,7 +60,7 @@ test.describe('public learner entry points', () => {
     await expect(mobileNavigation).toBeVisible()
     await expect(mobileNavigation.getByRole('link', { name: /learning path/i })).toBeVisible()
 
-    await page.getByRole('button', { name: /student registration/i }).click()
+    await mobileNavigation.getByRole('button', { name: /student registration/i }).click()
     await expect(page.getByRole('heading', { name: /student registration/i })).toBeVisible()
     await expect(page.getByLabel(/full name/i)).toBeVisible()
     await expect(page.getByLabel(/email address/i)).toBeVisible()
