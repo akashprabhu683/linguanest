@@ -300,7 +300,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                   key={`grid-${language.code}`}
                   className="border border-[#1E1B4B] bg-[#F5F3FF] px-3 py-3 text-center"
                 >
-                  <span className="text-2xl" aria-hidden="true">{language.flag}</span>
+                  <LanguageFlag code={language.flagCode} />
                   <p className="mt-1.5 text-xs font-extrabold text-[#1E1B4B]">{language.name}</p>
                   <p className="text-[11px] text-[#4C477A]">{language.native}</p>
                 </div>
@@ -898,7 +898,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                 key={`cta-${lang.code}`}
                 className="inline-flex items-center gap-1.5 border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#D4CCF7]"
               >
-                <span aria-hidden="true">{lang.flag}</span> {lang.name}
+                <LanguageFlag code={lang.flagCode} /> {lang.name}
               </span>
             ))}
           </div>
@@ -930,7 +930,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                     title={lang.name}
                     className="inline-flex items-center gap-1 border border-white/20 bg-white/5 px-2 py-1 text-xs font-medium text-[#D4CCF7]"
                   >
-                    <span aria-hidden="true">{lang.flag}</span>
+                    <LanguageFlag code={lang.flagCode} />
                     <span className="sr-only">{lang.name}</span>
                   </span>
                 ))}
