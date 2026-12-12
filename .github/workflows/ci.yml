@@ -30,6 +30,8 @@ jobs:
         run: npm ci
       - name: Typecheck workspaces
         run: npm run typecheck
+      - name: Run API unit tests
+        run: npm run test --workspace @linguanest/api
       - name: Run offline QA
         run: npm run qa:offline
       - name: Build workspaces
