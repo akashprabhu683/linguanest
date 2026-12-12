@@ -4,7 +4,7 @@ const supabaseUrl = process.env.SUPABASE_URL
 const supabasePublishableKey = process.env.SUPABASE_PUBLISHABLE_KEY
 
 if (!supabaseUrl || !supabasePublishableKey) {
-  throw new Error('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must be configured')
+  throw new Error('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY are required')
 }
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
@@ -14,3 +14,16 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
     detectSessionInUrl: false,
   },
 })
+
+export function createUserSupabaseClient(accessToken: string) {
+  return createClient(supabaseUrl, supabasePublishableKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+      detectSessionInUrl: false,
+    },
+    global: {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  })
+}
