@@ -82,6 +82,27 @@ export type ActionableRecommendation = {
 
 export const MIN_SAMPLE_FOR_CONCLUSION = 3
 
+export function filterLearningActivityByLanguage(
+  languageCode: string,
+  attempts: InsightAttempt[],
+  lessonProgress: InsightLessonProgress[],
+  exercisesById: Record<string, InsightExerciseMeta | undefined>,
+  lessonsById: Record<string, InsightLessonMeta | undefined>,
+): { attempts: InsightAttempt[]; lessonProgress: InsightLessonProgress[] } {
+  const languageLessonIds = new Set(
+    Object.values(lessonsById)
+      .filter((lesson): lesson is InsightLessonMeta => Boolean(lesson && lesson.language_code === languageCode))
+      .map((lesson) => lesson.id),
+  )
+  return {
+    attempts: attempts.filter((attempt) => {
+      const exercise = exercisesById[attempt.exercise_id]
+      return Boolean(exercise && languageLessonIds.has(exercise.lesson_id))
+    }),
+    lessonProgress: lessonProgress.filter((progress) => languageLessonIds.has(progress.lesson_id)),
+  }
+}
+
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 function toDateKey(iso: string): string | null {
