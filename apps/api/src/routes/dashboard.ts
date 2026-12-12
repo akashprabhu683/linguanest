@@ -1,13 +1,9 @@
 import { Router } from 'express'
-import { z } from 'zod'
+import { dashboardQuerySchema } from './dashboard-schema.js'
 import { createUserSupabaseClient } from '../lib/supabase.js'
 import { requireAuth, type AuthenticatedRequest } from '../middleware/require-auth.js'
 
 export const dashboardRouter = Router()
-
-export const dashboardQuerySchema = z.object({
-  language_code: z.enum(['en', 'fr', 'de', 'es', 'ja', 'ko', 'ta', 'hi', 'zh', 'ar']),
-})
 
 dashboardRouter.get('/overview', requireAuth, async (request, response) => {
   const parsed = dashboardQuerySchema.safeParse(request.query)
