@@ -96,7 +96,7 @@ The application uses RLS, least-privilege grants, protected answer storage in th
 - Run authenticated end-to-end tests using a dedicated non-production Supabase project and isolated learner/admin fixtures.
 - Complete responsive checks on authenticated learner and administrator screens, not only public pages.
 - Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
-- Verify production Supabase Auth Site URL, redirect allowlist, and email templates/delivery. The 2026-12-12 Auth security check found leaked-password protection disabled; enable and verify it before public launch.
+- Verify production Supabase Auth Site URL, redirect allowlist, email templates/delivery, and the server-side minimum password length (the registration and password-reset forms require at least 8 characters). The 2026-12-12 Auth security check found built-in leaked-password protection disabled. Supabase documents this feature as Pro-plan-and-above; the linked organization is on the Free plan. It remains intentionally disabled to honor the no-paid-services constraint. Do not upgrade the plan or add a paid password-checking service. Treat this as a documented Free-plan limitation, not an uncompleted configuration step.
 - Verify the actual hosting project, deployment state, environment variables, and public URL.
 
 ## Deployment status
