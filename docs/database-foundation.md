@@ -62,6 +62,10 @@ Reward uniqueness is enforced by database constraints/indexes and protected func
 - Admin operations must verify the trusted role table, not client-provided role claims.
 - Never place Supabase secret/service-role keys in browser configuration.
 
+## Supabase Auth plan constraints
+
+The linked Supabase organization was verified on 2026-12-12 as `tier_free`. Supabase's built-in leaked-password protection (Have I Been Pwned password screening) is documented as available on Pro plan and above. It is currently disabled and cannot be enabled on this Free plan. Do not upgrade the organization or add a paid password-screening provider: the project requirement excludes paid services. The registration and password-reset UI enforce an eight-character minimum; the hosted Auth minimum-password setting must still be checked in the Dashboard before launch. This limitation does not imply that existing passwords have been screened.
+
 ## Verification notes
 
 The project has received phase-specific schema, RPC, RLS, and migration verification throughout implementation. On 2026-12-12, the previously unapplied `20261211233000_complete_english_curriculum_mapping.sql` migration was applied to `kerjjriefofofqtlkfcx` as `complete_english_curriculum_mapping`. Verification confirmed all 29 published English lessons across vocabulary, grammar, sentence formation, reading comprehension, everyday conversations, and pronunciation are mapped to curriculum modules, with zero published lessons in those categories left unmapped. The remote migration history records the migration. Individual migration application status must still be checked against the live project's migration history and current schema before making further changes.
