@@ -53,7 +53,7 @@ English is the default course. Each learner can choose one additional language f
 | --- | --- | --- |
 | 1. Authentication and language selection | Implemented | User manually tested registration/email, login, forgot password/reset, language selection, and progress retention after switching. |
 | 2. Learner dashboard | Implemented | Dashboard RPC migration applied to the correct Supabase project; RPC privileges checked; user manually confirmed the dashboard works. |
-| 3. Structured lessons | Implemented | English curriculum mapping and multilingual lesson structures delivered. Full linguistic review is not implied. |
+| 3. Structured lessons | Implemented | English curriculum mapping and multilingual lesson structures delivered. The hosted `complete_english_curriculum_mapping` migration was applied and verified on 2026-12-12; all 29 published English lessons in the six mapped categories are assigned to curriculum modules. Full linguistic review is not implied. |
 | 4. Vocabulary and pronunciation | Implemented | English default-course access fixed; browser voice setup guidance and retry flow included. |
 | 5. Quizzes and assessments | Implemented | Five exercise formats supported; English matching and sentence-order exercises added; protected answer rows verified. |
 | 6. Progress tracking | Implemented | Insights are language-scoped and regression-tested. Manual English/additional-language Insights verification remains outstanding. |
@@ -96,7 +96,7 @@ The application uses RLS, least-privilege grants, protected answer storage in th
 - Run authenticated end-to-end tests using a dedicated non-production Supabase project and isolated learner/admin fixtures.
 - Complete responsive checks on authenticated learner and administrator screens, not only public pages.
 - Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
-- Verify production Supabase Auth Site URL, redirect allowlist, email templates/delivery, and leaked-password protection.
+- Verify production Supabase Auth Site URL, redirect allowlist, and email templates/delivery. The 2026-12-12 Auth security check found leaked-password protection disabled; enable and verify it before public launch.
 - Verify the actual hosting project, deployment state, environment variables, and public URL.
 
 ## Deployment status
