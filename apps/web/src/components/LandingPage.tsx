@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CustomSelect } from './CustomSelect'
+import { LanguageFlag } from './LanguageFlag'
 import {
   ArrowRightIcon as ArrowRight,
   BookOpenTextIcon as BookOpenText,
@@ -264,7 +265,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                   key={language.code}
                   className="flex shrink-0 items-center gap-3 border border-[#1E1B4B] bg-white px-5 py-3"
                 >
-                  <img src={`/flags/${language.flagCode}.svg`} alt="" aria-hidden="true" className="h-5 w-7 shrink-0 object-cover" loading="eager" decoding="async" />
+                  <LanguageFlag code={language.flagCode} />
                   <div>
                     <p className="text-sm font-extrabold text-[#1E1B4B]">{language.name}</p>
                     <p className="text-xs font-medium text-[#4C477A]">{language.native}</p>
@@ -378,7 +379,7 @@ export function LandingPage({ onGetStarted, onSignIn, isAuthenticated = false, o
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <img src={`/flags/${lang.flagCode}.svg`} alt="" aria-hidden="true" className="h-5 w-7 shrink-0 object-cover" loading="eager" decoding="async" />
+                        <LanguageFlag code={lang.flagCode} />
                         {idx === 0 && <CheckCircle size={18} weight="fill" className="text-[#834DFB]" />}
                       </div>
                       <p className="mt-2 text-sm font-extrabold text-[#1E1B4B]">{lang.name}</p>
