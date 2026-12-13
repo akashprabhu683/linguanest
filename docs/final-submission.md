@@ -63,7 +63,7 @@ English is the default course. Each learner can choose one additional language f
 | 5. Quizzes and assessments | Implemented | Five exercise formats supported; English matching and sentence-order exercises added; protected answer rows verified. |
 | 6. Progress tracking | Implemented | Insights are language-scoped and regression-tested. Manual English/additional-language Insights verification remains outstanding. |
 | 7. Gamification | Implemented | Reward/leaderboard migration applied and security checked; manual learner verification of challenges, duplicate prevention, leaderboard, and language switching remains outstanding. |
-| 8. Admin dashboard | Partially implemented | Overview, read-only user directory, learner progress, course statistics, lesson create/edit/publish, vocabulary CRUD, exercise authoring, and issue responses exist. User account actions, course CRUD, and lesson deletion are not implemented. |
+| 8. Admin dashboard | Partially implemented | Overview, read-only user directory, learner progress, course statistics, lesson create/edit/publish, guarded deletion of unused/unlinked lessons, vocabulary CRUD, exercise authoring, issue responses, and guarded language display-name/availability management exist. User account actions and full language-course CRUD (adding/deleting supported languages) are not implemented. |
 | 9. Testing and responsiveness | Implemented | PR #73 merged after CI passed. Playwright checks cover public entry points at desktop, mobile, and tablet viewports. This is not a complete authenticated-screen responsive audit. |
 | 10. Documentation | Completed | Documentation package merged in PR #74 after all required CI checks passed. Remaining manual acceptance and deployment items are release gates, not unfinished documentation. |
 
@@ -100,12 +100,12 @@ The application uses RLS, least-privilege grants, protected answer storage in th
 
 - Manually verify Phase 6 Insights in English and the additional language.
 - Manually verify Phase 7 vocabulary XP, same-day duplicate prevention, daily challenges, distinct-exercise counting, leaderboard data, and language switching.
-- Manually inspect Phase 8 admin overview, user directory, learner progress, and course statistics using an authorized administrator account.
+- Manually inspect Phase 8 admin overview, user directory, learner progress, course statistics, and the language catalogue using an authorized administrator account.
 - Run authenticated end-to-end tests using a dedicated non-production Supabase project and isolated learner/admin fixtures.
 - Complete responsive checks on authenticated learner and administrator screens, not only public pages.
 - Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
 - Verify production Supabase Auth Site URL, redirect allowlist, email templates/delivery, and the server-side minimum password length (the registration and password-reset forms require at least 8 characters). The 2026-12-12 Auth security check found built-in leaked-password protection disabled. Supabase documents this feature as Pro-plan-and-above; the linked organization is on the Free plan. It remains intentionally disabled to honor the no-paid-services constraint. Do not upgrade the plan or add a paid password-checking service.
-- Complete the remaining admin operations only with safe account/course lifecycle semantics and appropriate authorization; do not permanently delete learner records as a shortcut.
+- Complete remaining admin operations only with safe account/course lifecycle semantics and appropriate authorization; do not permanently delete learner records or remove supported language definitions as a shortcut.
 
 ## Deployment status
 
