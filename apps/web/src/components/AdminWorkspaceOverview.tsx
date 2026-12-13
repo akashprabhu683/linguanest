@@ -110,20 +110,26 @@ export function AdminWorkspaceOverview() {
 
     setUpdatingUserIds((current) => [...current, user.id])
     setUserActionMessage('')
-    const { data: result, error } = await supabase.functions.invoke('admin-user-access', {
-      body: { action, user_id: user.id },
-    })
-    if (error) {
-      showError('We could not update this account. Refresh and try again.', 'admin-user-access', 'Account access')
-    } else {
-      const isSuspended = Boolean((result as { is_suspended?: boolean } | null)?.is_suspended)
+    try {
+      const { data: result, error } = await supabase.functions.invoke('admin-user-access', {
+        body: { action, user_id: user.id },
+      })
+      if (error || !result || typeof (result as { is_suspended?: unknown }).is_suspended !== 'boolean') {
+        showError('We could not update this account. Refresh and try again.', 'admin-user-access', 'Account access')
+        return
+      }
+
+      const isSuspended = (result as { is_suspended: boolean }).is_suspended
       setData((current) => current ? {
         ...current,
         users: current.users.map((item) => item.id === user.id ? { ...item, is_suspended: isSuspended } : item),
       } : current)
       setUserActionMessage(isSuspended ? 'Learner account suspended.' : 'Learner account access restored.')
+    } catch {
+      showError('We could not update this account. Refresh and try again.', 'admin-user-access', 'Account access')
+    } finally {
+      setUpdatingUserIds((current) => current.filter((id) => id !== user.id))
     }
-    setUpdatingUserIds((current) => current.filter((id) => id !== user.id))
   }
 
   const visibleUsers = useMemo(() => {
