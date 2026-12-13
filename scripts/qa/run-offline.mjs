@@ -30,19 +30,20 @@ const offlineScripts = [
   'scripts/qa/verify_quiz_sessions.mjs',
   'scripts/qa/verify_admin_user_access.mjs',
   'scripts/qa/verify_bilingual_advanced_examples.mjs',
+  'scripts/qa/verify_english_quiz_diversity.mjs',
 ]
 
-console.log(`Running ${offlineScripts.length} offline QA scripts...\n`)
+console.log(`Running ${offlineScripts.length} offline QA scripts...\\n`)
 
 for (const script of offlineScripts) {
   const fullPath = path.resolve(script)
   console.log(`>>> [RUN] ${script}`)
   const result = spawnSync(process.execPath, [fullPath], { stdio: 'inherit' })
   if (result.status !== 0) {
-    console.error(`\n[FAIL] ${script} exited with code ${result.status ?? 1}`)
+    console.error(`\\n[FAIL] ${script} exited with code ${result.status ?? 1}`)
     process.exit(result.status ?? 1)
   }
-  console.log(`<<< [PASS] ${script}\n`)
+  console.log(`<<< [PASS] ${script}\\n`)
 }
 
 console.log(`=================================================================`)
