@@ -15,6 +15,7 @@ type UserRow = {
   total_attempts: number
   correct_attempts: number
   total_xp: number
+  is_suspended: boolean
 }
 
 type CourseRow = {
@@ -59,21 +60,71 @@ export function AdminWorkspaceOverview() {
   const [section, setSection] = useState<'overview' | 'users' | 'courses'>('overview')
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState<'all' | 'learner' | 'admin'>('all')
+  const [accountStatusAvailable, setAccountStatusAvailable] = useState(false)
+  const [updatingUserIds, setUpdatingUserIds] = useState<string[]>([])
+  const [userActionMessage, setUserActionMessage] = useState('')
   const { showError } = useToast()
 
   async function load() {
     if (!supabase) return
     setLoading(true)
+    setAccountStatusAvailable(false)
     const { data: result, error } = await supabase.rpc('admin_get_workspace_overview')
     if (error) {
       showError('We could not load the admin overview. Refresh and try again.', 'admin-overview', 'Admin overview')
     } else {
-      setData(result as Overview)
+      const overview = result as Overview
+      const { data: statusResult, error: statusError } = await supabase.functions.invoke('admin-user-access', {
+        body: { action: 'list' },
+      })
+      if (statusError) {
+        showError('Account access status is unavailable. Refresh before changing an account.', 'admin-users', 'Account access')
+        setData(overview)
+      } else {
+        const statuses = new Map<string, boolean>(
+          ((statusResult?.users ?? []) as { user_id: string; is_suspended: boolean }[])
+            .map((status) => [status.user_id, status.is_suspended]),
+        )
+        setData({
+          ...overview,
+          users: overview.users.map((user) => ({
+            ...user,
+            is_suspended: statuses.get(user.id) ?? false,
+          })),
+        })
+        setAccountStatusAvailable(true)
+      }
     }
     setLoading(false)
   }
 
   useEffect(() => { void load() }, [])
+
+  async function changeUserAccess(user: UserRow, action: 'suspend' | 'restore') {
+    if (!supabase || user.role !== 'learner' || !accountStatusAvailable) return
+    const verb = action === 'suspend' ? 'suspend' : 'restore access for'
+    const detail = action === 'suspend'
+      ? 'This blocks new sign-ins and session refreshes. Existing access tokens may remain usable until they expire.'
+      : 'This allows the learner to sign in and refresh sessions again.'
+    if (!window.confirm(`${verb} “${user.display_name}”?\\n\\n${detail}`)) return
+
+    setUpdatingUserIds((current) => [...current, user.id])
+    setUserActionMessage('')
+    const { data: result, error } = await supabase.functions.invoke('admin-user-access', {
+      body: { action, user_id: user.id },
+    })
+    if (error) {
+      showError('We could not update this account. Refresh and try again.', 'admin-user-access', 'Account access')
+    } else {
+      const isSuspended = Boolean((result as { is_suspended?: boolean } | null)?.is_suspended)
+      setData((current) => current ? {
+        ...current,
+        users: current.users.map((item) => item.id === user.id ? { ...item, is_suspended: isSuspended } : item),
+      } : current)
+      setUserActionMessage(isSuspended ? 'Learner account suspended.' : 'Learner account access restored.')
+    }
+    setUpdatingUserIds((current) => current.filter((id) => id !== user.id))
+  }
 
   const visibleUsers = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -109,7 +160,9 @@ export function AdminWorkspaceOverview() {
           </div>
           <article className="border-2 border-[#1E1B4B] bg-white p-5"><h3 className="font-display text-lg font-semibold text-[#1E1B4B]">Latest accounts</h3><div className="mt-3 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-[#D4CCF7] text-xs uppercase"><tr><th className="py-2 pr-3">Name</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Email</th><th className="py-2">Joined</th></tr></thead><tbody>{data.users.slice(0,5).map(user => <tr key={user.id} className="border-b border-[#F0ECFF]"><td className="py-3 pr-3 font-semibold">{user.display_name}</td><td className="py-3 pr-3 capitalize">{user.role}</td><td className="py-3 pr-3">{user.email || '—'}</td><td className="py-3">{new Date(user.created_at).toLocaleDateString()}</td></tr>)}</tbody></table></div></article>
         </>}
-        {section === 'users' && <article className="border-2 border-[#1E1B4B] bg-white p-5 sm:p-7"><div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-display text-xl font-semibold">Users & learner progress</h3><p className="text-sm text-[#4C477A]">Account identity and aggregate learning metrics. Passwords and authentication secrets are never exposed.</p></div><span className="font-mono text-sm font-bold">{visibleUsers.length} accounts</span></div><div className="my-4 grid gap-3 sm:grid-cols-2"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or email" className="border-2 border-[#1E1B4B] p-3 text-sm"/><select value={roleFilter} onChange={event => setRoleFilter(event.target.value as typeof roleFilter)} className="border-2 border-[#1E1B4B] p-3 text-sm"><option value="all">All roles</option><option value="learner">Learners</option><option value="admin">Administrators</option></select></div><div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="border-b-2 border-[#1E1B4B] bg-[#F5F3FF] text-xs uppercase"><tr><th className="p-3">Account</th><th className="p-3">Role</th><th className="p-3">Language</th><th className="p-3">Lessons completed</th><th className="p-3">Started</th><th className="p-3">Attempts</th><th className="p-3">Accuracy</th><th className="p-3">XP</th></tr></thead><tbody>{visibleUsers.map(user => <tr key={user.id} className="border-b border-[#EDE9FE]"><td className="p-3"><p className="font-semibold">{user.display_name}</p><p className="text-xs text-[#4C477A]">{user.email}</p></td><td className="p-3 capitalize">{user.role}</td><td className="p-3 uppercase">{user.active_language}</td><td className="p-3 font-mono">{number(user.completed_lessons)}</td><td className="p-3 font-mono">{number(user.started_lessons)}</td><td className="p-3 font-mono">{number(user.total_attempts)}</td><td className="p-3 font-mono">{percent(user.correct_attempts,user.total_attempts)}%</td><td className="p-3 font-mono">{number(user.total_xp)}</td></tr>)}</tbody></table>{visibleUsers.length===0 && <p className="py-8 text-center text-sm text-[#4C477A]">No accounts match this search.</p>}</div></article>}
+        {section === 'users' && <article className="border-2 border-[#1E1B4B] bg-white p-5 sm:p-7"><div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="font-display text-xl font-semibold">Users & learner progress</h3><p className="text-sm text-[#4C477A]">Account identity and aggregate learning metrics. Passwords and authentication secrets are never exposed.</p></div><span className="font-mono text-sm font-bold">{visibleUsers.length} accounts</span></div><div className="my-4 grid gap-3 sm:grid-cols-2"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or email" className="border-2 border-[#1E1B4B] p-3 text-sm"/><select value={roleFilter} onChange={event => setRoleFilter(event.target.value as typeof roleFilter)} className="border-2 border-[#1E1B4B] p-3 text-sm"><option value="all">All roles</option><option value="learner">Learners</option><option value="admin">Administrators</option></select></div>
+          {userActionMessage && <p role="status" className="mb-3 border border-[#834DFB] bg-[#F5F3FF] p-3 text-sm font-bold text-[#1E1B4B]">{userActionMessage}</p>}
+          <div className="overflow-x-auto"><table className="w-full min-w-[1100px] text-left text-sm"><thead className="border-b-2 border-[#1E1B4B] bg-[#F5F3FF] text-xs uppercase"><tr><th className="p-3">Account</th><th className="p-3">Role</th><th className="p-3">Status</th><th className="p-3">Account access</th><th className="p-3">Language</th><th className="p-3">Lessons completed</th><th className="p-3">Started</th><th className="p-3">Attempts</th><th className="p-3">Accuracy</th><th className="p-3">XP</th></tr></thead><tbody>{visibleUsers.map(user => <tr key={user.id} className="border-b border-[#EDE9FE]"><td className="p-3"><p className="font-semibold">{user.display_name}</p><p className="text-xs text-[#4C477A]">{user.email}</p></td><td className="p-3 capitalize">{user.role}</td><td className="p-3"><span className={user.is_suspended ? 'font-bold text-[#991B1B]' : 'font-semibold text-[#4C477A]'}>{user.is_suspended ? 'Suspended' : 'Active'}</span></td><td className="p-3">{user.role === 'learner' && accountStatusAvailable ? <button type="button" onClick={() => void changeUserAccess(user, user.is_suspended ? 'restore' : 'suspend')} disabled={updatingUserIds.includes(user.id)} className="border-2 border-[#1E1B4B] px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F5F3FF] disabled:opacity-50">{updatingUserIds.includes(user.id) ? 'Updating…' : user.is_suspended ? 'Restore access' : 'Suspend access'}</button> : <span className="text-xs text-[#777293]">{user.role === 'admin' ? 'Protected admin' : 'Unavailable'}</span>}</td><td className="p-3 uppercase">{user.active_language}</td><td className="p-3 font-mono">{number(user.completed_lessons)}</td><td className="p-3 font-mono">{number(user.started_lessons)}</td><td className="p-3 font-mono">{number(user.total_attempts)}</td><td className="p-3 font-mono">{percent(user.correct_attempts,user.total_attempts)}%</td><td className="p-3 font-mono">{number(user.total_xp)}</td></tr>)}</tbody></table>{visibleUsers.length===0 && <p className="py-8 text-center text-sm text-[#4C477A]">No accounts match this search.</p>}</div></article>}
         {section === 'courses' && <article className="border-2 border-[#1E1B4B] bg-white p-5 sm:p-7"><div><h3 className="font-display text-xl font-semibold">Course performance</h3><p className="text-sm text-[#4C477A]">Language-level content coverage and learner engagement.</p></div><div className="mt-4 overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="border-b-2 border-[#1E1B4B] bg-[#F5F3FF] text-xs uppercase"><tr><th className="p-3">Language</th><th className="p-3">Status</th><th className="p-3">Lessons</th><th className="p-3">Exercises</th><th className="p-3">Vocabulary</th><th className="p-3">Learners with progress</th><th className="p-3">Learners completing lessons</th></tr></thead><tbody>{data.courses.map(course => <tr key={course.code} className="border-b border-[#EDE9FE]"><td className="p-3"><p className="font-semibold">{course.name}</p><p className="text-xs text-[#4C477A]">{course.native_name}</p></td><td className="p-3">{course.is_active ? 'Active' : 'Inactive'}</td><td className="p-3 font-mono">{number(course.published_lessons)} published / {number(course.draft_lessons)} draft</td><td className="p-3 font-mono">{number(course.exercise_count)}</td><td className="p-3 font-mono">{number(course.published_vocabulary)} published / {number(course.vocabulary_count)} total</td><td className="p-3 font-mono">{number(course.learners_with_progress)}</td><td className="p-3 font-mono">{number(course.learners_with_completions)}</td></tr>)}</tbody></table></div></article>}
       </>}
     </section>
