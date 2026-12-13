@@ -38,11 +38,11 @@ English uses its dedicated Learning Hub. Course progress, analytics, vocabulary 
 ## Administrator features
 
 - Admin overview with content and learner activity statistics.
-- Searchable user directory and learner progress views.
-- Course/curriculum performance summaries.
-- Lesson, exercise, and vocabulary management across supported languages.
-- Draft/publish controls, lesson preview, and structural publishing-readiness checks.
-- Curriculum quality and coverage dashboard.
+- Searchable, read-only user directory and learner progress views.
+- Course/curriculum performance summaries (course creation, editing, and deletion are not yet available).
+- Lesson creation/editing, exercise authoring, draft/publish controls, and lesson preview; lesson deletion is not yet available.
+- Vocabulary create/edit/delete management across supported languages.
+- Structural publishing-readiness checks and curriculum quality/coverage dashboard.
 - Learner issue review and administrator responses.
 
 Structural curriculum checks do not replace expert review of linguistic accuracy, translation quality, pedagogy, or answer correctness.
