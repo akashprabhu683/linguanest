@@ -101,11 +101,24 @@ const completeLesson = {
   exercises: [
     { exercise_type: 'multiple_choice', prompt: 'Which is a vowel?' },
     { exercise_type: 'listening', prompt: 'Listen to a' },
+    { exercise_type: 'fill_blank', prompt: 'Complete the vowel sequence.' },
+    { exercise_type: 'matching', prompt: 'Match each vowel to its sound.' },
+    { exercise_type: 'sentence_order', prompt: 'Arrange the example sentence.' },
   ],
 }
 const okAudit = auditLessonQuality(completeLesson)
 assert.equal(okAudit.severity, 'Structurally Complete')
 assert.equal(okAudit.score, 100)
+assert.equal(okAudit.checks.find((check) => check.checkId === 'minimum_exercise_count')?.passed, true)
+
+// A lesson with fewer than five exercises remains valid but receives a quality warning.
+const lowQuestionAudit = auditLessonQuality({
+  ...completeLesson,
+  id: 'l-low-question-count',
+  exercises: completeLesson.exercises.slice(0, 2),
+})
+assert.equal(lowQuestionAudit.severity, 'Needs Improvement')
+assert.equal(lowQuestionAudit.checks.find((check) => check.checkId === 'minimum_exercise_count')?.passed, false)
 
 // 6. Coverage, exercise distribution & recommendations
 const allLessons = [
