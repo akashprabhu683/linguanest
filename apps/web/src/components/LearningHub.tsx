@@ -617,7 +617,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             summary={buildCompletionSummary({
               exercisesAttempted: attemptCount,
               correctAnswers: Object.values(outcomes).filter((outcome) => !outcome.hadIncorrectAttempt).length,
-              totalExercises: feedback.total_exercises,
+              totalExercises: exercises.length,
               elapsedSeconds: lessonStartedAt ? (Date.now() - lessonStartedAt) / 1000 : null,
               exerciseOutcomes: Object.values(outcomes),
             })}
