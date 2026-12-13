@@ -220,8 +220,8 @@ begin
   insert into public.lesson_attempts(user_id,exercise_id,submitted_answer,is_correct,quiz_session_id)
   values(v_user_id,p_exercise_id,coalesce(p_answer,'null'::jsonb),v_is_correct,v_session_id);
 
-  select count(*) filter (where first_try.first_correct)::integer,
-         count(*) filter (where first_try.solved)::integer
+  select (count(*) filter (where first_try.first_correct))::integer,
+         (count(*) filter (where first_try.solved))::integer
   into v_session_correct,v_session_solved
   from (
     select a.exercise_id,
