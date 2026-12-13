@@ -55,6 +55,7 @@ set search_path = ''
 as $$
 declare
   v_active_learners bigint;
+  v_language_active boolean;
 begin
   if auth.uid() is null or not exists (
     select 1
@@ -79,7 +80,12 @@ begin
     raise exception 'English must remain active.' using errcode = '22023';
   end if;
 
-  if not exists (select 1 from public.languages l where l.code = p_language_code) then
+  -- Lock the language row so enrolment and deactivation cannot race.
+  select l.is_active into v_language_active
+  from public.languages l
+  where l.code = p_language_code
+  for update;
+  if not found then
     raise exception 'Language not found.' using errcode = '22023';
   end if;
 
@@ -106,3 +112,52 @@ revoke all on function public.admin_list_language_catalogue() from public, anon;
 revoke all on function public.admin_update_language_catalogue(text, text, text, boolean) from public, anon;
 grant execute on function public.admin_list_language_catalogue() to authenticated;
 grant execute on function public.admin_update_language_catalogue(text, text, text, boolean) to authenticated;
+
+-- Serialize enrolment against admin deactivation. The shared row lock is held
+-- until the enrolment transaction commits; an admin update must wait and then
+-- re-check the active enrolment count.
+create or replace function public.switch_learning_language(p_language_code text)
+returns setof public.user_languages
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid := auth.uid();
+  v_enrolment public.user_languages;
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_language_code = 'en' then
+    raise exception 'English is your default course and cannot be switched here.' using errcode = '22023';
+  end if;
+
+  perform 1
+  from public.languages l
+  where l.code = p_language_code
+    and l.is_active = true
+    and l.code <> 'en'
+  for share;
+  if not found then
+    raise exception 'Language is unavailable' using errcode = '22023';
+  end if;
+
+  select * into v_enrolment
+  from public.user_languages ul
+  where ul.user_id = v_user_id and ul.is_active = true and ul.language_code <> 'en'
+  for update;
+  if found and v_enrolment.language_code = p_language_code then
+    return next v_enrolment;
+    return;
+  end if;
+
+  update public.user_languages
+  set is_active = false, deactivated_at = now()
+  where user_id = v_user_id and is_active = true and language_code <> 'en';
+
+  insert into public.user_languages(user_id, language_code)
+  values (v_user_id, p_language_code)
+  returning * into v_enrolment;
+  return next v_enrolment;
+end;
+$function$;
