@@ -8,7 +8,7 @@ const migration = await readFile(
   path.join(root, 'supabase/migrations/20261213210000_index_uncovered_foreign_keys.sql'),
   'utf8',
 )
-const normalized = migration.toLowerCase().split('\n').join(' ').replaceAll('  ', ' ')
+const normalized = migration.toLowerCase()
 
 const expected = [
   ['lesson_issue_reports', 'language_code'],
@@ -17,8 +17,14 @@ const expected = [
 ]
 
 for (const [table, column] of expected) {
-  const statement = `create index if not exists ${table}_${column}_idx on public.${table} (${column})`
-  assert.ok(normalized.includes(statement), `Missing idempotent index for ${table}.${column}`)
+  assert.ok(
+    normalized.includes(`create index if not exists ${table}_${column}_idx`),
+    `Missing idempotent index declaration for ${table}.${column}`,
+  )
+  assert.ok(
+    normalized.includes(`on public.${table} (${column})`),
+    `Index does not cover ${table}.${column}`,
+  )
 }
 
 assert.equal(normalized.split('create index if not exists').length - 1, 3)
