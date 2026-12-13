@@ -30,6 +30,7 @@ English uses its dedicated Learning Hub. Course progress, analytics, vocabulary 
 - Six learning categories: vocabulary, grammar, sentence formation, pronunciation, reading comprehension, and everyday conversations.
 - Five exercise formats: multiple choice, fill in the blank, listening, matching, and sentence order.
 - Hints, answer feedback, retries, and persistent lesson completion.
+- Server-scored quiz sessions with first-attempt accuracy, eventual completion, answer history, attempts, and recent results.
 - Vocabulary search and filters, flashcards, pronunciation playback, and review tracking.
 - Per-language progress analytics, category accuracy, daily/weekly activity, and a 26-week activity calendar.
 - Daily goals, challenges, XP, levels, achievements, streaks, and a weekly language-specific leaderboard.
@@ -40,7 +41,7 @@ English uses its dedicated Learning Hub. Course progress, analytics, vocabulary 
 - Admin overview with content and learner activity statistics.
 - Searchable, read-only user directory and learner progress views.
 - Course/curriculum performance summaries and a guarded language catalogue for editing display/native names and enrolment availability. Adding or deleting language codes remains unavailable because each supported language is tied to maintained speech, flag, and curriculum assets.
-- Lesson creation/editing, exercise authoring, draft/publish controls, and lesson preview; lesson deletion is not yet available.
+- Lesson creation/editing, exercise authoring, draft/publish controls, lesson preview, and guarded deletion of lessons with no learner history or curriculum links.
 - Vocabulary create/edit/delete management across supported languages.
 - Structural publishing-readiness checks and curriculum quality/coverage dashboard.
 - Learner issue review and administrator responses.

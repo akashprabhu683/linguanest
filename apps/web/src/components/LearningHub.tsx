@@ -13,6 +13,7 @@ import { OnScreenKeyboard } from './OnScreenKeyboard'
 import { LessonIntroCard } from './LessonIntroCard'
 import { LessonCompletionPanel } from './LessonCompletionPanel'
 import { LessonIssueReport } from './LessonIssueReport'
+import { QuizSessionHistory } from './QuizSessionHistory'
 import { buildCompletionSummary, buildLessonIntro, selectNextLesson, type ExerciseAttemptSummary } from '../lib/lessonExperience'
 import { curriculumSearchMatches, filterCurriculumLessons } from '../lib/curriculumSearch'
 
@@ -117,6 +118,8 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [lessonSearch, setLessonSearch] = useState('')
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [lessonStartedAt, setLessonStartedAt] = useState<number | null>(null)
+  const [quizSessionId, setQuizSessionId] = useState<string | null>(null)
+  const [quizSessionCompleted, setQuizSessionCompleted] = useState(false)
   const [attemptCount, setAttemptCount] = useState(0)
   const [outcomes, setOutcomes] = useState<Record<string, ExerciseAttemptSummary>>({})
   const fillBlankInputRef = useRef<HTMLInputElement | null>(null)
@@ -173,6 +176,8 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     lessonRequestId.current += 1
     setBusy(false)
     setSelectedLesson(null)
+    setQuizSessionId(null)
+    setQuizSessionCompleted(false)
     setExercises([])
     setExerciseIndex(0)
     setShowHint(false)
@@ -233,8 +238,10 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     setOrderedWords([])
     setAttemptCount(0)
     setOutcomes({})
+    setQuizSessionId(null)
+    setQuizSessionCompleted(false)
     try {
-      const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
+      const { data: startData, error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
       if (requestId !== lessonRequestId.current) return
       if (startError) {
         showError(friendlyLearningError(startError, 'We couldn’t open this lesson. Please try again.'), 'learning-paths', 'Learning paths')
@@ -246,6 +253,8 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       if (exerciseError) showError(friendlyLearningError(exerciseError, 'We couldn’t load this lesson’s activity. Please try again.'), 'lesson-content-area', 'Lesson activities')
       else {
         setSelectedLesson(lesson)
+        const startedSession = startData as { active_quiz_session_id?: string | null } | null
+        setQuizSessionId(startedSession?.active_quiz_session_id ?? null)
         setLessonStartedAt(Date.now())
         setExercises((data ?? []) as Exercise[])
         setExerciseIndex(0)
@@ -302,6 +311,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     try {
       const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
         p_exercise_id: exercise.id, p_answer: exercise.exercise_type === 'matching' ? matchingAnswers : exercise.exercise_type === 'sentence_order' ? orderedWords : submittedAnswer,
+        p_session_id: quizSessionId,
       })
       if (requestId !== lessonRequestId.current) return
       if (submitError) {
@@ -311,19 +321,22 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
       setFeedback(result)
       setAttemptCount((c) => c + 1)
-      setOutcomes((curr) => {
-        const prev = curr[exercise.id]
-        return {
-          ...curr,
-          [exercise.id]: {
-            exerciseId: exercise.id,
-            prompt: exercise.prompt,
-            hadIncorrectAttempt: Boolean(prev?.hadIncorrectAttempt) || !result.is_correct,
-            isCompleted: Boolean(prev?.isCompleted) || result.is_correct,
-          },
-        }
-      })
+      const previousOutcome = outcomes[exercise.id]
+      const updatedOutcomes = {
+        ...outcomes,
+        [exercise.id]: {
+          exerciseId: exercise.id,
+          prompt: exercise.prompt,
+          hadIncorrectAttempt: Boolean(previousOutcome?.hadIncorrectAttempt) || !result.is_correct,
+          isCompleted: Boolean(previousOutcome?.isCompleted) || result.is_correct,
+        },
+      }
+      setOutcomes(updatedOutcomes)
+      if (exercises.length > 0 && exercises.every((item) => updatedOutcomes[item.id]?.isCompleted)) {
+        setQuizSessionCompleted(true)
+      }
       if (result.is_correct) window.dispatchEvent(new Event('linguanest:activity-updated'))
+      window.dispatchEvent(new Event('linguanest:quiz-session-updated'))
       setShowHint(false)
       const { data: progressRows, error: progressError } = await supabase.from('lesson_progress')
         .select('lesson_id,status,attempt_count,correct_exercises')
@@ -398,7 +411,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         <div className="mt-7"><LessonContentRenderer sections={sections} onSpeak={(target) => { void playPronunciation(target) }} /></div>
         {speechMessage && <p role="status" className="mt-4 border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#991B1B]">{speechMessage}</p>}
         {speechHelp && <SpeechHelp languageCode={selectedLesson.language_code} message={speechHelp.message} onRetry={() => { void playPronunciation(speechHelp.phrase) }} />}
-        {exercise && !feedback?.lesson_completed && (
+        {exercise && !quizSessionCompleted && (
           <section id="lesson-exercise" tabIndex={-1} className="mt-8 border-2 border-[#1E1B4B] bg-[#F9F8FF] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]"><Target size={17} /> Check your understanding</div><span className="font-mono text-xs font-bold text-[#1E1B4B]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
             <div className="mt-4" aria-label={`Question ${exerciseIndex + 1} of ${exercises.length}`}>
@@ -527,7 +540,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                 </button>
                 <OnScreenKeyboard
                   languageCode={selectedLesson.language_code}
-                  open={showKeyboard && !feedback?.lesson_completed}
+                  open={showKeyboard && !quizSessionCompleted}
                   onClose={() => setShowKeyboard(false)}
                   value={answer}
                   onChangeValue={setAnswer}
@@ -589,7 +602,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                 </button>
               )}
             </div>
-            {feedback && !feedback.lesson_completed && <div className={'mt-4 border-2 p-4 text-sm leading-6 ' + (feedback.is_correct ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]')}>
+            {feedback && !quizSessionCompleted && <div className={'mt-4 border-2 p-4 text-sm leading-6 ' + (feedback.is_correct ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]')}>
               <p className="font-extrabold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p>
               <p className="mt-1">{feedback.explanation}</p>
               {!feedback.is_correct && feedback.correct_answer !== undefined && <p className="mt-2 border border-[#DC2626]/30 bg-white px-3 py-2"><span className="font-bold">Correct answer:</span> <span dir="auto">{formatCorrectAnswer(feedback.correct_answer)}</span></p>}
@@ -599,12 +612,12 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             </div>}
           </section>
         )}
-        {feedback?.lesson_completed && (
+        {quizSessionCompleted && (
           <LessonCompletionPanel
             summary={buildCompletionSummary({
               exercisesAttempted: attemptCount,
-              correctAnswers: feedback.completed_exercises,
-              totalExercises: feedback.total_exercises,
+              correctAnswers: Object.values(outcomes).filter((outcome) => !outcome.hadIncorrectAttempt).length,
+              totalExercises: exercises.length,
               elapsedSeconds: lessonStartedAt ? (Date.now() - lessonStartedAt) / 1000 : null,
               exerciseOutcomes: Object.values(outcomes),
             })}
@@ -635,7 +648,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             completionMessage="You’ve completed all lessons currently available at this level. More learning stages will extend your course."
           />
         )}
-        {!exercise && !busy && !feedback?.lesson_completed && <p className="mt-6 border border-[#D4CCF7] bg-[#F5F3FF] p-4 text-sm text-[#4C477A]">This lesson has no exercise yet.</p>}
+        {!exercise && !busy && !quizSessionCompleted && <p className="mt-6 border border-[#D4CCF7] bg-[#F5F3FF] p-4 text-sm text-[#4C477A]">This lesson has no exercise yet.</p>}
         <LessonIssueReport lessonId={selectedLesson.id} lessonTitle={selectedLesson.title} />
 
       </section>
@@ -646,6 +659,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
 
   return (
     <section id="learning-paths" tabIndex={-1} className="mt-10 scroll-mt-28">
+      <QuizSessionHistory languageCode={languageCode} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Explore and learn</p><h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Learning paths</h2><p className="mt-2 text-sm text-[#4C477A]">Choose a learning area and work through its lessons.</p></div>
         <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-xs font-bold text-[#1E1B4B]">Learning level<CustomSelect value={selectedLevel} onChange={setSelectedLevel} compact options={['beginner','elementary','intermediate','advanced'].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} ariaLabel="Learning level" /></label><span className="border-2 border-[#1E1B4B] bg-white px-4 py-2 font-mono text-xs font-bold text-[#1E1B4B]">{totalCompleted} of {visibleLessons.length} completed</span></div>

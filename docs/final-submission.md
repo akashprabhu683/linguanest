@@ -35,6 +35,7 @@ English is the default course. Each learner can choose one additional language f
 - Six learning categories and structured lesson content.
 - Multiple choice, fill-in-the-blank, listening, matching, and sentence-order exercises.
 - Protected answer evaluation, hints, feedback, retries, and persistent completion.
+- Persistent server-scored quiz sessions: answer attempts are linked to a session, first-attempt accuracy is calculated in PostgreSQL, eventual question completion is tracked separately, and learners can review their latest eight results per language.
 - Vocabulary search/filtering, flashcards, review tracking, and browser-based pronunciation.
 - Per-language progress analytics, category accuracy, daily/weekly activity, and activity calendar.
 - Daily goals, XP, levels, streaks, achievements, daily challenges, and weekly language-specific leaderboard.
@@ -45,7 +46,7 @@ English is the default course. Each learner can choose one additional language f
 - Admin overview and learning-content statistics.
 - Searchable read-only user directory.
 - Learner progress and course statistics.
-- Lesson creation/editing, exercise authoring, and publish/unpublish controls; lesson deletion is not implemented.
+- Lesson creation/editing, exercise authoring, publish/unpublish controls, and guarded deletion of lessons with no learner progress, attempts, or curriculum links.
 - Vocabulary create/edit/delete management.
 - Course view is currently statistics-only; course create/edit/delete operations are not implemented.
 - User account enable/disable/delete actions are not implemented.
@@ -60,7 +61,7 @@ English is the default course. Each learner can choose one additional language f
 | 2. Learner dashboard | Implemented | Dashboard RPC migration applied to the correct Supabase project; RPC privileges checked; user manually confirmed the dashboard works. |
 | 3. Structured lessons | Implemented | English curriculum mapping and multilingual lesson structures delivered. The hosted `complete_english_curriculum_mapping` migration was applied and verified on 2026-12-12; all 29 published English lessons in the six mapped categories are assigned to curriculum modules. Full linguistic review is not implied. |
 | 4. Vocabulary and pronunciation | Implemented | English default-course access fixed; browser voice setup guidance and retry flow included. |
-| 5. Quizzes and assessments | Implemented | Five exercise formats supported; English matching and sentence-order exercises added; protected answer rows verified. |
+| 5. Quizzes and assessments | Implemented | Five exercise formats supported; English matching and sentence-order exercises added; protected answer rows verified. Quiz sessions now persist server-calculated first-attempt scores, eventual completion counts, and per-session attempts, with learner-visible recent history. |
 | 6. Progress tracking | Implemented | Insights are language-scoped and regression-tested. Manual English/additional-language Insights verification remains outstanding. |
 | 7. Gamification | Implemented | Reward/leaderboard migration applied and security checked; manual learner verification of challenges, duplicate prevention, leaderboard, and language switching remains outstanding. |
 | 8. Admin dashboard | Partially implemented | Overview, read-only user directory, learner progress, course statistics, lesson create/edit/publish, guarded deletion of unused/unlinked lessons, vocabulary CRUD, exercise authoring, issue responses, and guarded language display-name/availability management exist. User account actions and full language-course CRUD (adding/deleting supported languages) are not implemented. |
