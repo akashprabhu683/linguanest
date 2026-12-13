@@ -76,6 +76,10 @@ const duplicateLesson = {
     { exercise_type: 'multiple_choice', prompt: 'Select hello' },
     { exercise_type: 'multiple_choice', prompt: 'Select hello' },
     { exercise_type: 'multiple_choice', prompt: 'Select bye' },
+    ...Array.from({ length: 20 }, (_, index) => ({
+      exercise_type: 'multiple_choice',
+      prompt: `Extra practice question ${index + 1}`,
+    })),
   ],
 }
 const dupAudit = auditLessonQuality(duplicateLesson)
