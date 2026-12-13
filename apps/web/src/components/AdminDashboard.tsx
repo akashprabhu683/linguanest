@@ -13,6 +13,7 @@ import type { LessonAuditResult } from '../lib/curriculumQuality'
 import { validateLessonContentStructure } from '../lib/lessonContentValidation'
 import { AdminLessonIssueReports } from './AdminLessonIssueReports'
 import { AdminWorkspaceOverview } from './AdminWorkspaceOverview'
+import { AdminLanguageCatalogue } from './AdminLanguageCatalogue'
 
 type Language = { code: string; name: string; native_name: string }
 type Category = { code: string; name: string }
@@ -91,7 +92,7 @@ export function AdminDashboard() {
   const { showError } = useToast()
   const [message, setMessage] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [activeSection, setActiveSection] = useState<'overview' | 'lessons' | 'vocabulary' | 'issues'>('overview')
+  const [activeSection, setActiveSection] = useState<'overview' | 'lessons' | 'vocabulary' | 'issues' | 'languages'>('overview')
 
   async function loadContent(): Promise<Lesson[]> {
     if (!supabase) return []
@@ -328,8 +329,10 @@ export function AdminDashboard() {
 <button onClick={() => setActiveSection('lessons')} aria-pressed={activeSection === 'lessons'} className="px-4 py-2 text-xs font-extrabold uppercase tracking-wider">Lessons</button>
 <button onClick={() => setActiveSection('vocabulary')} aria-pressed={activeSection === 'vocabulary'} className="px-4 py-2 text-xs font-extrabold uppercase tracking-wider">Vocabulary</button>
 <button onClick={() => setActiveSection('issues')} aria-pressed={activeSection === 'issues'} className="px-4 py-2 text-xs font-extrabold uppercase tracking-wider">Issue reports</button>
+<button onClick={() => setActiveSection('languages')} aria-pressed={activeSection === 'languages'} className="px-4 py-2 text-xs font-extrabold uppercase tracking-wider">Languages</button>
 </div>
       {activeSection === 'overview' && <AdminWorkspaceOverview />}
+      {activeSection === 'languages' && <AdminLanguageCatalogue />}
       <div className={activeSection === 'lessons' ? 'space-y-6' : 'hidden'}>
       {message && <p role="status" className="border-2 border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-bold text-[#1E1B4B]">{message}</p>}
 
