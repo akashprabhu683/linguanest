@@ -13,6 +13,7 @@ import { OnScreenKeyboard } from './OnScreenKeyboard'
 import { LessonIntroCard } from './LessonIntroCard'
 import { LessonCompletionPanel } from './LessonCompletionPanel'
 import { LessonIssueReport } from './LessonIssueReport'
+import { QuizSessionHistory } from './QuizSessionHistory'
 import { buildCompletionSummary, buildLessonIntro, selectNextLesson, type ExerciseAttemptSummary } from '../lib/lessonExperience'
 import { curriculumSearchMatches, filterCurriculumLessons } from '../lib/curriculumSearch'
 
@@ -330,6 +331,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         }
       })
       if (result.is_correct) window.dispatchEvent(new Event('linguanest:activity-updated'))
+      window.dispatchEvent(new Event('linguanest:quiz-session-updated'))
       setShowHint(false)
       const { data: progressRows, error: progressError } = await supabase.from('lesson_progress')
         .select('lesson_id,status,attempt_count,correct_exercises')
@@ -652,6 +654,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
 
   return (
     <section id="learning-paths" tabIndex={-1} className="mt-10 scroll-mt-28">
+      <QuizSessionHistory languageCode={languageCode} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#834DFB]">Explore and learn</p><h2 className="font-display mt-1 text-2xl font-semibold text-[#1E1B4B]">Learning paths</h2><p className="mt-2 text-sm text-[#4C477A]">Choose a learning area and work through its lessons.</p></div>
         <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-xs font-bold text-[#1E1B4B]">Learning level<CustomSelect value={selectedLevel} onChange={setSelectedLevel} compact options={['beginner','elementary','intermediate','advanced'].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} ariaLabel="Learning level" /></label><span className="border-2 border-[#1E1B4B] bg-white px-4 py-2 font-mono text-xs font-bold text-[#1E1B4B]">{totalCompleted} of {visibleLessons.length} completed</span></div>
