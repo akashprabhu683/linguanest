@@ -39,7 +39,7 @@ English uses its dedicated Learning Hub. Course progress, analytics, vocabulary 
 ## Administrator features
 
 - Admin overview with content and learner activity statistics.
-- Searchable, read-only user directory and learner progress views.
+- Searchable user directory and learner progress views, with secure learner-account suspension and restoration. Administrator accounts are protected; permanent account deletion is intentionally unavailable to preserve learner history.
 - Course/curriculum performance summaries and a guarded language catalogue for editing display/native names and enrolment availability. Adding or deleting language codes remains unavailable because each supported language is tied to maintained speech, flag, and curriculum assets.
 - Lesson creation/editing, exercise authoring, draft/publish controls, lesson preview, and guarded deletion of lessons with no learner history or curriculum links.
 - Vocabulary create/edit/delete management across supported languages.
