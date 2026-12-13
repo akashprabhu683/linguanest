@@ -31,15 +31,8 @@ function jsonResponse(
 }
 
 function getSecretKey(): string | null {
-  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS")
-  if (secretKeysRaw) {
-    try {
-      const secretKeys = JSON.parse(secretKeysRaw) as Record<string, string>
-      if (secretKeys.default) return secretKeys.default
-    } catch {
-      // Fall back to the legacy server-only key when the new key map is unavailable.
-    }
-  }
+  // Supabase provides this server-only legacy JWT key to Edge Functions.
+  // It is never returned to the browser or included in a function response.
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? null
 }
 
