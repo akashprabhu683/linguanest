@@ -44,7 +44,7 @@ English is the default course. Each learner can choose one additional language f
 ### Administrators
 
 - Admin overview and learning-content statistics.
-- Searchable read-only user directory.
+- Searchable user directory with learner account suspension/restoration through a JWT-verified Supabase Edge Function. The function verifies trusted administrator roles server-side; administrator accounts cannot be suspended through the UI. Permanent account deletion is intentionally not exposed so learning history is preserved.
 - Learner progress and course statistics.
 - Lesson creation/editing, exercise authoring, publish/unpublish controls, and guarded deletion of lessons with no learner progress, attempts, or curriculum links.
 - Vocabulary create/edit/delete management.
@@ -64,7 +64,7 @@ English is the default course. Each learner can choose one additional language f
 | 5. Quizzes and assessments | Implemented | Five exercise formats supported; English matching and sentence-order exercises added; protected answer rows verified. Quiz sessions now persist server-calculated first-attempt scores, eventual completion counts, and per-session attempts, with learner-visible recent history. |
 | 6. Progress tracking | Implemented | Insights are language-scoped and regression-tested. Manual English/additional-language Insights verification remains outstanding. |
 | 7. Gamification | Implemented | Reward/leaderboard migration applied and security checked; manual learner verification of challenges, duplicate prevention, leaderboard, and language switching remains outstanding. |
-| 8. Admin dashboard | Partially implemented | Overview, read-only user directory, learner progress, course statistics, lesson create/edit/publish, guarded deletion of unused/unlinked lessons, vocabulary CRUD, exercise authoring, issue responses, and guarded language display-name/availability management exist. User account actions and full language-course CRUD (adding/deleting supported languages) are not implemented. |
+| 8. Admin dashboard | Partially implemented | Overview, learner account directory with guarded suspend/restore, learner progress, course statistics, lesson create/edit/publish, guarded deletion of unused/unlinked lessons, vocabulary CRUD, exercise authoring, issue responses, and guarded language display-name/availability management exist. Permanent account deletion and full language-course CRUD (adding/deleting supported language codes) are not implemented. |
 | 9. Testing and responsiveness | Implemented | PR #73 merged after CI passed. Playwright checks cover public entry points at desktop, mobile, and tablet viewports. This is not a complete authenticated-screen responsive audit. |
 | 10. Documentation | Completed | Documentation package merged in PR #74 after all required CI checks passed. Remaining manual acceptance and deployment items are release gates, not unfinished documentation. |
 
@@ -101,7 +101,7 @@ The application uses RLS, least-privilege grants, protected answer storage in th
 
 - Manually verify Phase 6 Insights in English and the additional language.
 - Manually verify Phase 7 vocabulary XP, same-day duplicate prevention, daily challenges, distinct-exercise counting, leaderboard data, and language switching.
-- Manually inspect Phase 8 admin overview, user directory, learner progress, course statistics, and the language catalogue using an authorized administrator account.
+- Manually inspect Phase 8 admin overview, learner suspension/restoration controls, user directory, learner progress, course statistics, and the language catalogue using an authorized administrator account. Test suspension only against a disposable learner account; existing JWTs can remain locally valid until token expiry even though Auth blocks new sign-ins and refreshes.
 - Run authenticated end-to-end tests using a dedicated non-production Supabase project and isolated learner/admin fixtures.
 - Complete responsive checks on authenticated learner and administrator screens, not only public pages.
 - Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
