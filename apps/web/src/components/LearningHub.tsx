@@ -119,6 +119,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [lessonStartedAt, setLessonStartedAt] = useState<number | null>(null)
   const [quizSessionId, setQuizSessionId] = useState<string | null>(null)
+  const [quizSessionCompleted, setQuizSessionCompleted] = useState(false)
   const [attemptCount, setAttemptCount] = useState(0)
   const [outcomes, setOutcomes] = useState<Record<string, ExerciseAttemptSummary>>({})
   const fillBlankInputRef = useRef<HTMLInputElement | null>(null)
@@ -176,6 +177,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     setBusy(false)
     setSelectedLesson(null)
     setQuizSessionId(null)
+    setQuizSessionCompleted(false)
     setExercises([])
     setExerciseIndex(0)
     setShowHint(false)
@@ -237,6 +239,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     setAttemptCount(0)
     setOutcomes({})
     setQuizSessionId(null)
+    setQuizSessionCompleted(false)
     try {
       const { data: startData, error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
       if (requestId !== lessonRequestId.current) return
@@ -318,18 +321,20 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
       setFeedback(result)
       setAttemptCount((c) => c + 1)
-      setOutcomes((curr) => {
-        const prev = curr[exercise.id]
-        return {
-          ...curr,
-          [exercise.id]: {
-            exerciseId: exercise.id,
-            prompt: exercise.prompt,
-            hadIncorrectAttempt: Boolean(prev?.hadIncorrectAttempt) || !result.is_correct,
-            isCompleted: Boolean(prev?.isCompleted) || result.is_correct,
-          },
-        }
-      })
+      const previousOutcome = outcomes[exercise.id]
+      const updatedOutcomes = {
+        ...outcomes,
+        [exercise.id]: {
+          exerciseId: exercise.id,
+          prompt: exercise.prompt,
+          hadIncorrectAttempt: Boolean(previousOutcome?.hadIncorrectAttempt) || !result.is_correct,
+          isCompleted: Boolean(previousOutcome?.isCompleted) || result.is_correct,
+        },
+      }
+      setOutcomes(updatedOutcomes)
+      if (exercises.length > 0 && exercises.every((item) => updatedOutcomes[item.id]?.isCompleted)) {
+        setQuizSessionCompleted(true)
+      }
       if (result.is_correct) window.dispatchEvent(new Event('linguanest:activity-updated'))
       window.dispatchEvent(new Event('linguanest:quiz-session-updated'))
       setShowHint(false)
@@ -406,7 +411,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
         <div className="mt-7"><LessonContentRenderer sections={sections} onSpeak={(target) => { void playPronunciation(target) }} /></div>
         {speechMessage && <p role="status" className="mt-4 border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-sm font-semibold text-[#991B1B]">{speechMessage}</p>}
         {speechHelp && <SpeechHelp languageCode={selectedLesson.language_code} message={speechHelp.message} onRetry={() => { void playPronunciation(speechHelp.phrase) }} />}
-        {exercise && !feedback?.lesson_completed && (
+        {exercise && !quizSessionCompleted && (
           <section id="lesson-exercise" tabIndex={-1} className="mt-8 border-2 border-[#1E1B4B] bg-[#F9F8FF] p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]"><Target size={17} /> Check your understanding</div><span className="font-mono text-xs font-bold text-[#1E1B4B]">Question {exerciseIndex + 1} of {exercises.length}</span></div>
             <div className="mt-4" aria-label={`Question ${exerciseIndex + 1} of ${exercises.length}`}>
@@ -535,7 +540,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                 </button>
                 <OnScreenKeyboard
                   languageCode={selectedLesson.language_code}
-                  open={showKeyboard && !feedback?.lesson_completed}
+                  open={showKeyboard && !quizSessionCompleted}
                   onClose={() => setShowKeyboard(false)}
                   value={answer}
                   onChangeValue={setAnswer}
@@ -597,7 +602,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                 </button>
               )}
             </div>
-            {feedback && !feedback.lesson_completed && <div className={'mt-4 border-2 p-4 text-sm leading-6 ' + (feedback.is_correct ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]')}>
+            {feedback && !quizSessionCompleted && <div className={'mt-4 border-2 p-4 text-sm leading-6 ' + (feedback.is_correct ? 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]' : 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]')}>
               <p className="font-extrabold">{feedback.is_correct ? 'Correct — well done!' : 'Not quite. Let’s learn from this.'}</p>
               <p className="mt-1">{feedback.explanation}</p>
               {!feedback.is_correct && feedback.correct_answer !== undefined && <p className="mt-2 border border-[#DC2626]/30 bg-white px-3 py-2"><span className="font-bold">Correct answer:</span> <span dir="auto">{formatCorrectAnswer(feedback.correct_answer)}</span></p>}
@@ -607,11 +612,11 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             </div>}
           </section>
         )}
-        {feedback?.lesson_completed && (
+        {quizSessionCompleted && (
           <LessonCompletionPanel
             summary={buildCompletionSummary({
               exercisesAttempted: attemptCount,
-              correctAnswers: feedback.completed_exercises,
+              correctAnswers: exercises.length,
               totalExercises: feedback.total_exercises,
               elapsedSeconds: lessonStartedAt ? (Date.now() - lessonStartedAt) / 1000 : null,
               exerciseOutcomes: Object.values(outcomes),
@@ -643,7 +648,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
             completionMessage="You’ve completed all lessons currently available at this level. More learning stages will extend your course."
           />
         )}
-        {!exercise && !busy && !feedback?.lesson_completed && <p className="mt-6 border border-[#D4CCF7] bg-[#F5F3FF] p-4 text-sm text-[#4C477A]">This lesson has no exercise yet.</p>}
+        {!exercise && !busy && !quizSessionCompleted && <p className="mt-6 border border-[#D4CCF7] bg-[#F5F3FF] p-4 text-sm text-[#4C477A]">This lesson has no exercise yet.</p>}
         <LessonIssueReport lessonId={selectedLesson.id} lessonTitle={selectedLesson.title} />
 
       </section>
