@@ -1,3 +1,5 @@
+import { SpeakerHigh } from '@phosphor-icons/react'
+
 export type TeachingExample = string | { target: string; translation: string }
 export type TeachingSection = {
   type?: 'text' | 'rule' | 'vocabulary' | 'table' | 'steps' | 'callout' | 'mistake'
@@ -32,7 +34,7 @@ function ExampleList({ examples, onSpeak }: { examples: TeachingExample[]; onSpe
           <div key={`${target}-${index}`} className="flex flex-wrap items-center justify-between gap-3 border border-[#D4CCF7] bg-white px-4 py-3">
             <div className="flex min-w-0 items-center gap-2">
               <span dir="auto" className="text-base font-bold text-[#1E1B4B]">{target}</span>
-              {onSpeak && <button type="button" onClick={() => onSpeak(target)} aria-label={`Hear ${target}`} className="shrink-0 p-2 text-[#834DFB] hover:bg-[#F5F3FF]"><span aria-hidden="true">↗</span></button>}
+              {onSpeak && <button type="button" onClick={() => onSpeak(target)} aria-label={`Hear ${target}`} className="shrink-0 p-2 text-[#834DFB] hover:bg-[#F5F3FF]"><SpeakerHigh size={18} weight="bold" aria-hidden="true" /></button>}
             </div>
             {translation && <span dir="auto" className="text-sm font-medium text-[#4C477A]">{translation}</span>}
           </div>

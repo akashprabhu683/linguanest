@@ -233,6 +233,17 @@ export function auditLessonQuality(lesson: AuditLessonInput): LessonAuditResult 
   )
 
   addCheck(
+    'minimum_exercise_count',
+    'At least five practice questions',
+    exercises.length >= 5,
+    'warning',
+    10,
+    exercises.length >= 5
+      ? `${exercises.length} practice questions provide a fuller lesson assessment.`
+      : `Only ${exercises.length} practice question(s); aim for at least 5 to give learners enough practice.`,
+  )
+
+  addCheck(
     'exercises_present',
     'Exercises present',
     exercises.length >= 1,

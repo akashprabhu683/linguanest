@@ -38,11 +38,11 @@ English uses its dedicated Learning Hub. Course progress, analytics, vocabulary 
 ## Administrator features
 
 - Admin overview with content and learner activity statistics.
-- Searchable user directory and learner progress views.
-- Course/curriculum performance summaries.
-- Lesson, exercise, and vocabulary management across supported languages.
-- Draft/publish controls, lesson preview, and structural publishing-readiness checks.
-- Curriculum quality and coverage dashboard.
+- Searchable, read-only user directory and learner progress views.
+- Course/curriculum performance summaries (course creation, editing, and deletion are not yet available).
+- Lesson creation/editing, exercise authoring, draft/publish controls, and lesson preview; lesson deletion is not yet available.
+- Vocabulary create/edit/delete management across supported languages.
+- Structural publishing-readiness checks and curriculum quality/coverage dashboard.
 - Learner issue review and administrator responses.
 
 Structural curriculum checks do not replace expert review of linguistic accuracy, translation quality, pedagogy, or answer correctness.
@@ -91,7 +91,7 @@ The Playwright suite covers public learner entry points and desktop/mobile/table
 - Browser speech playback depends on voices installed in the learner's browser and operating system. LinguaNest does not use paid TTS services.
 - Comprehensive native-speaker review of all language content remains necessary.
 - A migration file in Git is not proof that it has been applied to a hosted database. Verify the target Supabase project and migration history before database work.
-- A production deployment and public live URL have not been verified as part of this delivery workflow.
+- Production is deployed on Vercel at https://linguanest-beige.vercel.app/. The Express API is deployed on Render at https://linguanest-api.onrender.com, and the authenticated dashboard integration was manually verified against the live API. See docs/final-submission.md for deployment details and remaining release checks.
 
 ## Security principles
 

@@ -19,7 +19,13 @@ const makeLesson = (patch = {}) => ({
   summary: 'Learn French articles and their basic use.',
   is_published: false,
   content: { sections: [{ heading: 'Overview', body: 'French nouns use grammatical gender and articles.' }] },
-  exercises: [{ exercise_type: 'multiple_choice', prompt: 'Choose the article.' }],
+  exercises: [
+    { exercise_type: 'multiple_choice', prompt: 'Choose the article.' },
+    { exercise_type: 'fill_blank', prompt: 'Complete the sentence.' },
+    { exercise_type: 'listening', prompt: 'Listen and identify the article.' },
+    { exercise_type: 'matching', prompt: 'Match each article to its noun.' },
+    { exercise_type: 'sentence_order', prompt: 'Arrange the words.' },
+  ],
   ...patch,
 })
 
@@ -29,6 +35,9 @@ const complete = auditLessonQuality(makeLesson({
   exercises: [
     { exercise_type: 'multiple_choice', prompt: 'Choose the article.' },
     { exercise_type: 'fill_blank', prompt: 'Complete the sentence.' },
+    { exercise_type: 'listening', prompt: 'Listen and identify the article.' },
+    { exercise_type: 'matching', prompt: 'Match each article to its noun.' },
+    { exercise_type: 'sentence_order', prompt: 'Arrange the words.' },
   ],
 }))
 const queue = buildImprovementQueue([complete, critical])

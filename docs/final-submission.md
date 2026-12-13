@@ -43,9 +43,12 @@ English is the default course. Each learner can choose one additional language f
 ### Administrators
 
 - Admin overview and learning-content statistics.
-- Searchable user directory.
+- Searchable read-only user directory.
 - Learner progress and course statistics.
-- Lesson, exercise, and vocabulary authoring and publishing.
+- Lesson creation/editing, exercise authoring, and publish/unpublish controls; lesson deletion is not implemented.
+- Vocabulary create/edit/delete management.
+- Course view is currently statistics-only; course create/edit/delete operations are not implemented.
+- User account enable/disable/delete actions are not implemented.
 - Curriculum quality/coverage tools and learner issue responses.
 - Privileged operations use trusted administrator-role checks.
 
@@ -60,7 +63,7 @@ English is the default course. Each learner can choose one additional language f
 | 5. Quizzes and assessments | Implemented | Five exercise formats supported; English matching and sentence-order exercises added; protected answer rows verified. |
 | 6. Progress tracking | Implemented | Insights are language-scoped and regression-tested. Manual English/additional-language Insights verification remains outstanding. |
 | 7. Gamification | Implemented | Reward/leaderboard migration applied and security checked; manual learner verification of challenges, duplicate prevention, leaderboard, and language switching remains outstanding. |
-| 8. Admin dashboard | Implemented | Admin overview, users, learner progress, and course statistics delivered. Full manual admin acceptance remains outstanding. |
+| 8. Admin dashboard | Partially implemented | Overview, read-only user directory, learner progress, course statistics, lesson create/edit/publish, vocabulary CRUD, exercise authoring, and issue responses exist. User account actions, course CRUD, and lesson deletion are not implemented. |
 | 9. Testing and responsiveness | Implemented | PR #73 merged after CI passed. Playwright checks cover public entry points at desktop, mobile, and tablet viewports. This is not a complete authenticated-screen responsive audit. |
 | 10. Documentation | Completed | Documentation package merged in PR #74 after all required CI checks passed. Remaining manual acceptance and deployment items are release gates, not unfinished documentation. |
 
@@ -68,7 +71,7 @@ English is the default course. Each learner can choose one additional language f
 
 The Express API provides the authenticated learner dashboard overview through `GET /api/dashboard/overview?language_code=<code>`. Express verifies the Supabase access token, validates the language code, then forwards the same user JWT to the existing SECURITY INVOKER dashboard RPC. This preserves the existing database RLS and language-access checks. No service-role key is used.
 
-The frontend dashboard is configured to call the Express endpoint. Local Vite development proxies `/api` to the API server. The integration is covered by language-query validation unit tests and repository CI. The Express API has not yet been deployed to a production host; therefore, the live frontend is not yet confirmed to use this API. Production requires a separately hosted API, its health check, and the frontend `VITE_API_BASE_URL` configuration.
+The frontend dashboard calls the Express endpoint in production. The API is deployed as the free-tier Render service at https://linguanest-api.onrender.com, and the Vercel production frontend is configured with `VITE_API_BASE_URL=https://linguanest-api.onrender.com/api`. The user manually confirmed that the live dashboard loads correctly and that the browser Network panel and console show no API errors. The endpoint forwards the authenticated learner JWT to the existing SECURITY INVOKER dashboard RPC; it does not use a service-role key.
 
 ## Automated validation
 
@@ -102,11 +105,11 @@ The application uses RLS, least-privilege grants, protected answer storage in th
 - Complete responsive checks on authenticated learner and administrator screens, not only public pages.
 - Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
 - Verify production Supabase Auth Site URL, redirect allowlist, email templates/delivery, and the server-side minimum password length (the registration and password-reset forms require at least 8 characters). The 2026-12-12 Auth security check found built-in leaked-password protection disabled. Supabase documents this feature as Pro-plan-and-above; the linked organization is on the Free plan. It remains intentionally disabled to honor the no-paid-services constraint. Do not upgrade the plan or add a paid password-checking service.
-- Deploy the Express API on a free-tier host, configure its environment and allowed frontend origin, set the Vercel `VITE_API_BASE_URL`, redeploy the frontend, and verify an authenticated dashboard request end to end.
+- Complete the remaining admin operations only with safe account/course lifecycle semantics and appropriate authorization; do not permanently delete learner records as a shortcut.
 
 ## Deployment status
 
-The frontend is deployed on Vercel at https://linguanest-beige.vercel.app/. The verified production deployment at the time of this record used commit `e7876595ba65f593205c301900e17354cda28e30`. This does not mean the Express API is deployed. The API remains a separate pending hosting and integration step. Supabase Auth Site URL and redirect allowlist configuration also remain to be verified in the Supabase Dashboard.
+The frontend is deployed on Vercel at https://linguanest-beige.vercel.app/. The Express API is deployed on Render at https://linguanest-api.onrender.com using the free tier. The frontend production environment points to the API base URL `https://linguanest-api.onrender.com/api`. The live authenticated dashboard/API integration was manually confirmed by the user after deployment. The Render service is configured with the production web origin and the LinguaNest Supabase URL; secret credentials remain server-side. Supabase Auth Site URL and redirect allowlist configuration still need to be verified in the Supabase Dashboard.
 
 ## Submission links
 
