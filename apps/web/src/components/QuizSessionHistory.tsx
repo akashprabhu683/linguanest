@@ -5,6 +5,7 @@ type QuizSession = {
   id: string
   total_questions: number
   correct_questions: number
+  solved_questions: number
   attempt_count: number
   score_percent: number
   status: 'in_progress' | 'completed' | 'abandoned'
@@ -25,7 +26,7 @@ export function QuizSessionHistory({ languageCode }: { languageCode: string }) {
     }
     const { data, error } = await supabase
       .from('quiz_sessions')
-      .select('id,total_questions,correct_questions,attempt_count,score_percent,status,started_at,completed_at,lesson:lessons(title)')
+      .select('id,total_questions,correct_questions,solved_questions,attempt_count,score_percent,status,started_at,completed_at,lesson:lessons(title)')
       .eq('language_code', languageCode)
       .order('started_at', { ascending: false })
       .limit(8)
@@ -73,9 +74,10 @@ export function QuizSessionHistory({ languageCode }: { languageCode: string }) {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                <span className="font-mono text-sm font-bold tabular-nums text-[#1E1B4B]">
-                  {session.correct_questions}/{session.total_questions} · {session.score_percent}%
-                </span>
+                <div className="text-right">
+                  <p className="font-mono text-sm font-bold tabular-nums text-[#1E1B4B]">{session.score_percent}% first-try</p>
+                  <p className="mt-1 text-[10px] font-semibold text-[#4C477A]">Solved {session.solved_questions}/{session.total_questions} · First try {session.correct_questions}/{session.total_questions}</p>
+                </div>
                 <span className={
                   'border px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider ' +
                   (session.status === 'completed'
