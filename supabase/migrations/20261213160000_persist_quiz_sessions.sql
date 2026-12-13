@@ -182,6 +182,10 @@ begin
     v_is_correct := v_expected=p_answer;
   end if;
 
+  insert into public.lesson_progress(user_id,lesson_id)
+  values(v_user_id,v_lesson_id)
+  on conflict(user_id,lesson_id) do nothing;
+
   select lp.active_quiz_session_id into v_active_session_id
   from public.lesson_progress lp
   where lp.user_id=v_user_id and lp.lesson_id=v_lesson_id
