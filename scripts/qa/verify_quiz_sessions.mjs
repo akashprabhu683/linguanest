@@ -28,6 +28,8 @@ assert.match(migration, /public\.submit_lesson_exercise\(p_exercise_id, p_answer
 
 assert.match(learningHub, /active_quiz_session_id\?: string \| null/)
 assert.match(learningHub, /p_session_id: quizSessionId/)
+assert.match(learningHub, /setQuizSessionCompleted\(true\)/)
+assert.match(learningHub, /correctAnswers: exercises\.length/)
 assert.match(learningHub, /linguanest:quiz-session-updated/)
 assert.match(learningHub, /<QuizSessionHistory languageCode=\{languageCode\} \/>/)
 
