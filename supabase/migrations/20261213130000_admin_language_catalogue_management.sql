@@ -80,11 +80,11 @@ begin
     raise exception 'English must remain active.' using errcode = '22023';
   end if;
 
-  -- Lock the language row so enrolment and deactivation cannot race.
+  -- Serialize enrolment and deactivation without granting learners table UPDATE.
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_language_code, 0));
   select l.is_active into v_language_active
   from public.languages l
-  where l.code = p_language_code
-  for update;
+  where l.code = p_language_code;
   if not found then
     raise exception 'Language not found.' using errcode = '22023';
   end if;
@@ -113,9 +113,8 @@ revoke all on function public.admin_update_language_catalogue(text, text, text, 
 grant execute on function public.admin_list_language_catalogue() to authenticated;
 grant execute on function public.admin_update_language_catalogue(text, text, text, boolean) to authenticated;
 
--- Serialize enrolment against admin deactivation. The shared row lock is held
--- until the enrolment transaction commits; an admin update must wait and then
--- re-check the active enrolment count.
+-- Serialize enrolment against admin deactivation without requiring learners
+-- to have UPDATE privileges on the language catalogue table.
 create or replace function public.switch_learning_language(p_language_code text)
 returns setof public.user_languages
 language plpgsql
@@ -132,13 +131,14 @@ begin
     raise exception 'English is your default course and cannot be switched here.' using errcode = '22023';
   end if;
 
-  perform 1
-  from public.languages l
-  where l.code = p_language_code
-    and l.is_active = true
-    and l.code <> 'en'
-  for share;
-  if not found then
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_language_code, 0));
+
+  if not exists (
+    select 1 from public.languages l
+    where l.code = p_language_code
+      and l.is_active = true
+      and l.code <> 'en'
+  ) then
     raise exception 'Language is unavailable' using errcode = '22023';
   end if;
 
