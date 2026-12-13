@@ -117,6 +117,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
   const [lessonSearch, setLessonSearch] = useState('')
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [lessonStartedAt, setLessonStartedAt] = useState<number | null>(null)
+  const [quizSessionId, setQuizSessionId] = useState<string | null>(null)
   const [attemptCount, setAttemptCount] = useState(0)
   const [outcomes, setOutcomes] = useState<Record<string, ExerciseAttemptSummary>>({})
   const fillBlankInputRef = useRef<HTMLInputElement | null>(null)
@@ -173,6 +174,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     lessonRequestId.current += 1
     setBusy(false)
     setSelectedLesson(null)
+    setQuizSessionId(null)
     setExercises([])
     setExerciseIndex(0)
     setShowHint(false)
@@ -233,8 +235,9 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     setOrderedWords([])
     setAttemptCount(0)
     setOutcomes({})
+    setQuizSessionId(null)
     try {
-      const { error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
+      const { data: startData, error: startError } = await supabase.rpc('start_lesson', { p_lesson_id: lesson.id })
       if (requestId !== lessonRequestId.current) return
       if (startError) {
         showError(friendlyLearningError(startError, 'We couldn’t open this lesson. Please try again.'), 'learning-paths', 'Learning paths')
@@ -246,6 +249,8 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       if (exerciseError) showError(friendlyLearningError(exerciseError, 'We couldn’t load this lesson’s activity. Please try again.'), 'lesson-content-area', 'Lesson activities')
       else {
         setSelectedLesson(lesson)
+        const startedSession = startData as { active_quiz_session_id?: string | null } | null
+        setQuizSessionId(startedSession?.active_quiz_session_id ?? null)
         setLessonStartedAt(Date.now())
         setExercises((data ?? []) as Exercise[])
         setExerciseIndex(0)
@@ -302,6 +307,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
     try {
       const { data, error: submitError } = await supabase.rpc('submit_lesson_exercise', {
         p_exercise_id: exercise.id, p_answer: exercise.exercise_type === 'matching' ? matchingAnswers : exercise.exercise_type === 'sentence_order' ? orderedWords : submittedAnswer,
+        p_session_id: quizSessionId,
       })
       if (requestId !== lessonRequestId.current) return
       if (submitError) {
