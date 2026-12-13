@@ -68,7 +68,7 @@ English is the default course. Each learner can choose one additional language f
 
 The Express API provides the authenticated learner dashboard overview through `GET /api/dashboard/overview?language_code=<code>`. Express verifies the Supabase access token, validates the language code, then forwards the same user JWT to the existing SECURITY INVOKER dashboard RPC. This preserves the existing database RLS and language-access checks. No service-role key is used.
 
-The frontend dashboard is configured to call the Express endpoint. Local Vite development proxies `/api` to the API server. The integration is covered by language-query validation unit tests and repository CI. The Express API has not yet been deployed to a production host; therefore, the live frontend is not yet confirmed to use this API. Production requires a separately hosted API, its health check, and the frontend `VITE_API_BASE_URL` configuration.
+The frontend dashboard calls the Express endpoint in production. The API is deployed as the free-tier Render service at https://linguanest-api.onrender.com, and the Vercel production frontend is configured with `VITE_API_BASE_URL=https://linguanest-api.onrender.com/api`. The user manually confirmed that the live dashboard loads correctly and that the browser Network panel and console show no API errors. The endpoint forwards the authenticated learner JWT to the existing SECURITY INVOKER dashboard RPC; it does not use a service-role key.
 
 ## Automated validation
 
@@ -106,7 +106,7 @@ The application uses RLS, least-privilege grants, protected answer storage in th
 
 ## Deployment status
 
-The frontend is deployed on Vercel at https://linguanest-beige.vercel.app/. The verified production deployment at the time of this record used commit `e7876595ba65f593205c301900e17354cda28e30`. This does not mean the Express API is deployed. The API remains a separate pending hosting and integration step. Supabase Auth Site URL and redirect allowlist configuration also remain to be verified in the Supabase Dashboard.
+The frontend is deployed on Vercel at https://linguanest-beige.vercel.app/. The Express API is deployed on Render at https://linguanest-api.onrender.com using the free tier. The frontend production environment points to the API base URL `https://linguanest-api.onrender.com/api`. The live authenticated dashboard/API integration was manually confirmed by the user after deployment. The Render service is configured with the production web origin and the LinguaNest Supabase URL; secret credentials remain server-side. Supabase Auth Site URL and redirect allowlist configuration still need to be verified in the Supabase Dashboard.
 
 ## Submission links
 
