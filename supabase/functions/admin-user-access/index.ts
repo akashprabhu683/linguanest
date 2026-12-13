@@ -85,7 +85,7 @@ Deno.serve(async (request: Request) => {
 
       if (rolesError) return jsonResponse({ error: "Could not load account roles." }, 500, origin)
 
-      const rolesByUser = new Map((roleRows ?? []).map((row) => [row.user_id, row.role]))
+      const rolesByUser = new Map<string, string>((roleRows ?? []).map((row) => [row.user_id, row.role] as const))
       const statuses: { user_id: string; is_suspended: boolean; banned_until: string | null }[] = []
       let page = 1
 
