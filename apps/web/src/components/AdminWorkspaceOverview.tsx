@@ -83,7 +83,7 @@ export function AdminWorkspaceOverview() {
       } else {
         const statuses = new Map<string, boolean>(
           ((statusResult?.users ?? []) as { user_id: string; is_suspended: boolean }[])
-            .map((status) => [status.user_id, status.is_suspended]),
+            .map((status) => [status.user_id, status.is_suspended] as const),
         )
         setData({
           ...overview,
