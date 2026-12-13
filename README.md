@@ -30,7 +30,7 @@ English uses its dedicated Learning Hub. Course progress, analytics, vocabulary 
 - Six learning categories: vocabulary, grammar, sentence formation, pronunciation, reading comprehension, and everyday conversations.
 - Five exercise formats: multiple choice, fill in the blank, listening, matching, and sentence order.
 - Hints, answer feedback, retries, and persistent lesson completion.
-- Server-scored quiz sessions with per-session answer history, accuracy, attempts, and recent results.
+- Server-scored quiz sessions with first-attempt accuracy, eventual completion, answer history, attempts, and recent results.
 - Vocabulary search and filters, flashcards, pronunciation playback, and review tracking.
 - Per-language progress analytics, category accuracy, daily/weekly activity, and a 26-week activity calendar.
 - Daily goals, challenges, XP, levels, achievements, streaks, and a weekly language-specific leaderboard.
