@@ -22,7 +22,7 @@ assert.match(migration, /add column active_quiz_session_id uuid/i)
 assert.match(migration, /set status = 'abandoned'/i)
 assert.match(migration, /score_percent=case/i)
 assert.match(migration, /qs\.status='in_progress'/i)
-assert.match(migration, /qs\.active_quiz_session_id=qs\.id/i)
+assert.match(migration, /lp\.active_quiz_session_id=qs\.id/i)
 assert.match(migration, /grant execute on function public\.submit_lesson_exercise\(uuid,jsonb,uuid\) to authenticated/i)
 assert.match(migration, /public\.submit_lesson_exercise\(p_exercise_id, p_answer, null::uuid\)/i)
 
