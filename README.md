@@ -28,7 +28,7 @@ English uses its dedicated Learning Hub. Course progress, analytics, vocabulary 
 - Email/password registration, sign-in, sign-out, session restoration, and password recovery.
 - Learner profile, account preferences, and additional-language selection.
 - Six learning categories: vocabulary, grammar, sentence formation, pronunciation, reading comprehension, and everyday conversations.
-- Five exercise formats: multiple choice, fill in the blank, listening, matching, and sentence order.
+- Five exercise formats: multiple choice, fill in the blank, listening, matching, and sentence order. English matching and sentence-order practice is distributed across multiple vocabulary, grammar, conversation, and sentence-formation lessons.
 - Hints, answer feedback, retries, and persistent lesson completion.
 - Advanced bilingual examples pair the existing target-language phrase with its English translation; pronunciation playback reads only the target phrase.
 - Server-scored quiz sessions with first-attempt accuracy, eventual completion, answer history, attempts, and recent results.
