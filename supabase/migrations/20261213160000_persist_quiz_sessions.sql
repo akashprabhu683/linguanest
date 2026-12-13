@@ -36,9 +36,12 @@ alter table public.lesson_attempts
 create index lesson_attempts_quiz_session_idx
   on public.lesson_attempts(quiz_session_id)
   where quiz_session_id is not null;
+create index lesson_progress_active_quiz_session_idx
+  on public.lesson_progress(active_quiz_session_id)
+  where active_quiz_session_id is not null;
 
 alter table public.quiz_sessions enable row level security;
-revoke all on table public.quiz_sessions from public, anon;
+revoke all on table public.quiz_sessions from public, anon, authenticated;
 grant select on table public.quiz_sessions to authenticated;
 create policy "Learners can read their own quiz sessions"
   on public.quiz_sessions
