@@ -9,13 +9,14 @@ create table public.quiz_sessions (
   language_code text not null references public.languages(code) on delete restrict,
   total_questions integer not null default 0 check (total_questions >= 0),
   correct_questions integer not null default 0 check (correct_questions >= 0 and correct_questions <= total_questions),
+  solved_questions integer not null default 0 check (solved_questions >= 0 and solved_questions <= total_questions),
   attempt_count integer not null default 0 check (attempt_count >= 0),
   score_percent integer not null default 0 check (score_percent between 0 and 100),
   status text not null default 'in_progress' check (status in ('in_progress','completed','abandoned')),
   started_at timestamptz not null default now(),
   completed_at timestamptz,
   constraint quiz_sessions_completion_consistency check (
-    (status = 'completed' and completed_at is not null and total_questions > 0 and correct_questions = total_questions)
+    (status = 'completed' and completed_at is not null and total_questions > 0 and solved_questions = total_questions)
     or (status <> 'completed' and completed_at is null)
   )
 );
@@ -144,6 +145,7 @@ declare
   v_session_id uuid;
   v_active_session_id uuid;
   v_session_correct integer;
+  v_session_solved integer;
   v_session_attempts integer;
 begin
   if v_user_id is null then
@@ -218,20 +220,31 @@ begin
   insert into public.lesson_attempts(user_id,exercise_id,submitted_answer,is_correct,quiz_session_id)
   values(v_user_id,p_exercise_id,coalesce(p_answer,'null'::jsonb),v_is_correct,v_session_id);
 
-  select (count(distinct a.exercise_id) filter (where a.is_correct))::integer,
-         count(*)::integer
-  into v_session_correct,v_session_attempts
+  select count(*) filter (where first_try.first_correct)::integer,
+         count(*) filter (where first_try.solved)::integer
+  into v_session_correct,v_session_solved
+  from (
+    select a.exercise_id,
+           (array_agg(a.is_correct order by a.attempted_at, a.id))[1] as first_correct,
+           bool_or(a.is_correct) as solved
+    from public.lesson_attempts a
+    where a.user_id=v_user_id and a.quiz_session_id=v_session_id
+    group by a.exercise_id
+  ) first_try;
+
+  select count(*)::integer into v_session_attempts
   from public.lesson_attempts a
   where a.user_id=v_user_id and a.quiz_session_id=v_session_id;
 
   update public.quiz_sessions qs
   set correct_questions=coalesce(v_session_correct,0),
+      solved_questions=coalesce(v_session_solved,0),
       attempt_count=coalesce(v_session_attempts,0),
       score_percent=case when qs.total_questions=0 then 0
         else round((coalesce(v_session_correct,0)::numeric * 100) / qs.total_questions)::integer end,
-      status=case when qs.total_questions > 0 and coalesce(v_session_correct,0) >= qs.total_questions
+      status=case when qs.total_questions > 0 and coalesce(v_session_solved,0) >= qs.total_questions
         then 'completed' else 'in_progress' end,
-      completed_at=case when qs.total_questions > 0 and coalesce(v_session_correct,0) >= qs.total_questions
+      completed_at=case when qs.total_questions > 0 and coalesce(v_session_solved,0) >= qs.total_questions
         then coalesce(qs.completed_at,now()) else null end
   where qs.id=v_session_id and qs.user_id=v_user_id;
 
