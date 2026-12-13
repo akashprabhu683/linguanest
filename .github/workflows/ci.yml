@@ -35,7 +35,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Typecheck admin Edge Function
-        run: deno check --no-lock supabase/functions/admin-user-access/index.ts
+        run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/admin-user-access/index.ts
       - name: Run API unit tests
         run: npm run test --workspace @linguanest/api
       - name: Run offline QA
