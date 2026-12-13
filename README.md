@@ -39,7 +39,7 @@ English uses its dedicated Learning Hub. Course progress, analytics, vocabulary 
 
 - Admin overview with content and learner activity statistics.
 - Searchable, read-only user directory and learner progress views.
-- Course/curriculum performance summaries (course creation, editing, and deletion are not yet available).
+- Course/curriculum performance summaries and a guarded language catalogue for editing display/native names and enrolment availability. Adding or deleting language codes remains unavailable because each supported language is tied to maintained speech, flag, and curriculum assets.
 - Lesson creation/editing, exercise authoring, draft/publish controls, and lesson preview; lesson deletion is not yet available.
 - Vocabulary create/edit/delete management across supported languages.
 - Structural publishing-readiness checks and curriculum quality/coverage dashboard.
