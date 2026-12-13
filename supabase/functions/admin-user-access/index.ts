@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
-import { createClient } from "npm:@supabase/supabase-js@2.89.0"
+import { withSupabase } from "npm:@supabase/server"
 
 const allowedOrigins = new Set([
   "https://linguanest-beige.vercel.app",
@@ -30,13 +30,8 @@ function jsonResponse(
   })
 }
 
-function getSecretKey(): string | null {
-  // Supabase provides this server-only legacy JWT key to Edge Functions.
-  // It is never returned to the browser or included in a function response.
-  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? null
-}
 
-Deno.serve(async (request: Request) => {
+Deno.serve(withSupabase({ auth: 'user' }, async (request: Request, ctx) => {
   const origin = request.headers.get("origin")
 
   if (origin && !allowedOrigins.has(origin)) {
@@ -55,18 +50,10 @@ Deno.serve(async (request: Request) => {
   const token = authorization.replace(/^Bearer\s+/i, "").trim()
   if (!token) return jsonResponse({ error: "Authentication required." }, 401, origin)
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")
-  const secretKey = getSecretKey()
-  if (!supabaseUrl || !secretKey) {
-    return jsonResponse({ error: "Account management is not configured." }, 503, origin)
-  }
-
-  const admin = createClient(supabaseUrl, secretKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
+  const admin = ctx.supabaseAdmin
 
   try {
-    const { data: actorResult, error: actorError } = await admin.auth.getUser(token)
+    const { data: actorResult, error: actorError } = await ctx.supabase.auth.getUser()
     const actor = actorResult.user
     if (actorError || !actor) return jsonResponse({ error: "Your session is invalid or expired." }, 401, origin)
 
@@ -159,4 +146,4 @@ Deno.serve(async (request: Request) => {
   } catch {
     return jsonResponse({ error: "Account management request failed." }, 500, origin)
   }
-})
+}))
