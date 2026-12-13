@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts"
-import { withSupabase } from "npm:@supabase/server"
+import { createSupabaseContext } from "npm:@supabase/server"
 
 const allowedOrigins = new Set([
   "https://linguanest-beige.vercel.app",
@@ -31,7 +31,7 @@ function jsonResponse(
 }
 
 
-Deno.serve(withSupabase({ auth: 'user' }, async (request: Request, ctx) => {
+Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin")
 
   if (origin && !allowedOrigins.has(origin)) {
@@ -46,9 +46,14 @@ Deno.serve(withSupabase({ auth: 'user' }, async (request: Request, ctx) => {
     return jsonResponse({ error: "Method not allowed." }, 405, origin)
   }
 
-  const authorization = request.headers.get("authorization") ?? ""
-  const token = authorization.replace(/^Bearer\s+/i, "").trim()
-  if (!token) return jsonResponse({ error: "Authentication required." }, 401, origin)
+  const { data: ctx, error: contextError } = await createSupabaseContext(request, { auth: "user" })
+  if (contextError || !ctx) {
+    return jsonResponse(
+      { error: contextError?.message ?? "Authentication required." },
+      contextError?.status ?? 401,
+      origin,
+    )
+  }
 
   const admin = ctx.supabaseAdmin
 
@@ -146,4 +151,4 @@ Deno.serve(withSupabase({ auth: 'user' }, async (request: Request, ctx) => {
   } catch {
     return jsonResponse({ error: "Account management request failed." }, 500, origin)
   }
-}))
+})
