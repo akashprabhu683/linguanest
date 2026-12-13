@@ -115,7 +115,7 @@ begin
 end;
 $function$;
 
-create or replace function public.submit_lesson_exercise(p_exercise_id uuid, p_answer jsonb)
+create or replace function public.submit_lesson_exercise(p_exercise_id uuid, p_answer jsonb, p_session_id uuid)
 returns table(
   is_correct boolean,
   explanation text,
@@ -176,10 +176,14 @@ begin
     v_is_correct := v_expected=p_answer;
   end if;
 
-  select lp.active_quiz_session_id into v_session_id
-  from public.lesson_progress lp
-  where lp.user_id=v_user_id and lp.lesson_id=v_lesson_id
-  for update;
+  if p_session_id is null then
+    select lp.active_quiz_session_id into v_session_id
+    from public.lesson_progress lp
+    where lp.user_id=v_user_id and lp.lesson_id=v_lesson_id
+    for update;
+  else
+    v_session_id := p_session_id;
+  end if;
 
   if v_session_id is null then
     insert into public.quiz_sessions(user_id,lesson_id,language_code,total_questions)
@@ -197,6 +201,11 @@ begin
     select 1 from public.quiz_sessions qs
     where qs.id=v_session_id and qs.user_id=v_user_id
       and qs.lesson_id=v_lesson_id and qs.status='in_progress'
+      and exists (
+        select 1 from public.lesson_progress lp
+        where lp.user_id=v_user_id and lp.lesson_id=v_lesson_id
+          and lp.active_quiz_session_id=qs.id
+      )
   ) then
     raise exception 'This quiz session is no longer active. Reopen the lesson to start a new attempt.' using errcode='22023';
   end if;
@@ -250,3 +259,30 @@ begin
   return query select v_is_correct,v_explanation,v_completed,v_total,(v_completed>=v_total),v_expected;
 end;
 $function$;
+
+
+-- Keep the original two-argument RPC for older clients while allowing the
+-- current learner UI to bind each answer to the exact tab/session it started.
+create or replace function public.submit_lesson_exercise(p_exercise_id uuid, p_answer jsonb)
+returns table(
+  is_correct boolean,
+  explanation text,
+  completed_exercises integer,
+  total_exercises integer,
+  lesson_completed boolean,
+  correct_answer jsonb
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  return query
+  select * from public.submit_lesson_exercise(p_exercise_id, p_answer, null::uuid);
+end;
+$function$;
+
+revoke all on function public.submit_lesson_exercise(uuid,jsonb,uuid) from public, anon;
+revoke all on function public.submit_lesson_exercise(uuid,jsonb) from public, anon;
+grant execute on function public.submit_lesson_exercise(uuid,jsonb,uuid) to authenticated;
+grant execute on function public.submit_lesson_exercise(uuid,jsonb) to authenticated;
