@@ -142,6 +142,7 @@ declare
   v_completed integer;
   v_total integer;
   v_session_id uuid;
+  v_active_session_id uuid;
   v_session_correct integer;
   v_session_attempts integer;
 begin
@@ -179,14 +180,15 @@ begin
     v_is_correct := v_expected=p_answer;
   end if;
 
-  if p_session_id is null then
-    select lp.active_quiz_session_id into v_session_id
-    from public.lesson_progress lp
-    where lp.user_id=v_user_id and lp.lesson_id=v_lesson_id
-    for update;
-  else
-    v_session_id := p_session_id;
+  select lp.active_quiz_session_id into v_active_session_id
+  from public.lesson_progress lp
+  where lp.user_id=v_user_id and lp.lesson_id=v_lesson_id
+  for update;
+
+  if p_session_id is not null and p_session_id is distinct from v_active_session_id then
+    raise exception 'This quiz session is no longer active. Reopen the lesson to start a new attempt.' using errcode='22023';
   end if;
+  v_session_id := coalesce(p_session_id, v_active_session_id);
 
   if v_session_id is null then
     insert into public.quiz_sessions(user_id,lesson_id,language_code,total_questions)
@@ -216,7 +218,7 @@ begin
   insert into public.lesson_attempts(user_id,exercise_id,submitted_answer,is_correct,quiz_session_id)
   values(v_user_id,p_exercise_id,coalesce(p_answer,'null'::jsonb),v_is_correct,v_session_id);
 
-  select count(distinct a.exercise_id) filter (where a.is_correct)::integer,
+  select (count(distinct a.exercise_id) filter (where a.is_correct))::integer,
          count(*)::integer
   into v_session_correct,v_session_attempts
   from public.lesson_attempts a
