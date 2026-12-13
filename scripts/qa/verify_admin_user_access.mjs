@@ -10,7 +10,7 @@ const adminUi = await readFile(
   'utf8',
 )
 
-assert.match(edgeFunction, /admin\.auth\.getUser\(token\)/)
+assert.match(edgeFunction, /ctx\.supabase\.auth\.getUser\(\)/)
 assert.match(edgeFunction, /actorRole\?\.role !== "admin"/)
 assert.match(edgeFunction, /targetRole\.role !== "learner"/)
 assert.match(edgeFunction, /targetUserId === actor\.id/)
