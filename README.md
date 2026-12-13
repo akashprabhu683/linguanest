@@ -91,7 +91,7 @@ The Playwright suite covers public learner entry points and desktop/mobile/table
 - Browser speech playback depends on voices installed in the learner's browser and operating system. LinguaNest does not use paid TTS services.
 - Comprehensive native-speaker review of all language content remains necessary.
 - A migration file in Git is not proof that it has been applied to a hosted database. Verify the target Supabase project and migration history before database work.
-- A production deployment and public live URL have not been verified as part of this delivery workflow.
+- Production is deployed on Vercel at https://linguanest-beige.vercel.app/. The Express API is deployed on Render at https://linguanest-api.onrender.com, and the authenticated dashboard integration was manually verified against the live API. See docs/final-submission.md for deployment details and remaining release checks.
 
 ## Security principles
 
