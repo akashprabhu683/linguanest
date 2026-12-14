@@ -41,9 +41,10 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
   })
 
   useEffect(() => {
-    try { window.localStorage.setItem('linguanest:reward-sounds-v2', String(rewardSoundsEnabled)) } catch {
+    try { window.localStorage.setItem('linguanest:sound-effects-v1', String(rewardSoundsEnabled)) } catch {
       // Sound preference remains available for this session if storage is unavailable.
     }
+    window.dispatchEvent(new CustomEvent('linguanest:sound-setting', { detail: rewardSoundsEnabled }))
   }, [rewardSoundsEnabled])
 
   const loadSummary = useCallback(async (notify = false) => {
