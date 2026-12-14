@@ -158,7 +158,7 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
       await loadSummary(notify)
     }
     void refresh()
-    const onActivity = () => { void refresh(true) }
+    const onActivity = () => { void refresh() }
     window.addEventListener('linguanest:activity-updated', onActivity)
     return () => {
       cancelled = true
