@@ -14,6 +14,7 @@ import { supabase } from '../lib/supabase'
 import { speakText } from '../lib/speech'
 import { useToast } from './ToastProvider'
 import {
+  partitionReviewCandidates,
   partitionVocabularyProgress,
   rankReviewCandidates,
   summarizeReviewSession,
@@ -239,6 +240,11 @@ export function ReviewCenter({
     setShowHint(false)
   }, [languageCode])
 
+  const { needsAttention: openCandidates, recovered: recoveredCandidates } = useMemo(
+    () => partitionReviewCandidates(candidates),
+    [candidates],
+  )
+
   const { learning: learningVocab, known: knownVocab } = useMemo(
     () => partitionVocabularyProgress(vocabItems),
     [vocabItems],
@@ -390,8 +396,8 @@ export function ReviewCenter({
     }
   }
 
-  const repeatedMistakeCount = candidates.filter((c) => c.isRepeatedMistake).length
-  const singleMissCount = candidates.length - repeatedMistakeCount
+  const repeatedMistakeCount = openCandidates.filter((c) => c.isRepeatedMistake).length
+  const singleMissCount = openCandidates.length - repeatedMistakeCount
 
   return (
     <section id="review-center" className="mt-10 border-2 border-[#1E1B4B] bg-white p-6 shadow-[8px_8px_0_0_#1E1B4B] sm:p-8">
@@ -405,10 +411,10 @@ export function ReviewCenter({
             Prioritized from your actual exercise attempts and vocabulary progress. Repeated mistakes appear first.
           </p>
         </div>
-        {!practiceActive && candidates.some((c) => Boolean(c.exercise)) && (
+        {!practiceActive && openCandidates.some((c) => Boolean(c.exercise)) && (
           <button
             type="button"
-            onClick={() => startReviewSession(candidates)}
+            onClick={() => startReviewSession(openCandidates)}
             className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-[#834DFB] px-5 py-3 text-sm font-extrabold uppercase tracking-wider text-white shadow-[4px_4px_0_0_#1E1B4B] transition hover:bg-[#6D28D9]"
           >
             Start review practice <ArrowRight size={16} weight="bold" />
@@ -701,20 +707,20 @@ export function ReviewCenter({
                 <Target size={22} weight="bold" className="text-[#834DFB]" />
                 <h3 className="font-display text-xl font-semibold text-[#1E1B4B]">Needs Attention</h3>
               </div>
-              {candidates.length > 0 && (
+              {openCandidates.length > 0 && (
                 <p className="font-mono text-xs font-bold text-[#4C477A]">
                   {repeatedMistakeCount} repeated · {singleMissCount} single miss
                 </p>
               )}
             </div>
 
-            {candidates.length === 0 ? (
+            {openCandidates.length === 0 ? (
               <div className="mt-4 border-2 border-[#D4CCF7] bg-[#F5F3FF] p-5 text-sm text-[#4C477A]">
-                No incorrect exercise attempts recorded for this language yet. Complete lessons to build your personalized review queue.
+                No unresolved exercise mistakes for this language. Correctly recovered exercises remain available in your review history below.
               </div>
             ) : (
               <div className="mt-4 divide-y-2 divide-[#1E1B4B] border-2 border-[#1E1B4B] bg-[#F5F3FF]">
-                {candidates.slice(0, 8).map((item) => (
+                {openCandidates.slice(0, 8).map((item) => (
                   <div key={item.exerciseId} className="flex flex-wrap items-center justify-between gap-4 p-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -740,6 +746,35 @@ export function ReviewCenter({
               </div>
             )}
           </div>
+
+          {recoveredCandidates.length > 0 && (
+            <div className="border-t-2 border-[#D4CCF7] pt-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle size={22} weight="bold" className="text-[#15803D]" />
+                  <h3 className="font-display text-xl font-semibold text-[#1E1B4B]">Recovered · Review history</h3>
+                </div>
+                <p className="font-mono text-xs font-bold text-[#4C477A]">{recoveredCandidates.length} corrected</p>
+              </div>
+              <p className="mt-2 text-sm text-[#4C477A]">These exercises were answered correctly after an earlier mistake, so they are no longer counted as needing attention. You can practise them again at any time.</p>
+              <div className="mt-4 divide-y-2 divide-[#D4CCF7] border-2 border-[#D4CCF7] bg-white">
+                {recoveredCandidates.slice(0, 8).map((item) => (
+                  <div key={item.exerciseId} className="flex flex-wrap items-center justify-between gap-4 p-4">
+                    <div className="min-w-0 flex-1">
+                      <span className="border border-[#15803D] bg-[#F0FDF4] px-2 py-0.5 text-[11px] font-extrabold uppercase text-[#166534]">Recovered</span>
+                      <p className="mt-2 font-semibold text-[#1E1B4B]" dir="auto">{item.prompt}</p>
+                      <p className="mt-1 text-xs text-[#4C477A]">{item.categoryName} · {item.lessonTitle}</p>
+                    </div>
+                    {item.exercise && (
+                      <button type="button" onClick={() => startReviewSession([item])} className="border-2 border-[#1E1B4B] bg-white px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] transition hover:bg-[#834DFB] hover:text-white">
+                        Practise again
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* B. Vocabulary Review */}
           <div className="border-t-2 border-[#D4CCF7] pt-6">
