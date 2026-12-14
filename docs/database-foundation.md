@@ -25,6 +25,14 @@ A migration committed to Git is not automatically applied to the hosted database
 
 Do not use the presence or absence of a local config file as proof of the linked remote project. Explicitly select and verify the remote target for hosted database operations.
 
+## Schema reference
+
+- [Logical data model](data-model.md)
+- [Entity Relationship Diagram](er-diagram.md)
+- [Versioned SQL migrations](../supabase/migrations/)
+
+The ER diagram records the primary-key and foreign-key relationships inspected from the hosted schema. The migration files remain authoritative for exact physical definitions.
+
 ## Identity and language rules
 
 - auth.users is the Supabase Auth identity source.
@@ -64,7 +72,7 @@ Reward uniqueness is enforced by database constraints/indexes and protected func
 
 ## Supabase Auth plan constraints
 
-The linked Supabase organization was verified on 2026-12-12 as `tier_free`. Supabase's built-in leaked-password protection (Have I Been Pwned password screening) is documented as available on Pro plan and above. It is currently disabled and cannot be enabled on this Free plan. Do not upgrade the organization or add a paid password-screening provider: the project requirement excludes paid services. The registration and password-reset UI enforce an eight-character minimum; the hosted Auth minimum-password setting must still be checked in the Dashboard before launch. This limitation does not imply that existing passwords have been screened.
+The linked Supabase organization was verified on 2026-12-12 as `tier_free`. Supabase's built-in leaked-password protection (Have I Been Pwned password screening) is documented as available on Pro plan and above. It is currently disabled and cannot be enabled on this Free plan. Do not upgrade the organization or add a paid password-screening provider: the project requirement excludes paid services. The registration and password-reset UI enforce an eight-character minimum. The user reported that the hosted Auth minimum-password setting, Site URL, and redirect allowlist were configured; these dashboard settings were not independently rechecked during the 14 December documentation update. This limitation does not imply that existing passwords have been screened.
 
 ## SECURITY DEFINER advisor findings
 

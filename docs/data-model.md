@@ -52,3 +52,7 @@ Administrator interfaces manage learner accounts/roles and learning content thro
 ## Schema change workflow
 
 Use a new reviewed SQL migration for schema/security/data changes. Verify the exact LinguaNest Supabase project before applying it, inspect existing schema/migration history to avoid duplicates, and validate the post-migration grants, RLS, RPC execution privileges, and expected data. See database-foundation.md.
+
+## Visual schema reference
+
+See the [Entity Relationship Diagram](er-diagram.md) for the current table relationships and primary/foreign keys inspected from the hosted Supabase schema. The SQL migrations remain the authoritative source for exact physical definitions.
