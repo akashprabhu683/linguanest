@@ -86,6 +86,16 @@ function toTimestamp(value: string): number {
  * 4. Higher number of incorrect attempts (repeated mistakes)
  * 5. Most recent attempt timestamp, then exerciseId
  */
+/** Separates unresolved review work from exercises most recently answered correctly. */
+export function partitionReviewCandidates<T extends { latestIsCorrect: boolean }>(
+  candidates: T[],
+): { needsAttention: T[]; recovered: T[] } {
+  return {
+    needsAttention: candidates.filter((candidate) => !candidate.latestIsCorrect),
+    recovered: candidates.filter((candidate) => candidate.latestIsCorrect),
+  }
+}
+
 export function rankReviewCandidates(
   attempts: ReviewAttemptRecord[],
   metadataByExerciseId: Record<string, ReviewExerciseMetadata | undefined>,
