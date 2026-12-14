@@ -31,7 +31,7 @@ export function LearningInsights({
 }: {
   languageCode: string
   enrolledLanguages: { code: string; name: string }[]
-  onNavigate: (page: 'learning-paths' | 'review') => void
+  onNavigate: (page: 'learning-paths' | 'review', exerciseId?: string) => void
 }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -509,7 +509,7 @@ export function LearningInsights({
                       )}
                       <button
                         type="button"
-                        onClick={() => onNavigate(item.isCorrect === false ? 'review' : 'learning-paths')}
+                        onClick={() => onNavigate(item.isCorrect === false ? 'review' : 'learning-paths', item.isCorrect === false ? item.id.replace(/^attempt-/, '').replace(/-\\d+$/, '') : undefined)}
                         className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB] hover:underline"
                       >
                         Open →
