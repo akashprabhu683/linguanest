@@ -48,8 +48,8 @@ English is the default course. Each learner can choose one additional language f
 - Learner progress and course statistics.
 - Lesson creation/editing, exercise authoring, publish/unpublish controls, and guarded deletion of lessons with no learner progress, attempts, or curriculum links.
 - Vocabulary create/edit/delete management.
-- Course view is currently statistics-only; course create/edit/delete operations are not implemented.
-- User account enable/disable/delete actions are not implemented.
+- Course view is currently statistics-oriented, with partial language catalogue management: administrators can edit display/native names and availability for the ten supported language codes. Adding arbitrary language codes and deleting supported language definitions are not implemented.
+- Permanent user account deletion is not implemented. Learner suspension/restoration is implemented; administrator accounts are protected.
 - Curriculum quality/coverage tools and learner issue responses.
 - Privileged operations use trusted administrator-role checks.
 
@@ -61,12 +61,12 @@ English is the default course. Each learner can choose one additional language f
 | 2. Learner dashboard | Implemented | Dashboard RPC migration applied to the correct Supabase project; RPC privileges checked; user manually confirmed the dashboard works. |
 | 3. Structured lessons | Implemented | English curriculum mapping and multilingual lesson structures delivered. The hosted `complete_english_curriculum_mapping` migration was applied and verified on 2026-12-12; all 29 published English lessons in the six mapped categories are assigned to curriculum modules. Eighteen advanced lessons now pair their existing target-language examples with English translations, and speech plays only the target phrase. Full linguistic review is not implied. |
 | 4. Vocabulary and pronunciation | Implemented | English default-course access fixed; browser voice setup guidance and retry flow included. |
-| 5. Quizzes and assessments | Implemented | Five exercise formats supported; English matching and sentence-order coverage expanded across six lessons (three matching and three sentence-order exercises added in the latest curriculum update); protected answer rows remain in the private schema. Quiz sessions persist server-calculated first-attempt scores, eventual completion counts, and per-session attempts, with learner-visible recent history. |
+| 5. Quizzes and assessments | Implemented | Five exercise formats supported. English MCQ, fill-in-the-blank, and listening practice appear in all 29 published lessons; matching and sentence-order practice each appear in four lessons. Protected answer rows remain in the private schema. Quiz sessions persist server-calculated first-attempt scores, eventual completion counts, and per-session attempts, with learner-visible recent history. |
 | 6. Progress tracking | Implemented | Insights are language-scoped and regression-tested. Manual English/additional-language Insights verification remains outstanding. |
-| 7. Gamification | Implemented | Reward/leaderboard migration applied and security checked; manual learner verification of challenges, duplicate prevention, leaderboard, and language switching remains outstanding. |
-| 8. Admin dashboard | Partially implemented | Overview, learner account directory with guarded suspend/restore, learner progress, course statistics, lesson create/edit/publish, guarded deletion of unused/unlinked lessons, vocabulary CRUD, exercise authoring, issue responses, and guarded language display-name/availability management exist. Permanent account deletion and full language-course CRUD (adding/deleting supported language codes) are not implemented. |
+| 7. Gamification | Implemented | XP, challenges, achievements, streaks, and the weekly language-specific leaderboard are implemented. The user confirmed reward and achievement notification sounds work from learning pages after PR #93. A read-only production audit for the week beginning 2026-12-14 IST found five learner accounts, with one learner earning weekly XP (49 XP events across the project); the leaderboard's multi-learner ranking therefore remains unverified in live use. Full manual verification of vocabulary XP idempotency, daily challenge counting, and language switching remains outstanding. |
+| 8. Admin dashboard | Partially implemented | Overview, learner account directory with guarded suspend/restore, learner progress, course statistics, lesson create/edit/publish, guarded deletion of unused/unlinked lessons, vocabulary CRUD, exercise authoring, issue responses, and guarded language display-name/availability management exist. Manual acceptance of the admin controls using an authorized administrator account remains outstanding. Permanent account deletion and full language-code CRUD are intentionally not implemented. |
 | 9. Testing and responsiveness | Implemented | PR #73 merged after CI passed. Playwright checks cover public entry points at desktop, mobile, and tablet viewports. This is not a complete authenticated-screen responsive audit. |
-| 10. Documentation | Completed | Documentation package merged in PR #74 after all required CI checks passed. Remaining manual acceptance and deployment items are release gates, not unfinished documentation. |
+| 10. Documentation | Completed | Documentation package merged in PR #74 after all required CI checks passed; this record is maintained as later verification is completed. |
 
 ## Backend API integration
 
@@ -89,28 +89,34 @@ The API workspace also provides:
 
 GitHub Actions runs TypeScript checks, offline QA, production builds, and Playwright browser tests for pushes to main and pull requests targeting main. API language-query tests use Node's built-in test runner through the existing `tsx` dependency.
 
-The public browser tests cover landing, sign-in, administrator sign-in, and responsive public-entry behavior. The authenticated learner journey is present but skips unless a dedicated non-production Supabase project, test learner credentials, and explicit mutation opt-in are configured. On the final Phase 10 PR run (#222), Playwright reported 11 passed and 7 skipped, with no failures. Never enable mutation tests against the production project.
+The public browser tests cover landing, sign-in, administrator sign-in, and responsive public-entry behavior. The authenticated learner journey is present but skips unless a dedicated non-production Supabase project, test learner credentials, and explicit mutation opt-in are configured. Never enable mutation tests against the production project.
+
+PR #93 (global learning reward notifications) passed both required CI jobs: typecheck/build/API/offline QA and browser acceptance. It was merged as `d0098c182b2a6ce419d73bd0a22f5191233f87d6`; the Vercel production deployment for that commit reached READY on 2026-12-14. The user then manually confirmed reward and achievement sounds work from learning pages.
 
 ## Database and security
 
-The intended LinguaNest Supabase project is kerjjriefofofqtlkfcx. Verify the project reference and remote migration history before any hosted database change. Migration files in Git are not, by themselves, evidence of remote application.
+The intended LinguaNest Supabase project is `kerjjriefofofqtlkfcx`. Verify the project reference and remote migration history before any hosted database change. Migration files in Git are not, by themselves, evidence of remote application.
 
 The application uses RLS, least-privilege grants, protected answer storage in the private schema, authenticated RPCs for learning writes, and trusted role checks for administrator operations. Browser configuration must contain only the Supabase URL and publishable key. Never expose service-role or secret keys to the browser.
 
 ## Outstanding acceptance before public launch
 
 - Manually verify Phase 6 Insights in English and the additional language.
-- Manually verify Phase 7 vocabulary XP, same-day duplicate prevention, daily challenges, distinct-exercise counting, leaderboard data, and language switching.
+- Complete Phase 7 checks for vocabulary XP, same-day duplicate prevention, daily challenge rewards, distinct-exercise counting, and language switching. Multi-learner leaderboard ranking still needs live verification with more than one genuine learner earning XP in the same week. Do not create synthetic production activity or alter learner records to simulate this.
 - Manually inspect Phase 8 admin overview, learner suspension/restoration controls, user directory, learner progress, course statistics, and the language catalogue using an authorized administrator account. Test suspension only against a disposable learner account; existing JWTs can remain locally valid until token expiry even though Auth blocks new sign-ins and refreshes.
 - Run authenticated end-to-end tests using a dedicated non-production Supabase project and isolated learner/admin fixtures.
 - Complete responsive checks on authenticated learner and administrator screens, not only public pages.
 - Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
-- Verify production Supabase Auth Site URL, redirect allowlist, email templates/delivery, and the server-side minimum password length (the registration and password-reset forms require at least 8 characters). The 2026-12-12 Auth security check found built-in leaked-password protection disabled. Supabase documents this feature as Pro-plan-and-above; the linked organization is on the Free plan. It remains intentionally disabled to honor the no-paid-services constraint. Do not upgrade the plan or add a paid password-checking service.
+- The user reported that the production Supabase Auth Site URL, redirect allowlist, and server-side minimum password length of 8 have been configured. These dashboard settings have not been independently rechecked in this audit. The registration and password-reset forms also require at least 8 characters. Built-in leaked-password protection remains disabled: Supabase documents this feature as Pro-plan-and-above, while the linked organization is on the Free plan. This is intentional under the no-paid-services constraint; do not upgrade or add a paid password-checking service.
 - Complete remaining admin operations only with safe account/course lifecycle semantics and appropriate authorization; do not permanently delete learner records or remove supported language definitions as a shortcut.
 
 ## Deployment status
 
-The frontend is deployed on Vercel at https://linguanest-beige.vercel.app/. The Express API is deployed on Render at https://linguanest-api.onrender.com using the free tier. The frontend production environment points to the API base URL `https://linguanest-api.onrender.com/api`. The live authenticated dashboard/API integration was manually confirmed by the user after deployment. The Render service is configured with the production web origin and the LinguaNest Supabase URL; secret credentials remain server-side. Supabase Auth Site URL and redirect allowlist configuration still need to be verified in the Supabase Dashboard.
+- Frontend production URL: https://linguanest-beige.vercel.app/
+- Latest verified frontend deployment: READY for commit `d0098c182b2a6ce419d73bd0a22f5191233f87d6` (PR #93).
+- Express API: https://linguanest-api.onrender.com (free tier).
+- Frontend production environment points to `https://linguanest-api.onrender.com/api`.
+- Supabase Auth Site URL and redirect allowlist were reported configured by the user; not independently rechecked during this documentation update.
 
 ## Submission links
 
@@ -122,4 +128,4 @@ The frontend is deployed on Vercel at https://linguanest-beige.vercel.app/. The 
 
 ## Scope exclusions
 
-No paid TTS provider, paid speech API, subscription, payment processing, AI tutor, or other paid external service is part of this implementation. No paid hosting plan or paid provider is required for the pending API deployment.
+No paid TTS provider, paid speech API, subscription, payment processing, AI tutor, or other paid external service is part of this implementation. No paid hosting plan or paid provider is required for the deployment.
