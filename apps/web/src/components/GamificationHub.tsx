@@ -35,7 +35,7 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
   const previousSnapshotRef = useRef<{ summary: Summary; challenges: DailyChallenge[] } | null>(null)
   const [rewardSoundsEnabled, setRewardSoundsEnabled] = useState(() => {
     try {
-      const saved = window.localStorage.getItem('linguanest:reward-sounds-v2')
+      const saved = window.localStorage.getItem('linguanest:sound-effects-v1')
       return saved === null ? true : saved === 'true'
     } catch { return true }
   })
