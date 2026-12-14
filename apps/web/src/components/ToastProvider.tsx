@@ -104,23 +104,28 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const playRewardSound = useCallback(() => {
     try {
       if (!soundEnabledRef.current) return
-      const audio = audioContextRef.current
-      if (!audio) return
+
+      // Reward events can arrive after asynchronous work or during a
+      // background refresh. Do not silently skip them when no context exists.
+      const audio = audioContextRef.current ?? new AudioContext()
+      audioContextRef.current = audio
 
       const play = () => {
+        if (!soundEnabledRef.current || audio.state !== 'running') return
         const now = audio.currentTime
         ;[660, 880].forEach((frequency, index) => {
+          const start = now + index * 0.16
           const oscillator = audio.createOscillator()
           const gain = audio.createGain()
           oscillator.type = 'sine'
-          oscillator.frequency.value = frequency
-          gain.gain.setValueAtTime(0.0001, now + index * 0.12)
-          gain.gain.exponentialRampToValueAtTime(0.12, now + index * 0.12 + 0.025)
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.12 + 0.18)
+          oscillator.frequency.setValueAtTime(frequency, start)
+          gain.gain.setValueAtTime(0.0001, start)
+          gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02)
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22)
           oscillator.connect(gain)
           gain.connect(audio.destination)
-          oscillator.start(now + index * 0.12)
-          oscillator.stop(now + index * 0.12 + 0.19)
+          oscillator.start(start)
+          oscillator.stop(start + 0.23)
         })
       }
 
