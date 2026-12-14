@@ -81,7 +81,7 @@ function friendlyLearningError(error: unknown, fallback: string): string {
 }
 
 export function LearningHub({ languageCode, preferredLevel = 'beginner', autoplayPronunciation = false, onCompletedCountChange }: { languageCode: string; preferredLevel?: string; autoplayPronunciation?: boolean; onCompletedCountChange?: (count: number) => void }) {
-  const { showError } = useToast()
+  const { showError, showFeedback } = useToast()
   const [categories, setCategories] = useState<Category[]>([])
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [progress, setProgress] = useState<Record<string, Progress>>({})
@@ -192,7 +192,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       lessonRequestId.current += 1
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [languageCode, onCompletedCountChange])
+  }, [languageCode, onCompletedCountChange, showFeedback])
 
   const visibleLessons = useMemo(() => lessons.filter((lesson) => lesson.level === selectedLevel), [lessons, selectedLevel])
   const activeCategoryCode = selectedLesson?.category_code ?? categories.find(category => {
@@ -320,6 +320,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
       }
       const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
       setFeedback(result)
+      showFeedback(result.is_correct ? 'Correct — nice work. Your answer has been recorded.' : 'Not quite — review the explanation and try again.', result.is_correct)
       setAttemptCount((c) => c + 1)
       const previousOutcome = outcomes[exercise.id]
       const updatedOutcomes = {

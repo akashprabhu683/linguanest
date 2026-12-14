@@ -14,7 +14,7 @@ type VocabularyItem = {
 type VocabularyProgress = { vocabulary_item_id: string; status: 'learning' | 'known'; review_count: number }
 
 export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autoplayPronunciation = false }: { languageCode: string; preferredLevel?: string; autoplayPronunciation?: boolean }) {
-  const { showError } = useToast()
+  const { showError, showFeedback } = useToast()
   const [items, setItems] = useState<VocabularyItem[]>([])
   const [progress, setProgress] = useState<Record<string, VocabularyProgress>>({})
   const [level, setLevel] = useState(preferredLevel)
@@ -100,6 +100,7 @@ export function VocabularyHub({ languageCode, preferredLevel = 'beginner', autop
       if (error) showError('We could not save this review. Please try again.', 'vocabulary-area', 'Vocabulary')
       else {
         setProgress(current => ({ ...current, [item.id]: data as VocabularyProgress }))
+        showFeedback(known ? 'This word is now marked as known.' : 'Your vocabulary review has been saved.', true)
         window.dispatchEvent(new Event('linguanest:activity-updated'))
       }
     } catch {
