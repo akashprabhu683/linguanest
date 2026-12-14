@@ -9,6 +9,48 @@
 - Row Level Security protects learner-owned data. Administrator authorization uses trusted role records and server/database checks.
 - GitHub Actions validates TypeScript, runs offline QA, builds both workspaces, and runs the configured Playwright browser suite.
 
+## System architecture diagram
+
+```mermaid
+flowchart TB
+    subgraph CLIENT["Client layer — Vercel"]
+        BROWSER["Learner / Administrator"]
+        SPA["React 19 + TypeScript + Vite SPA"]
+        BROWSER --> SPA
+    end
+
+    subgraph IDENTITY["Identity — Supabase Auth"]
+        AUTH["Registration, sign-in, sessions, access tokens"]
+    end
+
+    subgraph API["Application API — Render"]
+        EXPRESS["Express 5 API"]
+        VALIDATE["JWT verification + Zod validation"]
+        EXPRESS --> VALIDATE
+    end
+
+    subgraph DATA["Data layer — Supabase PostgreSQL"]
+        PUBLIC["public schema — learning content, enrolments, progress, quizzes, vocabulary, rewards"]
+        PRIVATE["private schema — protected exercise answers and administrative support data"]
+        RLS["Row Level Security + grants"]
+        RPC["Authenticated RPCs — submissions, progress, analytics, gamification, admin operations"]
+        PUBLIC --- RLS
+        PRIVATE --- RPC
+        RLS --- RPC
+    end
+
+    SPA -->|"Auth requests"| AUTH
+    AUTH -->|"User session / JWT"| SPA
+    SPA -->|"Published reads + user-scoped RPCs"| RLS
+    SPA -->|"Bearer JWT — dashboard overview"| EXPRESS
+    VALIDATE -->|"Verified user JWT forwarded; no service-role key"| RPC
+    RPC --> PUBLIC
+    RPC --> PRIVATE
+    RPC -->|"Scoped result"| SPA
+```
+
+**Request boundaries:** The browser authenticates with Supabase Auth. Most learner content and user-scoped database operations use Supabase under RLS and authenticated RPCs. The dashboard overview additionally passes through the Express API, which verifies the bearer token and forwards the same user JWT to the SECURITY INVOKER database function. Protected answer records remain in the private schema and are evaluated by the submission RPC rather than fetched directly by the browser.
+
 ## Application areas
 
 1. Public: landing page, registration, sign-in, password recovery.
