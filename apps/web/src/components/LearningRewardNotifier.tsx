@@ -20,15 +20,16 @@ export function LearningRewardNotifier({ languageCode }: { languageCode: string 
 
   useEffect(() => {
     snapshotRef.current = null
-    if (!supabase || !languageCode) return
+    const client = supabase
+    if (!client || !languageCode) return
 
     let active = true
 
     const readSnapshot = async (): Promise<Snapshot | null> => {
       try {
         // Challenge refresh can award its one-time XP, so read the summary after it.
-        const challengeResult = await supabase.rpc('get_daily_challenges', { p_language_code: languageCode })
-        const summaryResult = await supabase.rpc('get_gamification_summary', { p_language_code: languageCode })
+        const challengeResult = await client.rpc('get_daily_challenges', { p_language_code: languageCode })
+        const summaryResult = await client.rpc('get_gamification_summary', { p_language_code: languageCode })
         if (summaryResult.error || !summaryResult.data) return null
         const challengeData = challengeResult.error
           ? { challenges: [] }
