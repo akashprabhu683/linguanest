@@ -51,6 +51,7 @@ type Props = {
   onChooseLanguage: (code: string) => Promise<void>
   navOpen: boolean
   onNavOpenChange: (open: boolean) => void
+  onNavVisibilityChange: (visible: boolean) => void
   expiryLabel: string
   message: string
 }
@@ -100,6 +101,12 @@ export function LearnerWorkspace(props: Props) {
     return requested && validPages.has(requested) ? requested : 'dashboard'
   })
   const currentPage = pages.find(item => item.id === page)
+
+  useEffect(() => {
+    const visible = page !== 'dashboard'
+    props.onNavVisibilityChange(visible)
+    if (!visible) props.onNavOpenChange(false)
+  }, [page, props.onNavOpenChange, props.onNavVisibilityChange])
 
   useEffect(() => {
     const syncPageFromHistory = () => {
@@ -155,10 +162,10 @@ export function LearnerWorkspace(props: Props) {
         onClick={() => navigate(item.id)}
         aria-current={selected ? 'page' : undefined}
         className={compact
-          ? 'flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-xs font-extrabold transition ' + (selected ? 'border-[#834DFB] bg-[#F5F3FF] text-[#1E1B4B]' : 'border-transparent text-[#4C477A] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]')
+          ? 'flex min-w-0 items-center gap-2 border-b-2 px-2 py-2.5 text-left text-[11px] font-extrabold transition sm:px-3 sm:py-3 sm:text-xs ' + (selected ? 'border-[#834DFB] bg-[#F5F3FF] text-[#1E1B4B]' : 'border-transparent text-[#4C477A] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]')
           : 'group flex min-h-36 flex-col items-start border-2 border-[#1E1B4B] bg-white p-5 text-left transition hover:-translate-y-0.5 hover:bg-[#F5F3FF] hover:shadow-[5px_5px_0_0_#834DFB]'}
       >
-        {compact ? <><Icon size={17} />{item.title}</> : <><span className="grid size-11 place-items-center border-2 border-[#1E1B4B] bg-[#F5F3FF] text-[#834DFB] transition group-hover:bg-[#834DFB] group-hover:text-white"><Icon size={23} /></span><span className="mt-4 font-display text-lg font-semibold text-[#1E1B4B]">{item.title}</span><span className="mt-2 text-sm leading-6 text-[#4C477A]">{item.description}</span><span className="mt-auto inline-flex items-center gap-2 pt-4 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Open page <ArrowRight size={15} /></span></>}
+        {compact ? <><Icon className="shrink-0" size={17} /><span className="truncate">{item.title}</span></> : <><span className="grid size-11 place-items-center border-2 border-[#1E1B4B] bg-[#F5F3FF] text-[#834DFB] transition group-hover:bg-[#834DFB] group-hover:text-white"><Icon size={23} /></span><span className="mt-4 font-display text-lg font-semibold text-[#1E1B4B]">{item.title}</span><span className="mt-2 text-sm leading-6 text-[#4C477A]">{item.description}</span><span className="mt-auto inline-flex items-center gap-2 pt-4 text-xs font-extrabold uppercase tracking-wider text-[#834DFB]">Open page <ArrowRight size={15} /></span></>}
       </button>
     )
   }
@@ -166,16 +173,11 @@ export function LearnerWorkspace(props: Props) {
   return (
     <div className="min-w-0">
       <LearningRewardNotifier languageCode={props.currentCourseCode} />
-      <nav aria-label="Learner pages" className="sticky top-0 z-20 hidden border-b-2 border-[#1E1B4B] bg-white lg:block">
-        <div className="flex flex-wrap items-center gap-x-1 px-2">
-          <button type="button" onClick={() => navigate('dashboard')} aria-current={page === 'dashboard' ? 'page' : undefined} className={'flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-xs font-extrabold transition ' + (page === 'dashboard' ? 'border-[#834DFB] bg-[#F5F3FF] text-[#1E1B4B]' : 'border-transparent text-[#4C477A] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]')}><GraduationCap size={17} />Dashboard</button>
-          {pages.map(item => pageButton(item, true))}
-        </div>
-      </nav>
-      {props.navOpen && (
-        <nav aria-label="Mobile learner pages" className="border-b-2 border-[#1E1B4B] bg-white p-3 lg:hidden">
-          <button type="button" onClick={() => navigate('dashboard')} className="mb-2 w-full border border-[#D4CCF7] px-3 py-3 text-left text-sm font-extrabold text-[#1E1B4B]">Dashboard</button>
-          <div className="grid grid-cols-2 gap-2">{pages.map(item => pageButton(item))}</div>
+      {props.navOpen && page !== 'dashboard' && (
+        <nav aria-label="Learner pages" className="mb-4 border-2 border-[#1E1B4B] bg-white p-2 shadow-[4px_4px_0_0_#834DFB] sm:p-3">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+            {pages.map(item => pageButton(item, true))}
+          </div>
         </nav>
       )}
 
