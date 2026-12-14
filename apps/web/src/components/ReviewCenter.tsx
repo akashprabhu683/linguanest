@@ -41,9 +41,11 @@ function isMatchingGroup(item: string | ReviewMatchingGroup): item is ReviewMatc
 export function ReviewCenter({
   languageCode,
   autoplayPronunciation = false,
+  initialExerciseId = null,
 }: {
   languageCode: string
   autoplayPronunciation?: boolean
+  initialExerciseId?: string | null
 }) {
   const { showError } = useToast()
   const [loading, setLoading] = useState(Boolean(languageCode))
@@ -68,6 +70,7 @@ export function ReviewCenter({
   const [busy, setBusy] = useState(false)
   const [updatingVocabId, setUpdatingVocabId] = useState<string | null>(null)
   const loadRequestId = useRef(0)
+  const autoOpenedExerciseId = useRef<string | null>(null)
 
   const loadReviewData = useCallback(async () => {
     const requestId = ++loadRequestId.current
@@ -239,6 +242,14 @@ export function ReviewCenter({
     setFeedback(null)
     setShowHint(false)
   }, [languageCode])
+
+  useEffect(() => {
+    if (!initialExerciseId || loading || practiceActive || autoOpenedExerciseId.current === initialExerciseId) return
+    const candidate = candidates.find((item) => item.exerciseId === initialExerciseId)
+    if (!candidate) return
+    autoOpenedExerciseId.current = initialExerciseId
+    startReviewSession([candidate])
+  }, [initialExerciseId, loading, practiceActive, candidates])
 
   const { needsAttention: openCandidates, recovered: recoveredCandidates } = useMemo(
     () => partitionReviewCandidates(candidates),
