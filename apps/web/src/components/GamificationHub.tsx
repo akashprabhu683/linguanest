@@ -41,6 +41,22 @@ export function GamificationHub({ languageCode }: { languageCode: string }) {
   })
 
   useEffect(() => {
+    const syncSound = (event: Event) => {
+      const custom = event as CustomEvent<boolean>
+      if (typeof custom.detail === 'boolean') setRewardSoundsEnabled(custom.detail)
+      else {
+        try { setRewardSoundsEnabled(window.localStorage.getItem('linguanest:sound-effects-v1') !== 'false') } catch { setRewardSoundsEnabled(true) }
+      }
+    }
+    window.addEventListener('linguanest:sound-setting', syncSound)
+    window.addEventListener('storage', syncSound)
+    return () => {
+      window.removeEventListener('linguanest:sound-setting', syncSound)
+      window.removeEventListener('storage', syncSound)
+    }
+  }, [])
+
+  useEffect(() => {
     try { window.localStorage.setItem('linguanest:sound-effects-v1', String(rewardSoundsEnabled)) } catch {
       // Sound preference remains available for this session if storage is unavailable.
     }
