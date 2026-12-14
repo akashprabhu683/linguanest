@@ -69,6 +69,7 @@ export type LearningHistoryItem = {
   subtitle: string
   timestamp: string
   isCorrect?: boolean
+  exerciseId?: string
   href: string
 }
 
@@ -306,6 +307,7 @@ export function buildLearningHistory(
       subtitle: `${ex.exercise_type.replace('_', ' ')} · ${lesson?.title ?? 'Lesson'}`,
       timestamp: a.created_at,
       isCorrect: a.is_correct,
+      exerciseId: a.exercise_id,
       href: a.is_correct ? '#learning-paths' : '#review-center',
     })
   }
