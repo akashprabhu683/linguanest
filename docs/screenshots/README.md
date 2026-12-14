@@ -1,59 +1,30 @@
-# LinguaNest — Required Application Screenshots
+# LinguaNest application screenshots
 
-The HR submission brief explicitly asks for **screenshots of the completed application**. Capture genuine screenshots from the deployed application; do not use mockups, generated UI, design references, or screenshots of source code as substitutes.
+The HR brief requires screenshots of the completed application. It does not prescribe a fixed count or specific screens. Capture the following small set of genuine production screenshots to show the application and its main user areas.
 
-## Capture location
+## Save location
 
-Save the final image files in this folder and commit them with the documentation package:
+Save PNG or JPG images in this folder: `docs/screenshots/`.
 
-`docs/screenshots/`
+## Required screenshot set
 
-Use PNG format where possible. Keep the browser URL bar visible only when it helps establish that the screenshot is from the deployed application. Do not include passwords, access tokens, personal email addresses, or real learner information.
-
-## Recommended screenshot set
-
-The HR brief asks for screenshots but does not prescribe a fixed count. The following set provides clear coverage without requiring a screenshot of every page.
-
-| Suggested filename | Screen to capture | What it should demonstrate |
+| Filename | Screen | What it demonstrates |
 | --- | --- | --- |
-| `01-landing-page.png` | Public landing page | Product identity, purpose, and entry points |
-| `02-sign-in.png` | Sign-in page | Authentication interface |
-| `03-language-onboarding.png` | Language selection/onboarding | English default and one additional-language choice |
-| `04-learner-dashboard.png` | Learner dashboard | Course overview and learning activity |
-| `05-learning-categories.png` | Learning hub/category view | The six learning categories |
-| `06-lesson-exercise.png` | Active lesson | An actual interactive exercise and feedback |
-| `07-vocabulary-review.png` | Vocabulary hub/review | Vocabulary practice and review tracking |
-| `08-quiz-results.png` | Completed quiz/results | Assessment result and saved score/history |
-| `09-progress-insights.png` | Progress analytics | Language-specific progress and activity charts |
-| `10-gamification.png` | Gamification/leaderboard | XP, goals, achievements, and weekly leaderboard |
-| `11-admin-overview.png` | Admin dashboard | Administrative overview and statistics |
-| `12-admin-content-management.png` | Lesson/content editor | Administrative lesson and exercise management |
-| `13-mobile-dashboard.png` | Mobile learner dashboard | A genuine narrow-screen responsive layout |
+| `01-landing-page.png` | Public landing page | Application identity and entry point |
+| `02-learner-dashboard.png` | Learner dashboard | Signed-in learner experience and course overview |
+| `03-learning-exercise.png` | Active lesson exercise | Learning content, interaction, and answer feedback |
+| `04-progress-dashboard.png` | Learner progress area | Saved progress and learning activity |
+| `05-admin-dashboard.png` | Administrator dashboard | Administrator area and content/learner management entry points |
 
-## Capture guidance
+## Capture instructions
 
-1. Use the production URL: https://linguanest-beige.vercel.app/.
-2. Use an authorized learner account for learner-only pages and an authorized administrator account for admin-only pages.
-3. Use sample/demo content only. Avoid exposing personal learner records.
-4. Keep each screenshot focused on one feature. Close unrelated dialogs and browser developer tools.
-5. Use a consistent desktop viewport for desktop captures. Capture the mobile screenshot at a narrow mobile viewport.
-6. Use descriptive filenames from the table above.
-7. Review each image before committing it. Confirm that text is readable and no private information is visible.
+1. Use the production application: https://linguanest-beige.vercel.app/.
+2. Use authorized demo learner and administrator accounts.
+3. Use sample/demo content only. Do not expose real learner records, personal email addresses, passwords, access tokens, or other private information.
+4. Capture the actual deployed application. Do not use mockups, generated screens, design references, or source-code screenshots.
+5. Keep each image focused on the relevant application screen and ensure the text is readable.
+6. Review the images before adding them to this folder.
 
-## Completion checklist
+## Status
 
-- [ ] Landing page
-- [ ] Sign-in
-- [ ] Language onboarding
-- [ ] Learner dashboard
-- [ ] Six learning categories
-- [ ] Active lesson exercise
-- [ ] Vocabulary review
-- [ ] Quiz result
-- [ ] Progress insights
-- [ ] Gamification/leaderboard
-- [ ] Admin overview
-- [ ] Admin content management
-- [ ] Mobile dashboard
-
-**Status:** This guide defines the capture set. The actual production screenshots have not yet been added. Do not mark this deliverable complete until the image files are present in this directory.
+The screenshot filenames above are the complete minimal capture set for this submission. The actual image files have not yet been added. Mark the screenshot deliverable complete only after the genuine images are present in this folder.

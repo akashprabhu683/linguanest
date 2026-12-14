@@ -1,58 +1,55 @@
-# LinguaNest data model
+# LinguaNest logical data model
 
-This document describes the implemented data model at a logical level. The authoritative physical definitions are the SQL files in supabase/migrations/; names and columns should be checked there before writing queries or migrations.
+This document summarizes the main application entities and their relationships. The authoritative physical definitions are the SQL files in [`supabase/migrations/`](../supabase/migrations/). Refer to those files for exact column types, constraints, indexes, and policies.
 
 ## Identity and language selection
 
-- auth.users: Supabase Auth identity records.
-- public.profiles: learner profile information associated with an Auth user.
-- public.user_roles: trusted role assignments.
-- public.languages: selectable additional-language catalogue.
-- public.user_languages: additional-language enrolment history, with at most one active additional language per learner.
+- `auth.users`: Supabase Auth identity records.
+- `public.profiles`: learner profile information associated with an Auth user.
+- `public.user_roles`: trusted learner and administrator role assignments.
+- `public.languages`: supported additional-language catalogue.
+- `public.user_languages`: additional-language enrolment history associated with a learner and language.
 
-English is the default course and is not an additional-language enrolment. Changing the active additional language deactivates the previous enrolment rather than deleting its history.
+English is the default course and is not stored as an additional-language enrolment. A learner can have at most one active additional-language enrolment. Switching languages preserves earlier enrolment history.
 
-## Learning content and activity
+## Learning content
 
-- public.learning_categories: the six learning categories.
-- public.lessons: language-specific published and draft lessons, with category and curriculum relationships.
-- public.lesson_exercises: ordered lesson exercises and learner-visible prompts/options/hints.
-- private.lesson_exercise_answers: protected expected answers and explanations.
-- public.lesson_progress: per-user, per-language lesson completion/progress.
-- public.lesson_attempts: validated learner exercise submissions and results.
-- public.vocabulary_items: language-specific vocabulary content.
-- public.vocabulary_progress: per-user vocabulary review status and counters.
+- `public.learning_categories`: the six learning categories.
+- `public.lessons`: language-specific lessons associated with learning categories and curriculum records.
+- `public.lesson_exercises`: ordered learner-facing exercise prompts, options, and hints.
+- `private.lesson_exercise_answers`: protected expected answers and explanations.
+- Curriculum tables describe language stages, modules, and lesson-to-module mapping.
 
-Exercise formats include multiple choice, fill in the blank, listening, matching, and sentence order. Do not expose protected answer records through learner-facing queries.
+## Learning activity and vocabulary
 
-## Analytics and gamification
+- `public.lesson_progress`: per-learner and per-language lesson progress.
+- `public.lesson_attempts`: validated exercise submissions and results.
+- `public.quiz_sessions`: persistent quiz attempts and scores.
+- `public.vocabulary_items`: language-specific vocabulary content.
+- `public.vocabulary_progress`: per-learner vocabulary review state and counters.
 
-- public.gamification_xp_events: append-only XP reward events.
-- public.gamification_settings: per-user/per-language daily XP goals.
-- public.daily_challenge_progress: daily challenge progress and completion.
-- Dashboard, analytics, challenge, and leaderboard results are produced by scoped database functions/RPCs.
+## Progress and gamification
 
-XP, streaks, goals, achievements, challenge state, analytics, and progress are scoped to the learner and language. The weekly leaderboard exposes limited weekly XP and anonymized learner labels rather than private profile details.
+- `public.gamification_xp_events`: persisted XP reward events.
+- `public.gamification_settings`: per-user, per-language daily XP goals.
+- `public.daily_challenge_progress`: daily challenge progress and completion.
+- Database functions/RPCs provide dashboard, analytics, challenge, and leaderboard results.
+
+Progress, attempts, vocabulary review, analytics, and rewards are scoped to the learner and language.
 
 ## Administration
 
-Administrator interfaces manage learner accounts/roles and learning content through role-checked database operations. Admin overview, user directory, learner progress, and course statistics are read through administrator-authorized functions. Public administrator registration is disabled; administrator access is provisioned privately.
+Administrator features use trusted role records and role-checked database operations. Administrative data includes lesson/content management and learner issue reports. Public administrator registration is disabled; administrator access is provisioned privately.
 
-## Required invariants
+## Important data rules
 
-1. English is available as the default course for every learner.
+1. English is the default course for every learner.
 2. A learner has at most one active additional-language enrolment.
-3. Language switching preserves prior enrolments and learning history.
-4. Progress, attempts, vocabulary review, analytics, and rewards remain isolated by user and language.
-5. Correct answers and explanations are not exposed in public exercise rows.
-6. Every exposed table has appropriate RLS and least-privilege grants.
-7. Administrator privileges derive from trusted role records, not user-editable metadata.
+3. Language switching preserves earlier enrolments and learning history.
+4. Learning activity and rewards remain isolated by learner and language.
+5. Correct answers and explanations are not exposed in learner-facing exercise rows.
+6. Exposed tables use appropriate RLS and least-privilege grants.
+7. Administrator permissions derive from trusted role records.
 8. Browser clients cannot directly award XP or write protected completion/attempt records.
 
-## Schema change workflow
-
-Use a new reviewed SQL migration for schema/security/data changes. Verify the exact LinguaNest Supabase project before applying it, inspect existing schema/migration history to avoid duplicates, and validate the post-migration grants, RLS, RPC execution privileges, and expected data. See database-foundation.md.
-
-## Visual schema reference
-
-See the [Entity Relationship Diagram](er-diagram.md) for the current table relationships and primary/foreign keys inspected from the hosted Supabase schema. The SQL migrations remain the authoritative source for exact physical definitions.
+For configuration and migration instructions, see [database-foundation.md](database-foundation.md) and [setup.md](setup.md).
