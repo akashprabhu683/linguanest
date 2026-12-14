@@ -11,6 +11,7 @@ const adaptiveReviewUrl = pathToFileURL(
 ).href
 
 const {
+  partitionReviewCandidates,
   rankReviewCandidates,
   summarizeReviewSession,
   partitionVocabularyProgress,
@@ -80,6 +81,12 @@ assert.equal(ranked[2].latestIsCorrect, true)
 const rankedWithSession = rankReviewCandidates(attempts, metadata, new Set(['ex-2']))
 assert.equal(rankedWithSession[rankedWithSession.length - 1].exerciseId, 'ex-2', 'Reviewed-in-session item should move after unreviewed items')
 
+// 3b. Corrected items leave the active queue but remain in recovered history.
+const { needsAttention, recovered } = partitionReviewCandidates(ranked)
+assert.deepEqual(needsAttention.map((item) => item.exerciseId), ['ex-2', 'ex-3'])
+assert.deepEqual(recovered.map((item) => item.exerciseId), ['ex-1'])
+assert.equal(recovered[0].latestIsCorrect, true)
+
 // 4. Review-session completion calculations & no accidental lesson completion
 const emptySummary = summarizeReviewSession({}, 3)
 assert.equal(emptySummary.reviewedCount, 0)
@@ -128,4 +135,12 @@ assert.equal(
   'ReviewCenter must not select private answer keys from lesson_exercises',
 )
 
+const insightsSource = fs.readFileSync(path.join(repoRoot, 'apps/web/src/components/LearningInsights.tsx'), 'utf8')
+assert.ok(insightsSource.includes("onNavigate(item.isCorrect === false ? 'review' : 'learning-paths'"), 'History actions must use workspace navigation')
+assert.ok(insightsSource.includes('item.exerciseId'), 'History actions must pass the exercise identity')
+const workspaceSource = fs.readFileSync(path.join(repoRoot, 'apps/web/src/components/LearnerWorkspace.tsx'), 'utf8')
+assert.ok(workspaceSource.includes('linguanest:sound-effects-v1'), 'Workspace must persist sound effects preference')
+assert.ok(workspaceSource.includes('Sound on') && workspaceSource.includes('Sound off'), 'Workspace must expose sound toggle')
+const toastSource = fs.readFileSync(path.join(repoRoot, 'apps/web/src/components/ToastProvider.tsx'), 'utf8')
+assert.ok(toastSource.includes("getItem(SOUND_EFFECTS_KEY) !== 'false'"), 'Sound effects must default to enabled')
 console.log('PASS: adaptive review prioritization, session summary, vocabulary partitioning, and safety checks')
