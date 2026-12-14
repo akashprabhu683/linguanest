@@ -509,7 +509,7 @@ export function LearningInsights({
                       )}
                       <button
                         type="button"
-                        onClick={() => onNavigate(item.isCorrect === false ? 'review' : 'learning-paths', item.isCorrect === false ? item.id.replace(/^attempt-/, '').replace(/-\\d+$/, '') : undefined)}
+                        onClick={() => onNavigate(item.isCorrect === false ? 'review' : 'learning-paths', item.isCorrect === false ? item.exerciseId : undefined)}
                         className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB] hover:underline"
                       >
                         Open →
