@@ -199,7 +199,7 @@ erDiagram
 
     AUTH_USERS ||--o| PROFILES : has
     AUTH_USERS ||--o{ USER_ROLES : receives
-    AUTH_USERS ||--o{ USER_ROLES : assigns
+    AUTH_USERS o|--o{ USER_ROLES : assigns
     AUTH_USERS ||--o{ USER_LANGUAGES : enrolls
     LANGUAGES ||--o{ USER_LANGUAGES : selected_in
 
@@ -210,7 +210,7 @@ erDiagram
 
     AUTH_USERS ||--o{ LESSON_PROGRESS : records
     LESSONS ||--o{ LESSON_PROGRESS : tracks
-    QUIZ_SESSIONS ||--o{ LESSON_PROGRESS : active_session_for
+    QUIZ_SESSIONS o|--o{ LESSON_PROGRESS : active_session_for
     AUTH_USERS ||--o{ QUIZ_SESSIONS : starts
     LESSONS ||--o{ QUIZ_SESSIONS : assessed_in
     LANGUAGES ||--o{ QUIZ_SESSIONS : scoped_to
