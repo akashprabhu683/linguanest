@@ -121,6 +121,22 @@ export function LearnerWorkspace(props: Props) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  useEffect(() => {
+    const syncSound = (event: Event) => {
+      const custom = event as CustomEvent<boolean>
+      if (typeof custom.detail === 'boolean') setSoundEnabled(custom.detail)
+      else {
+        try { setSoundEnabled(window.localStorage.getItem('linguanest:sound-effects-v1') !== 'false') } catch { setSoundEnabled(true) }
+      }
+    }
+    window.addEventListener('linguanest:sound-setting', syncSound)
+    window.addEventListener('storage', syncSound)
+    return () => {
+      window.removeEventListener('linguanest:sound-setting', syncSound)
+      window.removeEventListener('storage', syncSound)
+    }
+  }, [])
+
   function toggleSoundEffects() {
     const next = !soundEnabled
     setSoundEnabled(next)
