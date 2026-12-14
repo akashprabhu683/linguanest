@@ -1,131 +1,212 @@
-# LinguaNest — final submission and verification record
+# LinguaNest — Project Documentation and Submission Record
 
-## Project
+**Last updated:** 14 December 2026  
+**Source baseline:** `main` commit `66589769a0d65ec6a8d7338f0dbc5ecb06491661`
 
-- Repository: https://github.com/akashprabhu683/linguanest
-- Application: LinguaNest multilingual learning website
-- Frontend: React 19, TypeScript, Vite 7
-- Backend: Node.js 22, Express 5
-- Database/authentication: Supabase PostgreSQL and Supabase Auth
-- Hosted database project reference: kerjjriefofofqtlkfcx (Mumbai, ap-south-1)
+## 1. Project information
 
-## Delivery scope
+- **Project:** LinguaNest — Multilingual Language Learning Website
+- **Tagline:** Learn. Practice. Communicate.
+- **Repository:** https://github.com/akashprabhu683/linguanest
+- **Production frontend:** https://linguanest-beige.vercel.app/
+- **Production API:** https://linguanest-api.onrender.com
+- **API health endpoint:** https://linguanest-api.onrender.com/api/health
+- **Frontend:** React 19, TypeScript, Vite 7, Tailwind CSS 4
+- **Backend:** Node.js 22, Express 5, TypeScript
+- **Database and authentication:** Supabase PostgreSQL and Supabase Auth
+- **Deployment:** Vercel (frontend), Render (API), Supabase (database/authentication)
 
-The implementation follows the agreed ten phases:
+LinguaNest is a multilingual web application for structured language learning. Learners study through lessons, interactive exercises, vocabulary review, quizzes, progress tracking, and gamification. Administrators manage learning content and review learner activity.
 
-1. Authentication and additional-language selection.
-2. Learner dashboard.
-3. Structured learning lessons.
-4. Vocabulary practice and pronunciation support.
-5. Quizzes and assessments.
-6. Learning progress tracking.
-7. Gamification.
-8. Administrator dashboard and content management.
-9. Testing and responsiveness.
-10. Documentation and final submission.
+## 2. HR expected deliverables
 
-English is the default course. Each learner can choose one additional language from French, German, Spanish, Japanese, Korean, Tamil, Hindi, Simplified Chinese, and Modern Standard Arabic. Progress and rewards remain scoped by learner and language.
+The HR project brief's **Expected Deliverables** section specifies the following items:
 
-## Implemented capabilities
+| No. | Expected deliverable | Project evidence | Status |
+| ---: | --- | --- | --- |
+| 1 | Complete working web application | Deployed application at https://linguanest-beige.vercel.app/ | Deployed; automated checks passed; not every authenticated workflow was re-tested in the final documentation pass |
+| 2 | Frontend source code | `apps/web/` in the GitHub repository | Included |
+| 3 | Backend source code | `apps/api/` in the GitHub repository | Included |
+| 4 | Database schema and configuration documentation | `supabase/migrations/`, `docs/database-foundation.md`, `docs/data-model.md`, `docs/er-diagram.md`, and `docs/setup.md` | Included |
+| 5 | GitHub repository link | https://github.com/akashprabhu683/linguanest | Available |
+| 6 | Live deployment URL | https://linguanest-beige.vercel.app/ | Available |
+| 7 | Project documentation | `README.md` and the `docs/` directory | Included |
+| 8 | Screenshots of the completed application | `docs/screenshots/` | Capture guide added; actual screenshots still need to be placed in the folder |
 
-### Learners
+The HR brief does not separately name a README, ER diagram, system architecture diagram, SRS, or demo video as individual mandatory deliverables. The README and diagrams are included as supporting project documentation. The screenshot deliverable is explicitly required.
 
-- Registration, email confirmation flow, sign-in, password recovery and reset, session restoration, and profile/preferences.
-- English default course plus one active additional language, with retained history when the additional language changes.
-- Six learning categories and structured lesson content.
-- Multiple choice, fill-in-the-blank, listening, matching, and sentence-order exercises.
-- Protected answer evaluation, hints, feedback, retries, and persistent completion.
-- Persistent server-scored quiz sessions: answer attempts are linked to a session, first-attempt accuracy is calculated in PostgreSQL, eventual question completion is tracked separately, and learners can review their latest eight results per language.
-- Vocabulary search/filtering, flashcards, review tracking, and browser-based pronunciation.
-- Per-language progress analytics, category accuracy, daily/weekly activity, and activity calendar.
-- Daily goals, XP, levels, streaks, achievements, daily challenges, and weekly language-specific leaderboard.
-- Learner issue reporting and feedback status.
+## 3. Application scope and implemented features
 
-### Administrators
+### 3.1 Learner functionality
 
-- Admin overview and learning-content statistics.
-- Searchable user directory with learner account suspension/restoration through a JWT-verified Supabase Edge Function. The function verifies trusted administrator roles server-side; administrator accounts cannot be suspended through the UI. Permanent account deletion is intentionally not exposed so learning history is preserved.
-- Learner progress and course statistics.
-- Lesson creation/editing, exercise authoring, publish/unpublish controls, and guarded deletion of lessons with no learner progress, attempts, or curriculum links.
-- Vocabulary create/edit/delete management.
-- Course view is currently statistics-oriented, with partial language catalogue management: administrators can edit display/native names and availability for the ten supported language codes. Adding arbitrary language codes and deleting supported language definitions are not implemented.
-- Permanent user account deletion is not implemented. Learner suspension/restoration is implemented; administrator accounts are protected.
-- Curriculum quality/coverage tools and learner issue responses.
-- Privileged operations use trusted administrator-role checks.
+- Email/password registration, sign-in, sign-out, session restoration, and password recovery/reset.
+- English as the default course, with one active additional language selected by the learner.
+- Nine additional-language choices: French, German, Spanish, Japanese, Korean, Tamil, Hindi, Simplified Chinese, and Modern Standard Arabic.
+- Six learning categories: vocabulary, grammar, sentence formation, pronunciation, reading comprehension, and everyday conversations.
+- Structured lessons with hints, answer feedback, retries, and persistent progress.
+- Five exercise formats: multiple choice, fill in the blank, listening, matching, and sentence order.
+- Vocabulary search, filters, flashcards, pronunciation playback, and review tracking.
+- Persistent quiz sessions, saved results, answer history, and scoring.
+- Language-specific progress insights, category accuracy, daily/weekly activity, and activity calendar.
+- Daily goals, XP, levels, streaks, achievements, challenges, and a weekly language-specific leaderboard.
+- Learner lesson-issue reporting and feedback status.
 
-## Phase completion and verification
+English is the permanent default course. Additional-language enrolment and learning history are stored separately. Switching the active additional language does not combine or erase previous language progress.
 
-| Phase | Delivery status | Verification notes |
-| --- | --- | --- |
-| 1. Authentication and language selection | Implemented | User manually tested registration/email, login, forgot password/reset, language selection, and progress retention after switching. |
-| 2. Learner dashboard | Implemented | Dashboard RPC migration applied to the correct Supabase project; RPC privileges checked; user manually confirmed the dashboard works. |
-| 3. Structured lessons | Implemented | English curriculum mapping and multilingual lesson structures delivered. The hosted `complete_english_curriculum_mapping` migration was applied and verified on 2026-12-12; all 29 published English lessons in the six mapped categories are assigned to curriculum modules. Eighteen advanced lessons now pair their existing target-language examples with English translations, and speech plays only the target phrase. Full linguistic review is not implied. |
-| 4. Vocabulary and pronunciation | Implemented | English default-course access fixed; browser voice setup guidance and retry flow included. |
-| 5. Quizzes and assessments | Implemented | Five exercise formats supported. English MCQ, fill-in-the-blank, and listening practice appear in all 29 published lessons; matching and sentence-order practice each appear in four lessons. Protected answer rows remain in the private schema. Quiz sessions persist server-calculated first-attempt scores, eventual completion counts, and per-session attempts, with learner-visible recent history. |
-| 6. Progress tracking | Implemented | Insights are language-scoped and regression-tested. Manual English/additional-language Insights verification remains outstanding. |
-| 7. Gamification | Implemented | XP, challenges, achievements, streaks, and the weekly language-specific leaderboard are implemented. The user confirmed reward and achievement notification sounds work from learning pages after PR #93. A read-only production audit for the week beginning 2026-12-14 IST found five learner accounts, with one learner earning weekly XP (49 XP events across the project); the leaderboard's multi-learner ranking therefore remains unverified in live use. Full manual verification of vocabulary XP idempotency, daily challenge counting, and language switching remains outstanding. |
-| 8. Admin dashboard | Partially implemented | Overview, learner account directory with guarded suspend/restore, learner progress, course statistics, lesson create/edit/publish, guarded deletion of unused/unlinked lessons, vocabulary CRUD, exercise authoring, issue responses, and guarded language display-name/availability management exist. Manual acceptance of the admin controls using an authorized administrator account remains outstanding. Permanent account deletion and full language-code CRUD are intentionally not implemented. |
-| 9. Testing and responsiveness | Implemented | PR #73 merged after CI passed. Playwright checks cover public entry points at desktop, mobile, and tablet viewports. This is not a complete authenticated-screen responsive audit. |
-| 10. Documentation | Completed | Documentation package merged in PR #74 after all required CI checks passed; this record is maintained as later verification is completed. |
+### 3.2 Administrator functionality
 
-## Backend API integration
+- Administrator overview and content/learner activity statistics.
+- Searchable learner directory and learner progress views.
+- Learner account suspension and restoration through privileged server-side operations.
+- Lesson creation, editing, preview, draft/publish controls, and guarded deletion of lessons without learner history or curriculum links.
+- Exercise authoring and protected answer-key management.
+- Vocabulary create, edit, publish/unpublish, and guarded deletion.
+- Curriculum quality/coverage information and issue-report responses.
+- Language catalogue management for the ten supported language codes, including display/native names and enrolment availability.
 
-The Express API provides the authenticated learner dashboard overview through `GET /api/dashboard/overview?language_code=<code>`. Express verifies the Supabase access token, validates the language code, then forwards the same user JWT to the existing SECURITY INVOKER dashboard RPC. This preserves the existing database RLS and language-access checks. No service-role key is used.
+**Documented scope boundaries:** Permanent user-account deletion is intentionally unavailable to preserve learner history. Adding arbitrary language codes and deleting supported language definitions are not implemented; the catalogue controls manage the existing supported languages. The course administration view is currently statistics-oriented.
 
-The frontend dashboard calls the Express endpoint in production. The API is deployed as the free-tier Render service at https://linguanest-api.onrender.com, and the Vercel production frontend is configured with `VITE_API_BASE_URL=https://linguanest-api.onrender.com/api`. The user manually confirmed that the live dashboard loads correctly and that the browser Network panel and console show no API errors. The endpoint forwards the authenticated learner JWT to the existing SECURITY INVOKER dashboard RPC; it does not use a service-role key.
+## 4. Technology and architecture
 
-## Automated validation
+### Frontend
 
-The repository root provides:
+- React 19
+- TypeScript
+- Vite 7
+- Tailwind CSS 4
+- React Router
+- Phosphor Icons
+- Browser Web Speech API for pronunciation playback
 
-    npm run typecheck
-    npm run qa:offline
-    npm run build
-    npm run test:e2e
+### Backend
 
-The API workspace also provides:
+- Node.js 22
+- Express 5
+- TypeScript
+- Zod request validation
+- Helmet and CORS
+- Supabase Auth token verification
 
-    npm run test --workspace @linguanest/api
+### Database and authentication
 
-GitHub Actions runs TypeScript checks, offline QA, production builds, and Playwright browser tests for pushes to main and pull requests targeting main. API language-query tests use Node's built-in test runner through the existing `tsx` dependency.
+- Supabase PostgreSQL
+- Supabase Auth
+- Row Level Security (RLS)
+- SQL migrations and authenticated database functions/RPCs
 
-The public browser tests cover landing, sign-in, administrator sign-in, and responsive public-entry behavior. The authenticated learner journey is present but skips unless a dedicated non-production Supabase project, test learner credentials, and explicit mutation opt-in are configured. Never enable mutation tests against the production project.
+### Hosting
 
-PR #93 (global learning reward notifications) passed both required CI jobs: typecheck/build/API/offline QA and browser acceptance. It was merged as `d0098c182b2a6ce419d73bd0a22f5191233f87d6`; the Vercel production deployment for that commit reached READY on 2026-12-14. The user then manually confirmed reward and achievement sounds work from learning pages.
+- Vercel for the frontend
+- Render free-tier service for the Express API
+- Supabase for database and authentication
 
-## Database and security
+See [architecture.md](architecture.md) for application boundaries and data flow.
 
-The intended LinguaNest Supabase project is `kerjjriefofofqtlkfcx`. Verify the project reference and remote migration history before any hosted database change. Migration files in Git are not, by themselves, evidence of remote application.
+## 5. Database schema and configuration documentation
 
-The application uses RLS, least-privilege grants, protected answer storage in the private schema, authenticated RPCs for learning writes, and trusted role checks for administrator operations. Browser configuration must contain only the Supabase URL and publishable key. Never expose service-role or secret keys to the browser.
+The database documentation package is:
 
-## Outstanding acceptance before public launch
+- [Database foundation and migration workflow](database-foundation.md)
+- [Logical data model](data-model.md)
+- [Entity Relationship Diagram](er-diagram.md)
+- [Local setup and environment configuration](setup.md)
+- [Versioned SQL migrations](../supabase/migrations/)
 
-- Manually verify Phase 6 Insights in English and the additional language.
-- Complete Phase 7 checks for vocabulary XP, same-day duplicate prevention, daily challenge rewards, distinct-exercise counting, and language switching. Multi-learner leaderboard ranking still needs live verification with more than one genuine learner earning XP in the same week. Do not create synthetic production activity or alter learner records to simulate this.
-- Manually inspect Phase 8 admin overview, learner suspension/restoration controls, user directory, learner progress, course statistics, and the language catalogue using an authorized administrator account. Test suspension only against a disposable learner account; existing JWTs can remain locally valid until token expiry even though Auth blocks new sign-ins and refreshes.
-- Run authenticated end-to-end tests using a dedicated non-production Supabase project and isolated learner/admin fixtures.
-- Complete responsive checks on authenticated learner and administrator screens, not only public pages.
-- Review all languages with qualified speakers for translation, grammar, examples, pronunciation guidance, and answer correctness. Check Arabic right-to-left rendering in particular.
-- The user reported that the production Supabase Auth Site URL, redirect allowlist, and server-side minimum password length of 8 have been configured. These dashboard settings have not been independently rechecked in this audit. The registration and password-reset forms also require at least 8 characters. Built-in leaked-password protection remains disabled: Supabase documents this feature as Pro-plan-and-above, while the linked organization is on the Free plan. This is intentional under the no-paid-services constraint; do not upgrade or add a paid password-checking service.
-- Complete remaining admin operations only with safe account/course lifecycle semantics and appropriate authorization; do not permanently delete learner records or remove supported language definitions as a shortcut.
+The live schema contains identity/profile and role records, language enrolments, categories, lessons, exercises, protected exercise answers, lesson progress and attempts, quiz sessions, vocabulary and review progress, gamification records, curriculum structures, learner stage progress, and lesson issue reports.
 
-## Deployment status
+Supabase Auth's `auth.users` table is managed by Supabase and referenced by the application tables. Expected answers and explanations are stored separately in the `private` schema rather than being returned as learner-facing exercise content.
 
-- Frontend production URL: https://linguanest-beige.vercel.app/
-- Latest verified frontend deployment: READY for commit `d0098c182b2a6ce419d73bd0a22f5191233f87d6` (PR #93).
-- Express API: https://linguanest-api.onrender.com (free tier).
-- Frontend production environment points to `https://linguanest-api.onrender.com/api`.
-- Supabase Auth Site URL and redirect allowlist were reported configured by the user; not independently rechecked during this documentation update.
+### Configuration variables
 
-## Submission links
+The local setup guide documents the configuration variables used by the web and API workspaces. In summary:
 
-- Source repository: https://github.com/akashprabhu683/linguanest
-- Database migrations: https://github.com/akashprabhu683/linguanest/tree/main/supabase/migrations
-- Browser tests: https://github.com/akashprabhu683/linguanest/tree/main/tests/browser
-- CI workflow: https://github.com/akashprabhu683/linguanest/tree/main/.github/workflows
-- Documentation: https://github.com/akashprabhu683/linguanest/tree/main/docs
+**Web application**
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `VITE_API_BASE_URL`
 
-## Scope exclusions
+**API**
+- `PORT`
+- `NODE_ENV`
+- `WEB_ORIGIN`
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
 
-No paid TTS provider, paid speech API, subscription, payment processing, AI tutor, or other paid external service is part of this implementation. No paid hosting plan or paid provider is required for the deployment.
+Never put Supabase secret/service-role keys in browser-accessible variables or commit environment files. Refer to [setup.md](setup.md) for the full setup instructions.
+
+### Database security note
+
+The live schema metadata inspection on 14 December 2026 showed RLS enabled on the application's public tables and on `private.lesson_exercise_answers`. Supabase's advisor flagged `private.admin_email_allowlist` because RLS is disabled. A read-only privilege inspection found that the `anon` and `authenticated` roles have neither `USAGE` on the `private` schema nor `SELECT`/`INSERT` privileges on that table. It was not exposed to those client roles through the inspected grants. RLS remains a defense-in-depth hardening consideration; no database change was made during documentation preparation.
+
+## 6. Deployment information
+
+| Component | Production location |
+| --- | --- |
+| Frontend | https://linguanest-beige.vercel.app/ |
+| Backend API | https://linguanest-api.onrender.com |
+| API health | https://linguanest-api.onrender.com/api/health |
+| Source repository | https://github.com/akashprabhu683/linguanest |
+| Database migrations | https://github.com/akashprabhu683/linguanest/tree/main/supabase/migrations |
+
+The production frontend is configured to use the hosted Express API at `https://linguanest-api.onrender.com/api`. The dashboard API verifies the learner's Supabase access token and forwards the same user JWT to the SECURITY INVOKER dashboard RPC, preserving the database's RLS and language-access checks. The API does not use a service-role key for this dashboard request.
+
+The final acceptance audit reported HTTP 200 from the production frontend and the API health endpoint. The API health response was `{"status":"ok","service":"linguanest-api"}`.
+
+## 7. Automated quality results already recorded
+
+The final audit on the source baseline above reported:
+
+| Check | Recorded result |
+| --- | --- |
+| `npm run typecheck` | PASS |
+| `npm run qa:offline` | 30/30 checks passed |
+| `npm test --workspace @linguanest/api` | 2/2 tests passed |
+| `npm run build` | Frontend and backend builds passed |
+| `npm audit --registry=https://registry.npmjs.org` | 0 vulnerabilities |
+| `npm audit --omit=dev --registry=https://registry.npmjs.org` | 0 vulnerabilities |
+| Production frontend HTTP check | 200 |
+| Production API health check | 200 |
+
+These are the results from the recorded final audit; they were not re-run as part of this documentation-only update. Full live browser verification of all authenticated learner and administrator screens was not performed in that audit.
+
+## 8. Verification boundaries and known limitations
+
+- Registration, sign-in, password recovery/reset, language selection, and language-history retention were manually verified during earlier project work.
+- The learner dashboard integration with the production API was previously manually confirmed.
+- The latest audit passed the automated typecheck, offline QA, API unit tests, builds, and dependency audits.
+- The latest audit did not complete live browser verification of every authenticated learner/admin workflow or every responsive screen.
+- The weekly leaderboard's multi-learner ranking was not verified with multiple genuine learners earning XP in the same week. Do not create synthetic production activity to simulate this.
+- Full linguistic review by qualified speakers is outside the automated structural checks. Translation quality, grammar, examples, pronunciation guidance, and answer correctness should not be represented as independently certified.
+- Browser speech playback depends on the voices available in the learner's browser and operating system. No paid text-to-speech provider is used.
+
+## 9. Screenshots
+
+The HR brief explicitly requests screenshots of the completed application.
+
+The capture checklist and recommended filenames are maintained in [`docs/screenshots/README.md`](screenshots/README.md). The actual image files have **not yet been added**. Add genuine production screenshots to that directory before marking the screenshot deliverable complete.
+
+## 10. Submission checklist
+
+- [x] Complete frontend source code in the repository.
+- [x] Complete backend source code in the repository.
+- [x] Database migrations and configuration documentation.
+- [x] GitHub repository link.
+- [x] Live deployment URL.
+- [x] Project README and supporting documentation.
+- [x] Logical data model.
+- [x] ER diagram.
+- [x] Architecture documentation.
+- [ ] Actual production screenshots added to `docs/screenshots/`.
+- [ ] Final submission package reviewed for completeness.
+
+## 11. Project links
+
+- [GitHub repository](https://github.com/akashprabhu683/linguanest)
+- [Live application](https://linguanest-beige.vercel.app/)
+- [Backend API health](https://linguanest-api.onrender.com/api/health)
+- [Architecture](architecture.md)
+- [Database foundation](database-foundation.md)
+- [Data model](data-model.md)
+- [ER diagram](er-diagram.md)
+- [Setup guide](setup.md)
+- [Screenshot capture checklist](screenshots/README.md)
