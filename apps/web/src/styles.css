@@ -514,3 +514,32 @@ textarea:focus-visible {
 /* Prevent the public app shell from expanding beyond narrow viewports. */
 #root { min-width: 0; max-width: 100%; overflow-x: clip; }
 body { overflow-x: clip; }
+
+
+/* Administrator workspace tabs: clear hover feedback and persistent active state. */
+section.mt-4.space-y-6 > div.flex.flex-wrap.gap-2 > button[aria-pressed] {
+  position: relative;
+  border: 1px solid transparent;
+  color: var(--ln-ink-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+section.mt-4.space-y-6 > div.flex.flex-wrap.gap-2 > button[aria-pressed="false"]:hover {
+  border-color: var(--ln-border);
+  background: var(--ln-blue-chalk);
+  color: var(--ln-midnight-indigo);
+}
+section.mt-4.space-y-6 > div.flex.flex-wrap.gap-2 > button[aria-pressed="true"],
+section.mt-4.space-y-6 > div.flex.flex-wrap.gap-2 > button[aria-pressed="true"]:hover {
+  border-color: var(--ln-midnight-indigo);
+  background: var(--ln-electric-violet);
+  color: var(--ln-pure-white);
+  box-shadow: 3px 3px 0 var(--ln-turbo-yellow);
+}
+section.mt-4.space-y-6 > div.flex.flex-wrap.gap-2 > button[aria-pressed]:focus-visible {
+  outline: 3px solid var(--ln-electric-violet);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  section.mt-4.space-y-6 > div.flex.flex-wrap.gap-2 > button[aria-pressed] { transition: none; }
+}
