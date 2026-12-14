@@ -7,12 +7,13 @@ type ToastNotice = {
   targetId?: string
   targetLabel?: string
   title: string
-  variant: 'error' | 'success' | 'reward' | 'achievement'
+  variant: 'error' | 'success' | 'feedback' | 'reward' | 'achievement'
 }
 
 type ToastContextValue = {
   showError: (message: string, targetId?: string, targetLabel?: string) => void
   showSuccess: (message: string, title?: string) => void
+  showFeedback: (message: string, isCorrect: boolean) => void
   showReward: (message: string, title?: string) => void
   showAchievement: (message: string, title?: string) => void
 }
@@ -34,27 +35,46 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const audioContextRef = useRef<AudioContext | null>(null)
   const soundEnabledRef = useRef(readSoundEnabled())
 
-  // Browsers block audio until a real user gesture. Create/resume the context
-  // during the first pointer or keyboard interaction, before reward events fire.
+  // Start audio directly from a real pointer/keyboard gesture, then play
+  // after resume() resolves. This avoids dropping the first interaction sound.
   useEffect(() => {
-    const unlockAudio = () => {
+    const playForTarget = (target: EventTarget | null) => {
+      if (!soundEnabledRef.current || !(target instanceof Element)) return
+      const control = target.closest('button, a, [role="button"]')
+      if (!control || control.getAttribute('aria-disabled') === 'true' || (control instanceof HTMLButtonElement && control.disabled)) return
       try {
-        if (!audioContextRef.current) audioContextRef.current = new AudioContext()
-        if (audioContextRef.current.state === 'suspended') {
-          void audioContextRef.current.resume()
+        const audio = audioContextRef.current ?? new AudioContext()
+        audioContextRef.current = audio
+        const play = () => {
+          if (!soundEnabledRef.current || audio.state !== 'running') return
+          const now = audio.currentTime
+          const oscillator = audio.createOscillator()
+          const gain = audio.createGain()
+          oscillator.type = 'sine'
+          oscillator.frequency.setValueAtTime(560, now)
+          gain.gain.setValueAtTime(0.0001, now)
+          gain.gain.exponentialRampToValueAtTime(0.045, now + 0.008)
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075)
+          oscillator.connect(gain)
+          gain.connect(audio.destination)
+          oscillator.start(now)
+          oscillator.stop(now + 0.08)
         }
-        window.removeEventListener('pointerdown', unlockAudio)
-        window.removeEventListener('keydown', unlockAudio)
+        if (audio.state === 'suspended') void audio.resume().then(play).catch(() => undefined)
+        else play()
       } catch {
-        // Audio remains optional when the browser does not support Web Audio.
+        // UI remains fully usable if Web Audio is unavailable or blocked.
       }
     }
-
-    window.addEventListener('pointerdown', unlockAudio)
-    window.addEventListener('keydown', unlockAudio)
+    const onPointerDown = (event: PointerEvent) => playForTarget(event.target)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' || event.key === ' ') playForTarget(event.target)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown, true)
     return () => {
-      window.removeEventListener('pointerdown', unlockAudio)
-      window.removeEventListener('keydown', unlockAudio)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown, true)
     }
   }, [])
 
@@ -63,36 +83,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       const custom = event as CustomEvent<boolean>
       soundEnabledRef.current = typeof custom.detail === 'boolean' ? custom.detail : readSoundEnabled()
     }
-    const playUiSound = (event: MouseEvent) => {
-      if (!soundEnabledRef.current) return
-      const target = event.target
-      if (!(target instanceof Element)) return
-      const control = target.closest('button, a, [role="button"]')
-      if (!control || control.getAttribute('aria-disabled') === 'true' || (control instanceof HTMLButtonElement && control.disabled)) return
-      try {
-        const audio = audioContextRef.current
-        if (!audio || audio.state !== 'running') return
-        const now = audio.currentTime
-        const oscillator = audio.createOscillator()
-        const gain = audio.createGain()
-        oscillator.type = 'sine'
-        oscillator.frequency.setValueAtTime(520, now)
-        gain.gain.setValueAtTime(0.0001, now)
-        gain.gain.exponentialRampToValueAtTime(0.035, now + 0.008)
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055)
-        oscillator.connect(gain)
-        gain.connect(audio.destination)
-        oscillator.start(now)
-        oscillator.stop(now + 0.06)
-      } catch {
-        // UI remains fully usable if audio is unavailable.
-      }
-    }
     window.addEventListener(SOUND_SETTING_EVENT, syncSoundSetting)
-    document.addEventListener('click', playUiSound, true)
     return () => {
       window.removeEventListener(SOUND_SETTING_EVENT, syncSoundSetting)
-      document.removeEventListener('click', playUiSound, true)
     }
   }, [])
 
@@ -102,6 +95,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showSuccess = useCallback((message: string, title = 'Saved successfully') => {
     setNotice({ id: Date.now(), message, title, variant: 'success' })
+  }, [])
+
+  const showFeedback = useCallback((message: string, isCorrect: boolean) => {
+    setNotice({ id: Date.now(), message, title: isCorrect ? 'Correct answer' : 'Keep practising', variant: isCorrect ? 'success' : 'feedback' })
   }, [])
 
   const playRewardSound = useCallback(() => {
@@ -168,13 +165,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ToastContext.Provider value={{ showError, showSuccess, showReward, showAchievement }}>
+    <ToastContext.Provider value={{ showError, showSuccess, showFeedback, showReward, showAchievement }}>
       {children}
       {notice && (
-        <div key={notice.id} className="fixed left-1/2 top-[max(1rem,env(safe-area-inset-top))] z-[100] w-[min(92vw,460px)] -translate-x-1/2" role={notice.variant === 'error' ? 'alert' : 'status'} aria-live={notice.variant === 'error' ? 'assertive' : 'polite'}>
-          <div className={`border-2 bg-white p-4 shadow-[6px_6px_0_0_#1E1B4B] ${notice.variant === 'error' ? 'border-[#DC2626]' : 'border-[#1E1B4B]'}`}>
+        <div key={notice.id} style={{ position: 'fixed', top: 'max(1rem, env(safe-area-inset-top))', left: '50%', transform: 'translateX(-50%)', zIndex: 99999, width: 'min(92vw, 460px)' }} role={notice.variant === 'error' ? 'alert' : 'status'} aria-live={notice.variant === 'error' ? 'assertive' : 'polite'}>
+          <div className={`border-2 bg-white p-4 shadow-[6px_6px_0_0_#1E1B4B] ${notice.variant === 'error' ? 'border-[#DC2626]' : notice.variant === 'feedback' ? 'border-[#834DFB]' : 'border-[#1E1B4B]'}`}>
             <div className="flex items-start gap-3">
-              <span className={`grid size-8 shrink-0 place-items-center border text-sm font-extrabold ${notice.variant === 'error' ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]' : notice.variant === 'success' ? 'border-[#15803D] bg-[#F0FDF4] text-[#166534]' : 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]'}`} aria-hidden="true">{notice.variant === 'error' ? '!' : notice.variant === 'success' ? '✓' : notice.variant === 'achievement' ? '★' : '+'}</span>
+              <span className={`grid size-8 shrink-0 place-items-center border text-sm font-extrabold ${notice.variant === 'error' ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]' : notice.variant === 'success' ? 'border-[#15803D] bg-[#F0FDF4] text-[#166534]' : notice.variant === 'feedback' ? 'border-[#834DFB] bg-[#F5F3FF] text-[#4C1D95]' : 'border-[#1E1B4B] bg-[#F0E100] text-[#1E1B4B]'}`} aria-hidden="true">{notice.variant === 'error' ? '!' : notice.variant === 'success' ? '✓' : notice.variant === 'feedback' ? 'i' : notice.variant === 'achievement' ? '★' : '+'}</span>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-[#1E1B4B]">{notice.title}</p>
                 <p className="mt-1 text-sm leading-5 text-[#4C477A]">{notice.message}</p>
