@@ -536,7 +536,7 @@ export function LearningHub({ languageCode, preferredLevel = 'beginner', autopla
                   disabled={Boolean(feedback?.is_correct) || busy}
                   className="w-full border-2 border-[#1E1B4B] bg-white px-4 py-3 text-[#1E1B4B] outline-none focus:border-[#834DFB]"
                 />
-                <button type="button" onClick={() => setShowKeyboard((open) => !open)} className="hidden items-center gap-2 border-2 border-[#1E1B4B] bg-white px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#ECE8FF] md:inline-flex">
+                <button type="button" onClick={() => setShowKeyboard((open) => !open)} className="hidden items-center gap-2 border-2 border-[#1E1B4B] bg-white px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#ECE8FF] lg:inline-flex">
                   <KeyboardIcon size={16} /> {showKeyboard ? 'Hide keyboard' : 'Show keyboard'}
                 </button>
                 <OnScreenKeyboard
