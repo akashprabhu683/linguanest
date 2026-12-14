@@ -47,7 +47,7 @@ export function ReviewCenter({
   autoplayPronunciation?: boolean
   initialExerciseId?: string | null
 }) {
-  const { showError } = useToast()
+  const { showError, showFeedback } = useToast()
   const [loading, setLoading] = useState(Boolean(languageCode))
   const [error, setError] = useState<string | null>(null)
   const [candidates, setCandidates] = useState<ReviewCandidate[]>([])
@@ -354,6 +354,7 @@ export function ReviewCenter({
 
       const result = (Array.isArray(data) ? data[0] : data) as SubmissionResult
       setFeedback(result)
+      showFeedback(result.is_correct ? 'Correct — nice recovery. This answer has been recorded.' : 'Not quite — review the explanation and try again.', result.is_correct)
       setShowHint(false)
       setReviewedInSessionIds((prev) => (prev.includes(activeCandidate.exerciseId) ? prev : [...prev, activeCandidate.exerciseId]))
       setSessionOutcomes((prev) => ({
