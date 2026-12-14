@@ -216,7 +216,7 @@ export function LearnerWorkspace(props: Props) {
         {page === 'vocabulary' && <VocabularyHub languageCode={props.currentCourseCode} preferredLevel={props.preferences.preferred_level} autoplayPronunciation={props.preferences.autoplay_pronunciation} />}
         {page === 'review' && <ReviewCenter languageCode={props.currentCourseCode} autoplayPronunciation={props.preferences.autoplay_pronunciation} />}
         {page === 'analytics' && <ProgressAnalytics languageCode={props.currentCourseCode} />}
-        {page === 'insights' && <LearningInsights languageCode={props.currentCourseCode} enrolledLanguages={props.activeLanguage ? [{ code: 'en', name: 'English' }, { code: props.activeLanguage.code, name: props.activeLanguage.name }] : [{ code: 'en', name: 'English' }]} />}
+        {page === 'insights' && <LearningInsights languageCode={props.currentCourseCode} enrolledLanguages={props.activeLanguage ? [{ code: 'en', name: 'English' }, { code: props.activeLanguage.code, name: props.activeLanguage.name }] : [{ code: 'en', name: 'English' }]} onNavigate={navigate} />}
         {page === 'rewards' && <GamificationHub languageCode={props.currentCourseCode} />}
         {page === 'reports' && <LearnerFeedbackCenter />}
 
