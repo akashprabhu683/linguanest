@@ -27,9 +27,11 @@ import {
 export function LearningInsights({
   languageCode,
   enrolledLanguages,
+  onNavigate,
 }: {
   languageCode: string
   enrolledLanguages: { code: string; name: string }[]
+  onNavigate: (page: 'learning-paths' | 'review', exerciseId?: string) => void
 }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -454,12 +456,13 @@ export function LearningInsights({
                       <p className="font-bold text-[#1E1B4B]">{rec.title}</p>
                       <p className="mt-1.5 text-sm leading-6 text-[#4C477A]">{rec.reason}</p>
                     </div>
-                    <a
-                      href={rec.href}
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(rec.href === '#review-center' ? 'review' : 'learning-paths')}
                       className="mt-4 inline-flex w-fit items-center gap-2 border-2 border-[#1E1B4B] bg-[#834DFB] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-[#6D28D9]"
                     >
                       {rec.actionLabel} <ArrowRight size={14} weight="bold" />
-                    </a>
+                    </button>
                   </div>
                 ))}
               </div>
@@ -504,12 +507,13 @@ export function LearningInsights({
                           {item.isCorrect ? 'Correct' : 'Missed'}
                         </span>
                       )}
-                      <a
-                        href={item.href}
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(item.isCorrect === false ? 'review' : 'learning-paths', item.isCorrect === false ? item.exerciseId : undefined)}
                         className="text-xs font-extrabold uppercase tracking-wider text-[#834DFB] hover:underline"
                       >
                         Open →
-                      </a>
+                      </button>
                     </div>
                   </div>
                 ))}

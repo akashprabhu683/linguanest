@@ -18,11 +18,21 @@ type ToastContextValue = {
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null)
-const REWARD_SOUND_KEY = 'linguanest:reward-sounds-v2'
+const SOUND_EFFECTS_KEY = 'linguanest:sound-effects-v1'
+const SOUND_SETTING_EVENT = 'linguanest:sound-setting'
+
+function readSoundEnabled() {
+  try {
+    return window.localStorage.getItem(SOUND_EFFECTS_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<ToastNotice | null>(null)
   const audioContextRef = useRef<AudioContext | null>(null)
+  const soundEnabledRef = useRef(readSoundEnabled())
 
   // Browsers block audio until a real user gesture. Create/resume the context
   // during the first pointer or keyboard interaction, before reward events fire.
@@ -48,6 +58,44 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  useEffect(() => {
+    const syncSoundSetting = (event: Event) => {
+      const custom = event as CustomEvent<boolean>
+      soundEnabledRef.current = typeof custom.detail === 'boolean' ? custom.detail : readSoundEnabled()
+    }
+    const playUiSound = (event: MouseEvent) => {
+      if (!soundEnabledRef.current) return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const control = target.closest('button, a, [role="button"]')
+      if (!control || control.getAttribute('aria-disabled') === 'true' || (control instanceof HTMLButtonElement && control.disabled)) return
+      try {
+        const audio = audioContextRef.current
+        if (!audio || audio.state !== 'running') return
+        const now = audio.currentTime
+        const oscillator = audio.createOscillator()
+        const gain = audio.createGain()
+        oscillator.type = 'sine'
+        oscillator.frequency.setValueAtTime(520, now)
+        gain.gain.setValueAtTime(0.0001, now)
+        gain.gain.exponentialRampToValueAtTime(0.035, now + 0.008)
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055)
+        oscillator.connect(gain)
+        gain.connect(audio.destination)
+        oscillator.start(now)
+        oscillator.stop(now + 0.06)
+      } catch {
+        // UI remains fully usable if audio is unavailable.
+      }
+    }
+    window.addEventListener(SOUND_SETTING_EVENT, syncSoundSetting)
+    document.addEventListener('click', playUiSound, true)
+    return () => {
+      window.removeEventListener(SOUND_SETTING_EVENT, syncSoundSetting)
+      document.removeEventListener('click', playUiSound, true)
+    }
+  }, [])
+
   const showError = useCallback((message: string, targetId?: string, targetLabel?: string) => {
     setNotice({ id: Date.now(), message, targetId, targetLabel, title: 'Something needs your attention', variant: 'error' })
   }, [])
@@ -58,7 +106,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const playRewardSound = useCallback(() => {
     try {
-      if (window.localStorage.getItem(REWARD_SOUND_KEY) !== 'true') return
+      if (!soundEnabledRef.current) return
       const audio = audioContextRef.current
       if (!audio) return
 
