@@ -107,10 +107,12 @@ The Playwright suite covers public learner entry points and desktop/mobile/table
 
 ## Documentation
 
-- docs/final-submission.md — delivery and verification status
+- docs/final-submission.md — HR deliverables, deployment details, and current submission status
 - docs/architecture.md — application architecture and security boundaries
 - docs/database-foundation.md — hosted database and migration workflow
 - docs/data-model.md — logical data model
+- docs/er-diagram.md — ER diagram based on the hosted Supabase foreign-key metadata
+- docs/screenshots/README.md — required screenshot capture checklist
 - docs/authentication-and-onboarding.md — authentication and language selection
 - docs/learner-dashboard.md — dashboard metrics
 - docs/learning-lessons.md — curriculum, exercises, vocabulary, and speech
