@@ -129,9 +129,10 @@ assert.equal(
   reviewCenterSource.includes('expected_answer') && reviewCenterSource.includes("from('lesson_exercises')"),
   true,
 )
-assert.equal(
-  reviewCenterSource.includes(".from('lesson_exercises')\n          .select('id, lesson_id, exercise_type, prompt, options, hint, position')"),
-  true,
+const normalizedReviewCenterSource = reviewCenterSource.replace(/\r\n/g, '\n')
+assert.match(
+  normalizedReviewCenterSource,
+  /\.from\('lesson_exercises'\)\n\s+\.select\('id, lesson_id, exercise_type, prompt, options, hint, position'\)/,
   'ReviewCenter must not select private answer keys from lesson_exercises',
 )
 
