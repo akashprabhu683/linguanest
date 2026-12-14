@@ -12,6 +12,8 @@ import {
   TargetIcon as Target,
   TrophyIcon as Trophy,
   UserCircleIcon as UserCircle,
+  SpeakerHighIcon as SpeakerHigh,
+  SpeakerSlashIcon as SpeakerSlash,
 } from '@phosphor-icons/react'
 import { DashboardOverview } from './DashboardOverview'
 import { LearningHub } from './LearningHub'
@@ -88,6 +90,10 @@ const tileIcons: Record<PageKey, typeof BookOpenText> = {
 
 export function LearnerWorkspace(props: Props) {
   const validPages = new Set<PageKey>(['dashboard', 'learning-paths', 'curriculum', 'tests', 'vocabulary', 'review', 'analytics', 'insights', 'rewards', 'reports', 'languages', 'account'])
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try { return window.localStorage.getItem('linguanest:sound-effects-v1') !== 'false' } catch { return true }
+  })
+  const [initialReviewExerciseId, setInitialReviewExerciseId] = useState<string | null>(null)
   const [page, setPage] = useState<PageKey>(() => {
     const requested = new URLSearchParams(window.location.search).get('page') as PageKey | null
     return requested && validPages.has(requested) ? requested : 'dashboard'
@@ -104,7 +110,8 @@ export function LearnerWorkspace(props: Props) {
   }, [])
   const activeCourse = page === 'dashboard' ? 'Your learning space' : currentPage?.title ?? 'Your learning space'
 
-  function navigate(next: PageKey) {
+  function navigate(next: PageKey, exerciseId?: string) {
+    setInitialReviewExerciseId(next === 'review' ? exerciseId ?? null : null)
     setPage(next)
     const url = new URL(window.location.href)
     if (next === 'dashboard') url.searchParams.delete('page')
@@ -112,6 +119,13 @@ export function LearnerWorkspace(props: Props) {
     window.history.pushState({}, '', url)
     props.onNavOpenChange(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function toggleSoundEffects() {
+    const next = !soundEnabled
+    setSoundEnabled(next)
+    try { window.localStorage.setItem('linguanest:sound-effects-v1', String(next)) } catch { /* preference remains session-local */ }
+    window.dispatchEvent(new CustomEvent('linguanest:sound-setting', { detail: next }))
   }
 
   function pageButton(item: typeof pages[number], compact = false) {
@@ -155,6 +169,10 @@ export function LearnerWorkspace(props: Props) {
             <p className="mt-1 text-sm text-[#4C477A]">{props.currentCourseName} course · Session expires in <span className="font-mono font-bold tabular-nums text-[#1E1B4B]">{props.expiryLabel}</span></p>
           </div>
           <div className="flex items-center gap-2">
+            <button type="button" onClick={toggleSoundEffects} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Turn sound effects off' : 'Turn sound effects on'} title={soundEnabled ? 'Sound effects on' : 'Sound effects off'} className="inline-flex items-center gap-2 border-2 border-[#1E1B4B] bg-white px-3 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F5F3FF]">
+              {soundEnabled ? <SpeakerHigh size={17} weight="bold" /> : <SpeakerSlash size={17} weight="bold" />}
+              <span>{soundEnabled ? 'Sound on' : 'Sound off'}</span>
+            </button>
             {page !== 'dashboard' && <button type="button" onClick={() => navigate('dashboard')} className="border-2 border-[#1E1B4B] bg-white px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-[#1E1B4B] hover:bg-[#F0E100]">Back to Dashboard</button>}
 
           </div>
@@ -214,7 +232,7 @@ export function LearnerWorkspace(props: Props) {
           </section>
         )}
         {page === 'vocabulary' && <VocabularyHub languageCode={props.currentCourseCode} preferredLevel={props.preferences.preferred_level} autoplayPronunciation={props.preferences.autoplay_pronunciation} />}
-        {page === 'review' && <ReviewCenter languageCode={props.currentCourseCode} autoplayPronunciation={props.preferences.autoplay_pronunciation} />}
+        {page === 'review' && <ReviewCenter languageCode={props.currentCourseCode} autoplayPronunciation={props.preferences.autoplay_pronunciation} initialExerciseId={initialReviewExerciseId} />}
         {page === 'analytics' && <ProgressAnalytics languageCode={props.currentCourseCode} />}
         {page === 'insights' && <LearningInsights languageCode={props.currentCourseCode} enrolledLanguages={props.activeLanguage ? [{ code: 'en', name: 'English' }, { code: props.activeLanguage.code, name: props.activeLanguage.name }] : [{ code: 'en', name: 'English' }]} onNavigate={navigate} />}
         {page === 'rewards' && <GamificationHub languageCode={props.currentCourseCode} />}
