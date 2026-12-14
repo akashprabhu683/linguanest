@@ -176,7 +176,6 @@ export function LearnerWorkspace(props: Props) {
       {props.navOpen && page !== 'dashboard' && (
         <nav aria-label="Learner pages" className="mb-4 border-2 border-[#1E1B4B] bg-white p-2 shadow-[4px_4px_0_0_#834DFB] sm:p-3">
           <div className="grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
-            <button type="button" onClick={() => navigate('dashboard')} aria-current={page === 'dashboard' ? 'page' : undefined} className={'flex min-w-0 items-center gap-2 border-b-2 px-2 py-2.5 text-left text-[11px] font-extrabold sm:px-3 sm:py-3 sm:text-xs ' + (page === 'dashboard' ? 'border-[#834DFB] bg-[#F5F3FF] text-[#1E1B4B]' : 'border-transparent text-[#4C477A] hover:border-[#D4CCF7] hover:bg-[#F5F3FF]')}><GraduationCap className="shrink-0" size={17} />Dashboard</button>
             {pages.map(item => pageButton(item, true))}
           </div>
         </nav>
