@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           oscillator.type = 'sine'
           oscillator.frequency.setValueAtTime(560, now)
           gain.gain.setValueAtTime(0.0001, now)
-          gain.gain.exponentialRampToValueAtTime(0.045, now + 0.008)
+          gain.gain.exponentialRampToValueAtTime(0.16, now + 0.012)
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075)
           oscillator.connect(gain)
           gain.connect(audio.destination)
