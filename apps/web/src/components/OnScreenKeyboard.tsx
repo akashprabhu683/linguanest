@@ -192,7 +192,7 @@ export function OnScreenKeyboard({
     <aside
       aria-label={`${layout.label} on-screen keyboard`}
       style={positionStyle}
-      className="fixed z-50 hidden flex-col border-2 border-[#1E1B4B] bg-white shadow-[6px_6px_0_0_#1E1B4B] md:flex"
+      className="fixed z-50 hidden flex-col border-2 border-[#1E1B4B] bg-white shadow-[6px_6px_0_0_#1E1B4B] [@media(hover:hover)_and_(pointer:fine)]:flex"
     >
       {/* Draggable Header */}
       <div
