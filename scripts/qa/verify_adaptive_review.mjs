@@ -148,7 +148,6 @@ assert.ok(toastSource.includes('showFeedback'), 'Toast provider must expose answ
 assert.ok(toastSource.includes('zIndex: 99999'), 'Feedback toast must render above app overlays')
 const learningHubSource = fs.readFileSync(path.join(repoRoot, 'apps/web/src/components/LearningHub.tsx'), 'utf8')
 assert.ok(learningHubSource.includes('showFeedback(result.is_correct'), 'Lesson answers must display feedback toasts')
-const reviewCenterSource = fs.readFileSync(path.join(repoRoot, 'apps/web/src/components/ReviewCenter.tsx'), 'utf8')
 assert.ok(reviewCenterSource.includes('showFeedback(result.is_correct'), 'Review answers must display feedback toasts')
 const vocabularySource = fs.readFileSync(path.join(repoRoot, 'apps/web/src/components/VocabularyHub.tsx'), 'utf8')
 assert.ok(vocabularySource.includes('showFeedback(known ?'), 'Vocabulary reviews must display confirmation toasts')
