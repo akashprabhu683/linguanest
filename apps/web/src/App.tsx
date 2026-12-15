@@ -17,11 +17,11 @@ type Language = { code: string; name: string; native_name: string }
 type Enrolment = { id: string; language_code: string; is_active: boolean }
 
 function normalizeIndianMobileNumber(value: string): string | null {
-  const compact = value.trim().replace(/[\\s()-]/g, '')
-  if (/^[6-9]\\d{9}$/.test(compact)) return '+91' + compact
-  if (/^91[6-9]\\d{9}$/.test(compact)) return '+' + compact
-  if (/^0[6-9]\\d{9}$/.test(compact)) return '+91' + compact.slice(1)
-  if (/^\\+[1-9]\\d{7,14}$/.test(compact)) return compact
+  const compact = value.trim().replace(/[\s()-]/g, '')
+  if (/^[6-9]\d{9}$/.test(compact)) return '+91' + compact
+  if (/^91[6-9]\d{9}$/.test(compact)) return '+' + compact
+  if (/^0[6-9]\d{9}$/.test(compact)) return '+91' + compact.slice(1)
+  if (/^\+[1-9]\d{7,14}$/.test(compact)) return compact
   return null
 }
 
@@ -306,6 +306,7 @@ export default function App() {
     try {
       if (mode === 'signup') {
         const normalizedMobile = normalizeIndianMobileNumber(mobileNumber)!
+        const parsedAge = Number(age)
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
