@@ -16,6 +16,14 @@ import { useToast } from './components/ToastProvider'
 type Language = { code: string; name: string; native_name: string }
 type Enrolment = { id: string; language_code: string; is_active: boolean }
 
+function normalizeIndianMobileNumber(value: string): string | null {
+  const compact = value.trim().replace(/[\\s()-]/g, '')
+  if (/^[6-9]\\d{9}$/.test(compact)) return '+91' + compact
+  if (/^91[6-9]\\d{9}$/.test(compact)) return '+' + compact
+  if (/^0[6-9]\\d{9}$/.test(compact)) return '+91' + compact.slice(1)
+  if (/^\\+[1-9]\\d{7,14}$/.test(compact)) return compact
+  return null
+}
 
 function friendlyAppError(error: unknown, fallback: string): string {
   const candidate = error as { message?: unknown; code?: unknown }
@@ -32,7 +40,7 @@ function friendlyAppError(error: unknown, fallback: string): string {
   if (/email not confirmed/.test(lower)) {
     return "Please confirm your email address using the link we sent you, then sign in."
   }
-  if (/already registered|user already registered/.test(lower)) {
+  if (/already registered|user already registered|email_exists/.test(lower) || code === 'user_already_exists') {
     return "An account with this email address already exists. Sign in instead."
   }
   if (/password should be at least|password is too short|weak_password/.test(lower) || code === 'weak_password') {
@@ -41,10 +49,14 @@ function friendlyAppError(error: unknown, fallback: string): string {
   if (code === '42501') {
     return "Your session may have expired or you don’t have permission to do that. Sign in again and retry."
   }
-  if (code.startsWith('PGRST')) {
-    return "We couldn’t complete that request. Refresh the page and try again."
-  }
-  return fallback
+  if (/invalid email/.test(lower) || code === 'invalid_email') return 'Enter a valid email address and try again.'
+  if (/phone.*invalid|invalid.*phone/.test(lower) || code === 'phone_number_invalid') return 'Enter a valid mobile number. For an Indian number, use 10 digits starting with 6–9; the +91 country code is added automatically.'
+  if (/too many requests|rate limit/.test(lower)) return 'Too many attempts were made. Wait a few minutes before trying again.'
+  if (/signup.*disabled|signups not allowed/.test(lower)) return 'New registrations are temporarily disabled. Please contact the LinguaNest administrator.'
+  if (/database error saving new user/.test(lower)) return 'Your account could not be saved because the registration profile could not be created. Please try again; if it continues, contact the administrator.'
+  if (code.startsWith('PGRST')) return 'The server could not complete this request. Refresh the page and try again. Error code: ' + code + '.'
+  const safeDetail = message && message.length <= 180 && !/\\b(sql|postgres|constraint|schema|stack trace|internal server)\\b/i.test(message) ? message : ''
+  return safeDetail ? fallback + ' Details: ' + safeDetail + (code ? ' (code: ' + code + ')' : '') : fallback
 }
 
 
@@ -71,6 +83,8 @@ export default function App() {
   const [preferences, setPreferences] = useState<LearnerPreferences>({ preferred_level: 'beginner', autoplay_pronunciation: false })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [authFormError, setAuthFormError] = useState('')
+  const [authFieldErrors, setAuthFieldErrors] = useState<Record<string, string>>({})
   const [languages, setLanguages] = useState<Language[]>([])
   const [active, setActive] = useState<Enrolment | null>(null)
   const [selectedCourseCode, setSelectedCourseCode] = useState('en')
@@ -238,6 +252,8 @@ export default function App() {
     setShowAuth(true)
     setForgotPassword(false)
     setMessage('')
+    setAuthFormError('')
+    setAuthFieldErrors({})
     setLandingMenuOpen(false)
     setLanguageTransition('short')
     const url = new URL(window.location.href)
@@ -251,6 +267,8 @@ export default function App() {
     setShowAuth(false)
     setForgotPassword(false)
     setMessage('')
+    setAuthFormError('')
+    setAuthFieldErrors({})
     setLanguageTransition('short')
     const url = new URL(window.location.href)
     url.searchParams.delete('auth')
@@ -262,15 +280,32 @@ export default function App() {
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase) return
-    setBusy(true)
     setMessage('')
+    setAuthFormError('')
+    setAuthFieldErrors({})
+    if (mode === 'signup') {
+      if (authAudience !== 'student') {
+        setAuthFormError('Administrator accounts are provisioned privately. Public administrator registration is disabled.')
+        return
+      }
+      if (!normalizeIndianMobileNumber(mobileNumber)) {
+        setAuthFieldErrors({ mobileNumber: 'Enter a valid 10-digit Indian mobile number starting with 6–9. The +91 country code will be added automatically.' })
+        document.getElementById('mobile-number')?.focus()
+        document.getElementById('mobile-number')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        return
+      }
+      const parsedAge = Number(age)
+      if (!Number.isInteger(parsedAge) || parsedAge < 5 || parsedAge > 120) {
+        setAuthFieldErrors({ age: 'Enter a whole-number age between 5 and 120.' })
+        document.getElementById('signup-age')?.focus()
+        document.getElementById('signup-age')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        return
+      }
+    }
+    setBusy(true)
     try {
       if (mode === 'signup') {
-        if (authAudience !== 'student') throw new Error('Administrator accounts are provisioned privately. Public administrator registration is disabled.')
-        const normalizedMobile = mobileNumber.trim().replace(/[\s()-]/g, '')
-        if (!/^\+[1-9][0-9]{7,14}$/.test(normalizedMobile)) throw new Error('Enter a valid mobile number with country code, such as +919876543210.')
-        const parsedAge = Number(age)
-        if (!Number.isInteger(parsedAge) || parsedAge < 5 || parsedAge > 120) throw new Error('Enter an age between 5 and 120.')
+        const normalizedMobile = normalizeIndianMobileNumber(mobileNumber)!
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
@@ -298,7 +333,9 @@ export default function App() {
         showSuccess('You are now signed in to your learning space.', 'Welcome back')
       }
     } catch (cause) {
-      showError(friendlyAppError(cause, 'We couldn’t complete sign-in. Check your details and try again.'), 'auth-form', 'Sign-in form')
+      const detail = friendlyAppError(cause, mode === 'signup' ? 'We couldn’t create your account. Check the highlighted fields and try again.' : 'We couldn’t sign you in. Check your email address and password, then try again.')
+      setAuthFormError(detail)
+      showError(detail, 'auth-form', mode === 'signup' ? 'Registration form' : 'Sign-in form')
     } finally {
       setBusy(false)
     }
@@ -475,13 +512,14 @@ export default function App() {
                   {mode === 'signup' && <>
                     <label className="block text-sm font-bold text-[#1E1B4B]">Full name<input required maxLength={80} value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="Your full name" /></label>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="block text-sm font-bold text-[#1E1B4B]">Age<input required type="number" min={5} max={120} step={1} value={age} onChange={(event) => setAge(event.target.value)} className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="Your age" /></label>
-                      <label className="block text-sm font-bold text-[#1E1B4B]">Mobile number<input required type="tel" value={mobileNumber} onChange={(event) => setMobileNumber(event.target.value)} autoComplete="tel" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="+919876543210" /></label>
+                      <label className="block text-sm font-bold text-[#1E1B4B]">Age<input id="signup-age" required type="number" min={5} max={120} step={1} value={age} aria-invalid={Boolean(authFieldErrors.age)} onChange={(event) => { setAge(event.target.value); setAuthFieldErrors((current) => ({ ...current, age: "" })) }} className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="Your age" />{authFieldErrors.age && <span className="mt-1 block text-xs font-semibold text-red-700">{authFieldErrors.age}</span>}</label>
+                      <label className="block text-sm font-bold text-[#1E1B4B]">Mobile number<input id="mobile-number" required type="tel" inputMode="tel" value={mobileNumber} aria-invalid={Boolean(authFieldErrors.mobileNumber)} onChange={(event) => { setMobileNumber(event.target.value); setAuthFieldErrors((current) => ({ ...current, mobileNumber: "" })) }} autoComplete="tel" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="9876543210" />{authFieldErrors.mobileNumber ? <span className="mt-1 block text-xs font-semibold text-red-700">{authFieldErrors.mobileNumber}</span> : <span className="mt-1 block text-xs font-medium text-[#4C477A]">Enter 10 digits. India’s +91 code is added automatically; international numbers may include +country code.</span>}</label>
                     </div>
                   </>}
                   <label className="block text-sm font-bold text-[#1E1B4B]">Email address<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="you@example.com" /></label>
                   <label className="block text-sm font-bold text-[#1E1B4B]">Password<input required minLength={8} type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="mt-2 w-full border-2 border-[#1E1B4B] bg-[#F9F8FF] px-4 py-3 font-normal outline-none focus:border-[#834DFB]" placeholder="At least 8 characters" /></label>
                   {mode === 'signin' && <button type="button" className="text-sm font-bold text-[#834DFB] underline-offset-4 hover:underline" onClick={() => { setForgotPassword(true); setMessage('') }}>Forgot password?</button>}
+                  {authFormError && <div role="alert" aria-live="assertive" className="border-2 border-red-700 bg-red-50 px-4 py-3 text-sm text-red-950"><p className="font-extrabold">{mode === "signup" ? "Registration could not be completed" : "Sign-in could not be completed"}</p><p className="mt-1 leading-6">{authFormError}</p><p className="mt-2 text-xs font-semibold">Check this form for highlighted fields. Your entered details have not been cleared.</p></div>}
                   {message && <p role="status" className="border border-[#834DFB] bg-[#EDE9FE] px-4 py-3 text-sm font-semibold text-[#1E1B4B]">{message}</p>}
                   <button disabled={busy || !supabase} className="ln-primary-action flex w-full items-center justify-center gap-2 px-6 py-4 text-sm font-extrabold uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-60">{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight size={18} /></button>
                 </form>
