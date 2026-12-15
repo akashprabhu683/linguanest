@@ -90,7 +90,7 @@ export default function App() {
     if (field === 'displayName') return value.trim().length >= 2 ? '' : 'Enter your full name (at least 2 characters).'
     if (field === 'age') return Number.isInteger(Number(value)) && Number(value) >= 5 && Number(value) <= 120 ? '' : 'Enter a whole-number age between 5 and 120.'
     if (field === 'mobileNumber') return normalizeIndianMobileNumber(value) ? '' : 'Enter a valid 10-digit Indian mobile number starting with 6–9. The +91 code is added automatically.'
-    if (field === 'email') return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value.trim()) ? '' : 'Enter a valid email address, for example name@example.com.'
+    if (field === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? '' : 'Enter a valid email address, for example name@example.com.'
     if (field === 'password') return value.length >= 8 ? '' : 'Use a password with at least 8 characters.'
     return ''
   }
