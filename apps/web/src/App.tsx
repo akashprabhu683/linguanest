@@ -55,7 +55,7 @@ function friendlyAppError(error: unknown, fallback: string): string {
   if (/signup.*disabled|signups not allowed/.test(lower)) return 'New registrations are temporarily disabled. Please contact the LinguaNest administrator.'
   if (/database error saving new user/.test(lower)) return 'Your account could not be saved because the registration profile could not be created. Please try again; if it continues, contact the administrator.'
   if (code.startsWith('PGRST')) return 'The server could not complete this request. Refresh the page and try again. Error code: ' + code + '.'
-  const safeDetail = message && message.length <= 180 && !/\\b(sql|postgres|constraint|schema|stack trace|internal server)\\b/i.test(message) ? message : ''
+  const safeDetail = message && message.length <= 180 && !/\b(sql|postgres|constraint|schema|stack trace|internal server)\b/i.test(message) ? message : ''
   return safeDetail ? fallback + ' Details: ' + safeDetail + (code ? ' (code: ' + code + ')' : '') : fallback
 }
 
